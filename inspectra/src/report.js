@@ -11,9 +11,10 @@
 // (docx.js), so the two documents always say exactly the same thing.
 
 import { STATUS_TEXT, num } from './sections.js';
+import { profileRecord } from './profiles.js';
 
 export const REPORT_FORMAT = 'inspectra-report/2';
-export const VERSION = '1.2.0';
+export const VERSION = '1.3.0';
 
 export const DEFAULT_TITLE = 'на техническое устройство, применяемое на опасном производственном объекте';
 export const DEFAULT_PURPOSE = 'Оценка соответствия технического устройства требованиям промышленной безопасности, определение остаточного ресурса и возможности его дальнейшей безопасной эксплуатации.';
@@ -53,7 +54,7 @@ const lines = (s) => String(s ?? '').split(/\r?\n/).map((x) => x.trim()).filter(
 // ---------------------------------------------------------------------------- model
 
 /** Assemble the (unsealed) report document. */
-export function buildReport(meta = {}, sections = [], conclusion = '') {
+export function buildReport(meta = {}, sections = [], conclusion = '', { profile } = {}) {
   const worst = sections.some((s) => s.status === 'fail') ? 'fail' : sections.some((s) => s.status === 'warn') ? 'warn' : 'ok';
   const m = {
     number: meta.number || '',
@@ -77,10 +78,12 @@ export function buildReport(meta = {}, sections = [], conclusion = '') {
     term: meta.term == null ? '' : String(meta.term),
     appendices: meta.appendices || '',
   };
-  const a = assessConclusion(sections, m);
+  const prof = profile ? profileRecord(profile) : null;
+  const a = assessConclusion(sections, m, { lifeCap: prof?.wall?.lifeCap ?? null, capRef: prof?.id === 'ru' ? 'РД 03-421-01, раздел 6' : '' });
   return {
     format: REPORT_FORMAT,
     generator: `Inspectra ${VERSION}`,
+    ...(prof ? { profile: prof } : {}),
     meta: m,
     status: worst,
     sections,
@@ -107,7 +110,7 @@ const yearsWord = (n) => {
  * operation (minimum residual life across sections unless set by the expert) and the
  * conditions of further operation collected from the sections.
  */
-export function assessConclusion(sections, meta = {}) {
+export function assessConclusion(sections, meta = {}, { lifeCap = null, capRef = '' } = {}) {
   const status = sections.some((s) => s.status === 'fail') ? 'fail' : sections.some((s) => s.status === 'warn') ? 'warn' : 'ok';
   const lifes = sections.filter((s) => typeof s.life === 'number').map((s) => ({ life: s.life, s }));
   const min = lifes.length ? lifes.reduce((a, b) => (b.life < a.life ? b : a)) : null;
@@ -115,6 +118,8 @@ export function assessConclusion(sections, meta = {}) {
   let term = null;
   if (manual && Number.isFinite(Number(manual)) && Number(manual) > 0) term = Number(manual);
   else if (status !== 'fail' && min && min.life > 0) term = min.life >= 1 ? Math.floor(min.life) : Math.floor(min.life * 10) / 10;
+  const capped = !manual && term != null && lifeCap > 0 && term > lifeCap;
+  if (capped) term = lifeCap;
   const until = term != null && meta.date ? addYears(meta.date, term) : null;
   const conditions = [...new Set(sections.flatMap((s) => s.actions ?? []))];
   const subject = meta.object ? `Объект экспертизы — ${meta.object} —` : 'Объект экспертизы';
@@ -130,7 +135,7 @@ export function assessConclusion(sections, meta = {}) {
   }
   if (status !== 'fail') {
     termText = term != null
-      ? `Установленный срок дальнейшей безопасной эксплуатации — ${num(term, Number.isInteger(term) ? 0 : 1)} ${yearsWord(term)}${until ? `, до ${ruDate(until)}` : ''}${!manual && min ? ` (принят по минимальному остаточному ресурсу: ${min.s.lifeLabel ?? min.s.title}${min.s.object ? `, ${min.s.object}` : ''})` : ''}, при соблюдении следующих условий:`
+      ? `Установленный срок дальнейшей безопасной эксплуатации — ${num(term, Number.isInteger(term) ? 0 : 1)} ${yearsWord(term)}${until ? `, до ${ruDate(until)}` : ''}${capped ? ` (минимальный остаточный ресурс превышает ${lifeCap} лет и принят равным ${lifeCap} годам${capRef ? ` — ${capRef}` : ''})` : !manual && min ? ` (принят по минимальному остаточному ресурсу: ${min.s.lifeLabel ?? min.s.title}${min.s.object ? `, ${min.s.object}` : ''})` : ''}, при соблюдении следующих условий:`
       : 'Срок дальнейшей безопасной эксплуатации устанавливается экспертом с учётом результатов технического диагностирования, при соблюдении следующих условий:';
   }
   const baseConditions = status === 'fail' ? conditions : [
@@ -192,6 +197,10 @@ export function reportOutline(doc) {
   out.push({ type: 'table', head: ['№', 'Вид оценки', 'Элемент', 'Результат'], rows: S.map((s, i) => [`8.${i + 1}`, s.title, s.object || '—', STATUS_TEXT[s.status] ?? s.status]), status: S.map((s) => s.status) });
   out.push({ type: 'h1', text: '8. Результаты экспертизы' });
   out.push({ type: 'p', text: 'Расчётные и аналитические процедуры оценки и прогнозирования технического состояния объекта экспертизы, включая определение остаточного ресурса (п. 36 ФНП № 420).', muted: true });
+  if (doc.profile?.summary?.length) {
+    out.push({ type: 'p', text: 'Нормативная база расчётов:', muted: true });
+    out.push({ type: 'kv', rows: doc.profile.summary, small: true });
+  }
   S.forEach((s, i) => {
     out.push({ type: 'h2', text: `8.${i + 1}. ${s.title}${s.object ? ` — ${s.object}` : ''}`, status: s.status });
     out.push({ type: 'p', text: s.verdict });
@@ -201,7 +210,7 @@ export function reportOutline(doc) {
     if (s.refs?.length) out.push({ type: 'p', text: `Методика: ${s.refs.join('; ')}.`, muted: true });
     for (const c of s.charts ?? []) out.push({ type: 'chart', title: c.title, svg: c.svg });
   });
-  const lifeRows = S.filter((s) => s.life !== undefined && s.module !== 'vibration').map((s) => [s.title, s.object || '—', typeof s.life === 'number' ? `${num(s.life, 1)} лет` : 'не ограничен']);
+  const lifeRows = S.filter((s) => s.life !== undefined && s.module !== 'vibration').map((s) => [s.title, s.object || '—', typeof s.life === 'number' ? (s.life > 100 ? '> 100 лет' : `${num(s.life, 1)} года`) : 'не ограничен']);
   if (lifeRows.length) {
     out.push({ type: 'h2', text: `8.${S.length + 1}. Остаточный ресурс` });
     out.push({ type: 'table', head: ['Вид оценки', 'Элемент', 'Остаточный ресурс'], rows: lifeRows });

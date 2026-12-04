@@ -50,6 +50,9 @@ export function fitGumbel(maxima, method = 'lsq') {
  * @param {number}   o.wall        actual wall thickness, mm
  * @param {number}   [o.sReject]   rejection thickness; allowed pit depth = wall − sReject (default: through-wall)
  * @param {number}   [o.years]     exposure time, years → pit growth rate & life
+ * @param {'linear'|'power'} [o.growth='linear'] growth of the deepest pit: linear h ∝ t (conservative) or
+ *   power h = C·t^m (РД 03-421-01, п. 4.3.2: m = 1/3 for the maximum pit depth)
+ * @param {number}   [o.m=1/3]     exponent of the power model
  */
 export function assessPitting(o) {
   const g = fitGumbel(o.maxima, o.method);
@@ -60,10 +63,17 @@ export function assessPitting(o) {
   const pExceed = g.exceedance(allowed, T);
   const p99 = g.lambda + g.alpha * (Math.log(T) - Math.log(-Math.log(0.99))); // depth not exceeded with 99%
   let rate = null, life = null;
+  const growth = o.growth === 'power' ? 'power' : 'linear';
+  const m = Number.isFinite(o.m) && o.m > 0 ? o.m : 1 / 3;
   if (o.years > 0) {
-    rate = predicted / o.years;
-    life = rate > 0 ? Math.max(0, (allowed - predicted) / rate) : Infinity;
+    if (growth === 'power') {
+      rate = (m * predicted) / o.years; // current rate dh/dt of h = C·t^m
+      life = predicted >= allowed ? 0 : predicted > 0 ? o.years * ((allowed / predicted) ** (1 / m) - 1) : Infinity;
+    } else {
+      rate = predicted / o.years;
+      life = rate > 0 ? Math.max(0, (allowed - predicted) / rate) : Infinity;
+    }
   }
   const status = pExceed > 0.5 || predicted >= allowed ? 'fail' : pExceed > 0.05 ? 'warn' : 'ok';
-  return { ...g, T, predicted, p99, allowed, pExceed, rate, life, status };
+  return { ...g, T, predicted, p99, allowed, pExceed, rate, life, growth, m, status };
 }

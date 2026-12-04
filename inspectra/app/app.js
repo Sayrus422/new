@@ -12,6 +12,15 @@ const ST = { ok: 'НОРМА', warn: 'ВНИМАНИЕ', fail: 'НЕ НОРМА'
 const numIn = (v) => { const x = Number(String(v ?? '').trim().replace(',', '.')); return String(v ?? '').trim() === '' ? undefined : x; };
 
 const PRODUCTS = [['sheet', 'лист'], ['pipe', 'трубы'], ['forging', 'поковки']];
+/** Active normative profile (РФ by default); set by mountInspectra, read by the modules. */
+function loadProfile() {
+  const id = LS.get('profile', I.DEFAULT_PROFILE);
+  if (id === 'org') { try { return I.importProfile(LS.get('profileOrg', null)); } catch { /* fall back */ } }
+  return I.resolveProfile(id === 'org' ? I.DEFAULT_PROFILE : id);
+}
+let PROFILE = loadProfile();
+const profileKey = () => (PROFILE.custom ? 'org' : PROFILE.id);
+const PROF = () => ({ profile: PROFILE });
 const steelOptions = (sel) => `<option value="" ${!sel ? 'selected' : ''}>вручную — [σ] задаю сам</option>${I.steelGroups().map((g) => `<optgroup label="${esc(g.group)}">${g.items.map(([id, l]) => `<option value="${id}" ${sel === id ? 'selected' : ''}>${esc(l)}</option>`).join('')}</optgroup>`).join('')}`;
 /** [σ] by ГОСТ 34233.1 for the wall form values; returns null for manual input, throws outside the table. */
 function tableStress(v) {
@@ -53,8 +62,8 @@ const MODULES = [
   {
     id: 'wall', n: '01', title: 'Толщинометрия и ресурс', short: 'Толщина и ресурс',
     sub: 'Отбраковочная толщина, допускаемое давление, скорость коррозии и остаточный ресурс по замерам УЗТ',
-    chip: 'ГОСТ 34233.2 · ASME B31.3',
-    defaults: { object: 'Обечайка корпуса сосуда В-1', kind: 'cylinder', D: '1600', H: '400', alpha: '30', K: '0.45', Dp: '', holes: '0', p: '1,6', sigma: '147', steel: '20', T: '20', product: 'sheet', resource: '200000', phi: '1', mode: 'formula', sR: '', s0: '14', years: '18', c: '0', conf: '0.95', readings: DEMO_GRID },
+    chip: () => (PROFILE.wall.method === 'rd' ? 'ГОСТ 34233.2 · РД 03-421-01' : 'ГОСТ 34233.2 · ASME B31.3'),
+    defaults: { object: 'Обечайка корпуса сосуда В-1', kind: 'cylinder', D: '1600', H: '400', alpha: '30', K: '0.45', Dp: '', holes: '0', p: '1,6', sigma: '147', steel: '20', T: '20', product: 'sheet', resource: '200000', phi: '1', mode: 'formula', sR: '', s0: '14', years: '18', c: '0', conf: '0.95', lifeMethod: '', history: '', plusTol: '0', K1: '', K2: '', cDesign: '2', readings: DEMO_GRID },
     form: (v) => `
       <label class="f"><span>Элемент</span><input name="object" value="${esc(v.object)}"></label>
       <div class="seg" data-seg="mode"><button data-v="formula" class="${v.mode === 'formula' ? 'on' : ''}">s_R по формуле</button><button data-v="given" class="${v.mode === 'given' ? 'on' : ''}">s_R задана</button></div>
@@ -78,7 +87,17 @@ ${steelFields(v)}
       <div class="row3"><label class="f"><span><span><i class="nt">s₀</i>, мм</span></span><input name="s0" class="num" value="${esc(v.s0)}"></label>
       <label class="f"><span><span><i class="nt">τ</i>, лет</span></span><input name="years" class="num" value="${esc(v.years)}"></label>
       <label class="f"><span><span><i class="nt">c</i>, мм</span></span><input name="c" class="num" value="${esc(v.c)}"></label></div>
-      <label class="f"><span>Доверительная вероятность</span><select name="conf">${['0.9', '0.95', '0.99'].map((c) => `<option ${v.conf === c ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
+      <label class="f"><span>Методика остаточного ресурса</span></label>
+      <div class="seg" data-seg="lifeMethod"><button data-v="rd" class="${v.lifeMethod === 'rd' ? 'on' : ''}">РД 03-421-01</button><button data-v="stat" class="${v.lifeMethod === 'stat' ? 'on' : ''}">Статистическая</button></div>
+      <div data-show="lifeMethod=rd">
+        <label class="f"><span>Предыдущие обследования <em>t, лет от начала эксплуатации; s min, мм</em></span><textarea name="history" rows="3" placeholder="например:&#10;6; 13,1&#10;12; 12,0">${esc(v.history)}</textarea></label>
+        <div class="row2"><label class="f"><span><span><i class="nt">C₀</i>, мм</span> <em>плюсовой допуск</em></span><input name="plusTol" class="num" value="${esc(v.plusTol)}"></label>
+        <label class="f"><span><span>Прибавка, мм</span> <em>проектная</em></span><input name="cDesign" class="num" value="${esc(v.cDesign)}"></label></div>
+        <div class="row2"><label class="f"><span><span><i class="nt">K₁</i></span> <em>0,5–0,75 · пусто = авто</em></span><input name="K1" class="num" placeholder="авто" value="${esc(v.K1)}"></label>
+        <label class="f"><span><span><i class="nt">K₂</i></span> <em>0,75–1,0 · пусто = авто</em></span><input name="K2" class="num" placeholder="авто" value="${esc(v.K2)}"></label></div>
+        <p class="hint">Без предыдущих обследований скорость коррозии считается по ф. (6.2) от s₀ (K₁, K₂ не применяются), с одним — по ф. (6.3), с двумя — по ф. (6.4). За s_ф берётся минимальный замер. Ресурс больше ${PROFILE.wall.lifeCap ?? 10} лет принимается равным ${PROFILE.wall.lifeCap ?? 10} годам${PROFILE.wall.lifeCap ? '' : ' (если ограничение включено в профиле)'}.</p>
+      </div>
+      <div data-show="lifeMethod=stat"><label class="f"><span>Доверительная вероятность</span><select name="conf">${['0.9', '0.95', '0.99'].map((c) => `<option ${v.conf === c ? 'selected' : ''}>${c}</option>`).join('')}</select></label></div>
       <label class="f"><span>Замеры толщины, мм <em>вставьте из Excel</em></span><textarea name="readings" rows="8">${esc(v.readings)}</textarea></label>
       <p class="hint">Один столбец — список замеров. Таблица (строки × столбцы) — строится карта толщин.</p>`,
     run(v) {
@@ -94,18 +113,24 @@ ${steelFields(v)}
         geometry.sigma = sigma;
         if (mat) geometry.mat = mat;
       }
-      const input = { object: v.object, readings, sInitial: numIn(v.s0), years: numIn(v.years), geometry, sRequired: v.mode === 'given' ? numIn(v.sR) : undefined, c: numIn(v.c) ?? 0, confidence: Number(v.conf) };
+      const method = v.lifeMethod || PROFILE.wall.method;
+      const history = I.parseTable(v.history || '').filter((h) => h.length >= 2 && h.every(Number.isFinite)).map(([years, thickness]) => ({ years, thickness }));
+      const input = {
+        object: v.object, readings, sInitial: numIn(v.s0), years: numIn(v.years), geometry, sRequired: v.mode === 'given' ? numIn(v.sR) : undefined, c: numIn(v.c) ?? 0, confidence: Number(v.conf),
+        method, history, plusTol: numIn(v.plusTol) ?? 0, cDesign: numIn(v.cDesign) ?? 2, K1: numIn(v.K1) ?? PROFILE.wall.K1, K2: numIn(v.K2) ?? PROFILE.wall.K2,
+        lifeCap: PROFILE.wall.lifeCap ?? undefined, maxInterval: PROFILE.wall.maxInterval ?? 8,
+      };
       const r = I.assessWall(input);
       const grid = rows.length >= 2 && Math.max(...rows.map((x) => x.length)) >= 2 ? rows : null;
       if (grid) r.map = I.thicknessMap(grid, r.sReject, input.sInitial);
-      return { dark: I.wallSection(input, r, { theme: 'dark', grid }), light: () => I.wallSection(input, r, { theme: 'light', grid }) };
+      return { dark: I.wallSection(input, r, { theme: 'dark', grid, ...PROF() }), light: () => I.wallSection(input, r, { theme: 'light', grid, ...PROF() }) };
     },
   },
   {
     id: 'pitting', n: '02', title: 'Питтинг: статистика экстремумов', short: 'Питтинг',
     sub: 'Прогноз максимальной глубины язв на всей поверхности по выборке участков (распределение Гумбеля)',
-    chip: 'ASTM G46 · Gumbel',
-    defaults: { object: 'Днище нижнее, внутренняя поверхность', sampleArea: '0,01', totalArea: '6', wall: '11,1', sReject: '8,76', years: '18', method: 'lsq', maxima: '0,62\n0,85\n0,74\n1,02\n0,55\n0,81\n0,93\n0,70\n0,78\n1,08' },
+    chip: () => (PROFILE.id === 'ru' ? 'ASTM G46 · ГОСТ 9.908' : 'ASTM G46 · Gumbel'),
+    defaults: { object: 'Днище нижнее, внутренняя поверхность', sampleArea: '0,01', totalArea: '6', wall: '11,1', sReject: '8,76', years: '18', method: 'lsq', growth: '', maxima: '0,62\n0,85\n0,74\n1,02\n0,55\n0,81\n0,93\n0,70\n0,78\n1,08' },
     form: (v) => `
       <label class="f"><span>Элемент</span><input name="object" value="${esc(v.object)}"></label>
       <div class="row2"><label class="f"><span>Участок, м²</span><input name="sampleArea" class="num" value="${esc(v.sampleArea)}"></label>
@@ -114,18 +139,21 @@ ${steelFields(v)}
       <label class="f"><span>s отбр, мм</span><input name="sReject" class="num" value="${esc(v.sReject)}"></label>
       <label class="f"><span>τ, лет</span><input name="years" class="num" value="${esc(v.years)}"></label></div>
       <div class="seg" data-seg="method"><button data-v="lsq" class="${v.method === 'lsq' ? 'on' : ''}">МНК (ASTM G46)</button><button data-v="moments" class="${v.method === 'moments' ? 'on' : ''}">Метод моментов</button></div>
+      <label class="f"><span>Модель роста глубины язв</span></label>
+      <div class="seg" data-seg="growth"><button data-v="linear" class="${(v.growth || PROFILE.pitting?.growth) !== 'power' ? 'on' : ''}">Линейная</button><button data-v="power" class="${(v.growth || PROFILE.pitting?.growth) === 'power' ? 'on' : ''}">Степенная, m = 1/3</button></div>
+      <p class="hint" data-show="growth=power">h = C·t<sup>1/3</sup> — РД 03-421-01, п. 4.3.2. Менее консервативна, чем линейная: применяйте при обоснованной кинетике.</p>
       <label class="f"><span>Макс. глубина на каждом участке, мм</span><textarea name="maxima" rows="10">${esc(v.maxima)}</textarea></label>
       <p class="hint">Измерьте самую глубокую язву на каждом из k одинаковых участков (рекомендуется k ≥ 6).</p>`,
     run(v) {
-      const input = { object: v.object, maxima: I.parseNumbers(v.maxima), sampleArea: numIn(v.sampleArea), totalArea: numIn(v.totalArea), wall: numIn(v.wall), sReject: numIn(v.sReject) ?? 0, years: numIn(v.years), method: v.method };
+      const input = { object: v.object, maxima: I.parseNumbers(v.maxima), sampleArea: numIn(v.sampleArea), totalArea: numIn(v.totalArea), wall: numIn(v.wall), sReject: numIn(v.sReject) ?? 0, years: numIn(v.years), method: v.method, growth: (v.growth || PROFILE.pitting?.growth) === 'power' ? 'power' : 'linear' };
       const r = I.assessPitting(input);
-      return { dark: I.pittingSection(input, r, { theme: 'dark' }), light: () => I.pittingSection(input, r, { theme: 'light' }) };
+      return { dark: I.pittingSection(input, r, { theme: 'dark', ...PROF() }), light: () => I.pittingSection(input, r, { theme: 'light', ...PROF() }) };
     },
   },
   {
     id: 'vibration', n: '03', title: 'Вибродиагностика', short: 'Вибрация',
     sub: 'СКЗ виброскорости и зоны ISO, спектр огибающей с автоподбором полосы, дефекты подшипников, дисбаланс и расцентровка',
-    chip: 'ISO 10816-3 / 20816-3',
+    chip: () => PROFILE.refs.vibrationShort,
     heavy: true,
     defaults: { object: 'Насос Н-1, подшипник 1 (вертикаль)', source: 'demo', demo: 'outer', fs: '25600', unit: 'g', scale: '1', column: '0', rpm: '1797', bearing: '6205-2RS (SKF)', n: '9', d: '7,94', D: '39,04', angle: '0', group: '2', foundation: 'rigid', band: 'auto', lo: '2000', hi: '6000' },
     form: (v, st) => `
@@ -170,13 +198,13 @@ ${steelFields(v)}
       const bearing = v.bearing === 'вручную' ? { n: numIn(v.n), d: numIn(v.d), D: numIn(v.D), angle: numIn(v.angle) ?? 0 } : I.BEARINGS[v.bearing];
       const input = { object: v.object, fs, unit, rpm: numIn(v.rpm), bearing, bearingName: v.bearing === 'вручную' ? null : v.bearing, group: Number(v.group), foundation: v.foundation, band: v.band === 'manual' ? [numIn(v.lo), numIn(v.hi)] : undefined };
       const r = I.analyzeVibration(samples, input);
-      return { dark: I.vibrationSection(input, r, { theme: 'dark' }), light: () => I.vibrationSection(input, r, { theme: 'light' }), r, samples };
+      return { dark: I.vibrationSection(input, r, { theme: 'dark', ...PROF() }), light: () => I.vibrationSection(input, r, { theme: 'light', ...PROF() }), r, samples };
     },
   },
   {
     id: 'fatigue', n: '04', title: 'Усталость: Rainflow + Майнер', short: 'Усталость',
     sub: 'Схематизация нагружения методом «дождя», повреждаемость по кривым EN 1993-1-9 и остаточный ресурс',
-    chip: 'ASTM E1049 · EN 1993-1-9',
+    chip: () => (PROFILE.id === 'ru' ? 'ГОСТ 25.101 · EN 1993-1-9' : 'ASTM E1049 · EN 1993-1-9'),
     defaults: { object: 'Узел врезки штуцера Ду150', curve: 'ec3', category: '71', gamma: '1', C: '2e12', m: '3', limit: '0', scale: '1,25', blockHours: '24', served: '15', dlim: '1', gate: '0', series: '' },
     form: (v) => `
       <label class="f"><span>Элемент / узел</span><input name="object" value="${esc(v.object)}"></label>
@@ -198,7 +226,7 @@ ${steelFields(v)}
       const input = { object: v.object, curve, scale: numIn(v.scale) ?? 1, blockHours: numIn(v.blockHours) ?? 24, servedYears: numIn(v.served) ?? 0, damageLimit: numIn(v.dlim) ?? 1, gate: numIn(v.gate) ?? 0 };
       const r = I.fatigueLife(series, input);
       const scaled = input.scale !== 1 ? series.map((x) => x * input.scale) : series;
-      return { dark: I.fatigueSection(input, r, scaled, { theme: 'dark' }), light: () => I.fatigueSection(input, r, scaled, { theme: 'light' }) };
+      return { dark: I.fatigueSection(input, r, scaled, { theme: 'dark', ...PROF() }), light: () => I.fatigueSection(input, r, scaled, { theme: 'light', ...PROF() }) };
     },
   },
   {
@@ -265,7 +293,7 @@ function vibrationExtras(res) {
   const r = res.r, L = r.iso.limits;
   const max = Math.max(L[2] * 1.4, r.vrms * 1.15);
   const pct = (v) => `${Math.min(100, (v / max) * 100)}%`;
-  const gauge = `<div class="card"><h4>Общий уровень · ISO 10816-3 <em>группа ${esc(res.input?.group ?? 2)} · ${res.input?.foundation === 'flexible' ? 'податливый' : 'жёсткий'} фундамент</em></h4>
+  const gauge = `<div class="card"><h4>Общий уровень · ${esc(PROFILE.refs.vibrationShort)} <em>группа ${esc(res.input?.group ?? 2)} · ${res.input?.foundation === 'flexible' ? 'податливый' : 'жёсткий'} фундамент</em></h4>
     <div class="gauge-wrap"><div class="gauge">
       <div class="gauge-z" style="left:0;width:${pct(L[0])};background:rgba(52,211,153,.55)"></div>
       <div class="gauge-z" style="left:${pct(L[0])};width:calc(${pct(L[1])} - ${pct(L[0])});background:rgba(52,211,153,.25)"></div>
@@ -359,6 +387,7 @@ export function mountInspectra(root, opts = {}) {
   root.innerHTML = `
     <nav class="ix-nav">
       <div class="ix-brand"><i></i>INSPECTRA</div>
+      <label class="ix-prof" title="Профиль норм: какие стандарты и методики применяются в расчётах и попадают в заключение"><span>Нормы</span><select data-profile></select></label>
       <div class="ix-grp">Расчёты</div>
       ${MODULES.map((m) => `<button class="ix-tab" data-tab="${m.id}"><b>${m.n}</b><span>${m.short}</span><span class="ix-dot" data-dot="${m.id}"></span></button>`).join('')}
       <div class="ix-grp">Документ</div>
@@ -368,6 +397,26 @@ export function mountInspectra(root, opts = {}) {
     </nav>
     <div class="ix-main" data-main></div>`;
   const main = root.querySelector('[data-main]');
+  if (!state.values.wall.lifeMethod) state.values.wall.lifeMethod = PROFILE.wall.method;
+  const profSel = root.querySelector('[data-profile]');
+  const fillProfiles = () => {
+    let org = null;
+    try { org = LS.get('profileOrg', null) && I.importProfile(LS.get('profileOrg', null)); } catch { org = null; }
+    profSel.innerHTML = [['ru', 'РФ · ГОСТ, РД'], ['intl', 'ISO · ASTM · EN'], ...(org ? [['org', `Орг.: ${org.label}`.slice(0, 28)]] : [])]
+      .map(([k, l]) => `<option value="${k}" ${profileKey() === k ? 'selected' : ''}>${esc(l)}</option>`).join('');
+  };
+  const applyProfile = (key, quiet = false) => {
+    PROFILE = key === 'org' ? I.importProfile(LS.get('profileOrg', null)) : I.resolveProfile(key);
+    LS.set('profile', key);
+    state.values.wall.lifeMethod = PROFILE.wall.method;
+    state.values.pitting.growth = '';
+    LS.set('v.wall', state.values.wall); LS.set('v.pitting', state.values.pitting);
+    fillProfiles();
+    if (!quiet) toast(`Нормы: ${PROFILE.label}. Добавленные разделы не меняются — пересчитайте их при необходимости`);
+    setTab(state.tab);
+  };
+  fillProfiles();
+  profSel.onchange = (e) => applyProfile(e.target.value);
 
   const toastEl = document.createElement('div');
   toastEl.className = 'ix-toast';
@@ -408,7 +457,7 @@ export function mountInspectra(root, opts = {}) {
   function renderModule(mod) {
     const v = state.values[mod.id], st = state.extra[mod.id];
     main.innerHTML = `
-      <div class="ix-head"><div class="grow"><h3>${mod.title}</h3><p>${mod.sub}</p></div><span class="ix-chip">${mod.chip}</span>
+      <div class="ix-head"><div class="grow"><h3>${mod.title}</h3><p>${mod.sub}</p></div><span class="ix-chip">${esc(typeof mod.chip === 'function' ? mod.chip() : mod.chip)}</span>
         <div class="btns"><button class="btn gh sm" data-reset>Пример</button><button class="btn pri sm" data-add>＋ В заключение</button></div></div>
       <div class="ix-body"><form class="ix-form" data-form autocomplete="off">${mod.form(v, st)}</form><div class="ix-out" data-out><div class="empty"><span class="spin"></span></div></div></div>`;
     const form = main.querySelector('[data-form]'), out = main.querySelector('[data-out]');
@@ -500,7 +549,7 @@ export function mountInspectra(root, opts = {}) {
 
   // ------------------------------------------------------------------ report
   function currentDoc() {
-    return I.buildReport(state.meta, state.sections, state.conclusion.trim() || undefined);
+    return I.buildReport(state.meta, state.sections, state.conclusion.trim() || undefined, PROF());
   }
 
   function renderReport() {
@@ -518,6 +567,23 @@ export function mountInspectra(root, opts = {}) {
         <label class="f"><span>Разделы <em>${state.sections.length ? 'порядок можно менять' : ''}</em></span></label>
         <div class="secs" data-secs>${state.sections.length ? state.sections.map((s, i) => `<div class="secrow"><b>${String(i + 1).padStart(2, '0')}</b><div><div class="t">${esc(s.title)}</div><div class="s">${esc(s.object)} · <span class="lv ${s.status}">${ST[s.status]}</span></div></div><div class="ops"><button data-up="${i}" title="Выше">↑</button><button data-down="${i}" title="Ниже">↓</button><button data-del="${i}" title="Удалить">✕</button></div></div>`).join('') : '<p class="hint" style="margin:0">Пока пусто. Выполните расчёт в модулях 01–05 и нажмите «＋ В заключение».</p>'}</div>
         <label class="f"><span>Выводы <em>пусто — по п. 35 ФНП № 420 автоматически</em></span><textarea name="conclusion" rows="6" placeholder="Автоматические выводы по результатам разделов">${esc(state.conclusion)}</textarea></label>
+        <div class="sep"></div>
+        <details class="mgrp" data-profcard${state.profOpen ? ' open' : ''}><summary>Нормы и профиль организации</summary><div style="padding:0 12px 12px">
+          <table class="kv">${[
+            ['Профиль', PROFILE.label],
+            ['Ресурс 01', PROFILE.wall.method === 'rd' ? `РД 03-421-01, K₁ ${PROFILE.wall.K1 === 'auto' ? 'авто' : String(PROFILE.wall.K1).replace('.', ',')}, K₂ ${PROFILE.wall.K2 === 'auto' ? 'авто' : String(PROFILE.wall.K2).replace('.', ',')}` : 'статистическая модель'],
+            ['Предел ресурса', PROFILE.wall.lifeCap ? `${PROFILE.wall.lifeCap} лет` : 'нет'],
+            ['Контроль не реже', `${PROFILE.wall.maxInterval ?? 8} лет`],
+            ['Вибрация', PROFILE.refs.vibrationShort],
+            ['Счёт циклов', PROFILE.refs.rainflow.split(' (')[0]],
+            ['Питтинг', PROFILE.pitting?.growth === 'power' ? 'степенной рост' : 'линейный рост'],
+            ['Отпечаток', I.profileDigest(PROFILE)],
+          ].map(([a, b]) => `<tr><th>${esc(a)}</th><td>${esc(b)}</td></tr>`).join('')}</table>
+          <p class="hint">Профиль организации — JSON с отличиями от базового профиля: название, K₁/K₂, ограничение прогноза (lifeCap), максимальный интервал контроля (maxInterval), модель питтинга, формулировки ссылок (refs). Его название и отпечаток попадают в опечатанное заключение.</p>
+          <label class="f"><span>Профиль (JSON)</span><textarea data-profjson rows="9" class="prose" spellcheck="false" style="font-family:var(--mono);font-size:12px">${esc(JSON.stringify(I.exportProfile(PROFILE), null, 2))}</textarea></label>
+          <div class="btns"><button class="btn pri" data-profapply>Применить</button><button class="btn gh" data-profexport>Скачать .json</button><button class="btn gh" data-profimport>Загрузить .json</button>${LS.get('profileOrg', null) ? '<button class="btn gh" data-profdel>Удалить профиль организации</button>' : ''}</div>
+          <input type="file" accept=".json,application/json" data-proffile hidden>
+        </div></details>
         <div class="sep"></div>
         <label class="f"><span>Электронная подпись эксперта</span></label>
         <div data-keyui></div>
@@ -548,6 +614,19 @@ export function mountInspectra(root, opts = {}) {
       saveSections(); renderReport();
     }));
     renderKeyUi(form.querySelector('[data-keyui]'));
+    const setOrg = (json) => {
+      const P = I.importProfile(json);
+      LS.set('profileOrg', I.exportProfile(P)); state.profOpen = true;
+      applyProfile('org', true);
+      toast(`Профиль организации «${P.label}» применён · ${I.profileDigest(P)}`);
+    };
+    form.querySelector('[data-profapply]').onclick = (e) => { e.preventDefault(); try { setOrg(form.querySelector('[data-profjson]').value); } catch (err) { toast(`Профиль не принят: ${err.message}`); } };
+    form.querySelector('[data-profexport]').onclick = (e) => { e.preventDefault(); download(`inspectra-profile-${profileKey()}.json`, JSON.stringify(I.exportProfile(PROFILE), null, 2), 'application/json'); };
+    const pf = form.querySelector('[data-proffile]');
+    form.querySelector('[data-profimport]').onclick = (e) => { e.preventDefault(); pf.click(); };
+    pf.onchange = async () => { const f = pf.files[0]; if (!f) return; try { setOrg(await f.text()); } catch (err) { toast(`Профиль не принят: ${err.message}`); } };
+    const pd = form.querySelector('[data-profdel]');
+    if (pd) pd.onclick = (e) => { e.preventDefault(); LS.set('profileOrg', null); state.profOpen = true; applyProfile(I.DEFAULT_PROFILE, true); toast('Профиль организации удалён, выбраны нормы РФ'); };
 
     const sealNow = async () => {
       const doc = currentDoc();

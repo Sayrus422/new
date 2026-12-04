@@ -27,6 +27,10 @@
 .ix-dot { width: 7px; height: 7px; border-radius: 50%; background: transparent; }
 .ix-dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); } .ix-dot.warn { background: var(--warn); box-shadow: 0 0 8px var(--warn); } .ix-dot.fail { background: var(--bad); box-shadow: 0 0 8px var(--bad); }
 .ix-count { font: 700 11px/1 var(--mono); background: var(--acc); color: var(--acc-ink); border-radius: 999px; padding: 3px 7px; }
+.ix-prof { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 4px 6px; padding: 6px 6px 6px 10px; border: 1px solid var(--line); border-radius: 10px; font: 600 10px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+.ix-prof select { all: unset; cursor: pointer; white-space: nowrap; max-width: 150px; overflow: hidden; text-overflow: ellipsis; font: 600 12px/1.2 var(--sans); letter-spacing: 0; text-transform: none; color: var(--acc); padding: 3px 4px; border-radius: 6px; }
+.ix-prof select:focus-visible { outline: 1px solid var(--acc); }
+.ix-prof option { background: var(--bg2); color: var(--text); }
 .ix-navfoot { margin-top: auto; padding: 12px 10px 4px; color: var(--dim); font: 11px/1.5 var(--mono); }
 
 /* main */
@@ -160,6 +164,7 @@
   .ix { grid-template-columns: 1fr; border-radius: 16px; }
   .ix-nav { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 10px; gap: 6px; scrollbar-width: none; }
   .ix-brand, .ix-grp, .ix-navfoot { display: none; }
+  .ix-prof { margin: 0; flex: none; white-space: nowrap; }
   .ix-tab { grid-template-columns: auto auto auto; white-space: nowrap; padding: 8px 10px; }
   .ix-tab.on { box-shadow: inset 0 -2px 0 var(--acc); }
   .ix .kpis { grid-template-columns: 1fr 1fr; }

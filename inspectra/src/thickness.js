@@ -202,7 +202,14 @@ export function thicknessStats(readings, confidence = 0.95) {
  * @param {number}   [o.minRate]        floor for the corrosion rate, mm/year
  * @param {number}   [o.confidence=0.95]
  * @param {number}   [o.maxInterval=8]  cap for the next inspection interval, years
- * @param {Array<{years:number, thickness:number}>} [o.history] earlier mean/min thickness → regression rate
+ * @param {Array<{years:number, thickness:number}>} [o.history] earlier surveys: years from the start of operation and
+ *   the minimum thickness found then, mm → regression rate
+ * @param {'stat'|'rd'} [o.method='stat']  'stat' — s_ф = min(measured min, lower confidence bound), rate from s₀ or a
+ *   regression; 'rd' — РД 03-421-01, п. 6.1: s_ф = measured minimum, rate by ф. (6.2)–(6.4) with K₁, K₂
+ * @param {number|'auto'} [o.K1='auto'] [o.K2='auto']  РД 03-421-01, п. 6.1.2.2 (0,5–0,75 and 0,75–1,0)
+ * @param {number}   [o.plusTol=0]      плюсовой допуск C₀ on the as-built thickness, mm (ф. 6.2)
+ * @param {number}   [o.cDesign=2]      проектная прибавка на коррозию, mm — used by the automatic choice of K₁, K₂
+ * @param {number}   [o.lifeCap]        accepted residual life is capped (РД 03-421-01, раздел 6: 10 years)
  */
 export function assessWall(o) {
   const st = thicknessStats(o.readings, o.confidence ?? 0.95);
@@ -216,6 +223,7 @@ export function assessWall(o) {
   }
   if (!Number.isFinite(sR) || sR <= 0) throw new RangeError('Set a rejection thickness or the vessel geometry');
   const sReject = sR + c;
+  if (o.method === 'rd') return assessWallRD(o, st, { sR, formula, c, sReject });
   const sF = st.design;
 
   let rate = null, rateSource = 'none';
@@ -235,7 +243,8 @@ export function assessWall(o) {
   if (Number.isFinite(o.minRate) && rate < o.minRate) { rate = o.minRate; rateSource += '+floor'; }
 
   const margin = sF - sReject;
-  const life = margin < 0 ? 0 : rate > 0 ? margin / rate : Infinity;
+  const lifeCalc = margin < 0 ? 0 : rate > 0 ? margin / rate : Infinity;
+  const life = Number.isFinite(o.lifeCap) && o.lifeCap > 0 ? Math.min(lifeCalc, o.lifeCap) : lifeCalc;
   const maxInterval = o.maxInterval ?? 8;
   const nextInspection = margin < 0 ? 0 : Math.min(maxInterval, life / 2);
 
@@ -258,7 +267,10 @@ export function assessWall(o) {
     margin,
     rate,
     rateSource,
+    method: 'stat',
     life,
+    lifeCalc,
+    lifeCap: Number.isFinite(o.lifeCap) && o.lifeCap > 0 ? o.lifeCap : null,
     nextInspection,
     pAllowed,
     pDesign: o.geometry?.p ?? null,
@@ -266,6 +278,80 @@ export function assessWall(o) {
     status,
     warnings,
     /** thickness forecast s(t) for charts, t in years from now */
+    forecast: (t) => sF - rate * t,
+  };
+}
+
+/**
+ * K₁, K₂ by РД 03-421-01, п. 6.1.2.2 when no data on similar equipment exist: the upper values
+ * (0,75 / 1,0) for a low rate (< 0,1 mm/year) and total corrosion within the design allowance, the lower
+ * values (0,5 / 0,75) for a high rate and corrosion beyond the allowance, mid-range otherwise.
+ */
+export function rdCoefficients(rawRate, loss, cDesign = 2) {
+  const low = rawRate < 0.1, small = loss <= cDesign;
+  if (low && small) return { K1: 0.75, K2: 1, case: 'малая скорость коррозии, износ в пределах прибавки' };
+  if (!low && !small) return { K1: 0.5, K2: 0.75, case: 'значительная скорость коррозии, износ больше прибавки' };
+  return { K1: 0.625, K2: 0.875, case: 'промежуточный случай — середина диапазонов' };
+}
+
+/** Residual life by РД 03-421-01, п. 6.1 (ф. 6.1–6.4). */
+function assessWallRD(o, st, { sR, formula, c, sReject }) {
+  const sF = st.min; // «фактическая минимальная толщина стенки элемента»
+  const tNow = o.years;
+  const hist = (o.history ?? []).filter((h) => Number.isFinite(h.years) && Number.isFinite(h.thickness) && h.years < tNow).sort((a, b) => a.years - b.years);
+  const pts = [...hist, { years: tNow, thickness: sF }];
+  const N = pts.length;
+  const warnings = [];
+  let rawRate, eq;
+  if (N === 1) {
+    if (!(Number.isFinite(o.sInitial) && tNow > 0)) throw new RangeError('Для ф. (6.2) РД 03-421-01 нужны исполнительная толщина s₀ и время эксплуатации t₁');
+    rawRate = (o.sInitial + (o.plusTol ?? 0) - sF) / tNow; // (6.2)
+    eq = '6.2';
+  } else if (N === 2) {
+    rawRate = (pts[0].thickness - pts[1].thickness) / (pts[1].years - pts[0].years); // (6.3) without K₁K₂
+    eq = '6.3';
+  } else {
+    const n = N, S1 = pts.reduce((a, p) => a + p.thickness, 0), S2 = pts.reduce((a, p) => a + p.thickness * p.years, 0);
+    const X1 = pts.reduce((a, p) => a + p.years, 0), X2 = pts.reduce((a, p) => a + p.years * p.years, 0);
+    rawRate = (S1 * X1 - n * S2) / (n * X2 - X1 * X1); // (6.4), generalised to n points
+    eq = N === 3 ? '6.4' : '6.4*';
+    if (N >= 4) warnings.push(`N = ${N} обследований: п. 6.1.3 РД 03-421-01 отсылает к Методике прогнозирования остаточного ресурса по изменению параметров технического состояния; применено обобщение ф. (6.4) методом наименьших квадратов`);
+  }
+  const loss = (o.sInitial ?? pts[0].thickness) - sF;
+  const auto = rdCoefficients(rawRate, loss, o.cDesign ?? 2);
+  const useK = eq !== '6.2';
+  const K1 = useK ? (Number.isFinite(Number(o.K1)) && o.K1 !== '' && o.K1 !== 'auto' ? Number(o.K1) : auto.K1) : 1;
+  const K2 = useK ? (Number.isFinite(Number(o.K2)) && o.K2 !== '' && o.K2 !== 'auto' ? Number(o.K2) : auto.K2) : 1;
+  const kAuto = useK && (o.K1 == null || o.K1 === 'auto' || o.K1 === '') && (o.K2 == null || o.K2 === 'auto' || o.K2 === '');
+  if (useK && (K1 < 0.5 || K1 > 0.75 || K2 < 0.75 || K2 > 1)) warnings.push(`K₁ = ${K1}, K₂ = ${K2} вне рекомендуемых пределов п. 6.1.2.2 (K₁ = 0,5–0,75; K₂ = 0,75–1,0)`);
+  let rate = rawRate / (K1 * K2);
+  if (!(rate > 0)) { warnings.push('Утонение по результатам обследований не выявлено: скорость коррозии принята равной нулю'); rate = 0; }
+  if (Number.isFinite(o.minRate) && rate < o.minRate) rate = o.minRate;
+
+  const margin = sF - sReject;
+  const lifeCalc = margin < 0 ? 0 : rate > 0 ? margin / rate : Infinity; // (6.1)
+  const lifeCap = Number.isFinite(o.lifeCap) && o.lifeCap > 0 ? o.lifeCap : null;
+  const life = lifeCap ? Math.min(lifeCalc, lifeCap) : lifeCalc;
+  const nextInspection = margin < 0 ? 0 : Math.min(o.maxInterval ?? 8, life / 2);
+
+  let pAllowed = null;
+  if (o.geometry) {
+    pAllowed = allowablePressure(o.geometry, sF - c);
+    warnings.unshift(...(o.geometry.mat?.warnings ?? []), ...applicability(o.geometry, sF - c));
+  }
+  if (st.n < 5) warnings.push(`Мало замеров (n = ${st.n}); рекомендуется не менее 5 на элемент`);
+  if (st.cov > 0.08) warnings.push(`Большой разброс толщин (V = ${(st.cov * 100).toFixed(1)}%): возможна локальная коррозия, проверьте питтинг`);
+  if (Number.isFinite(st.lowerBound) && st.lowerBound < sF - 1e-9) warnings.push(`Нижняя доверительная граница толщины ${st.lowerBound.toFixed(2).replace('.', ',')} мм меньше измеренного минимума: возможны более тонкие места между точками замеров — рассмотрите увеличение объёма толщинометрии`);
+  if (lifeCap && lifeCalc > lifeCap) warnings.push(`Расчётный ресурс ${lifeCalc === Infinity ? '> 100 лет' : lifeCalc.toFixed(1).replace('.', ',') + ' года'} принят равным ${lifeCap} годам (РД 03-421-01, раздел 6)`);
+  if (margin >= 0 && margin <= c + 1e-9 && c > 0) warnings.push('Минимальная толщина не превышает расчётную с учётом прибавки: возможность дальнейшей эксплуатации устанавливается при условии изменения рабочих параметров (РД 03-421-01, п. 4.1.3.2)');
+
+  const status = margin < 0 ? 'fail' : life < 2 * (o.minInterval ?? 1) ? 'warn' : 'ok';
+  return {
+    stats: st, sRequired: sR, sRequiredByFormula: formula, allowance: c, sReject,
+    sActual: sF, margin, rate, rawRate, rateSource: `rd${eq}`, method: 'rd', equation: eq, surveys: pts,
+    K1, K2, kAuto, kCase: useK ? auto.case : null, plusTol: o.plusTol ?? 0,
+    life, lifeCalc, lifeCap, nextInspection,
+    pAllowed, pDesign: o.geometry?.p ?? null, geometry: o.geometry ?? null, status, warnings,
     forecast: (t) => sF - rate * t,
   };
 }

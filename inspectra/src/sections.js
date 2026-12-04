@@ -6,6 +6,7 @@ import { lineChart, barChart, heatmap } from './charts.js';
 import { SHELLS, coneDk, flatHeadK0 } from './thickness.js';
 import { DEFECTS } from './vibration.js';
 import { NOZZLE_SHELLS, assessNozzle } from './nozzle.js';
+import { resolveProfile } from './profiles.js';
 
 export const PALETTE = {
   dark: { a: '#ffb020', b: '#22d3ee', bad: '#fb7185', ok: '#34d399', warn: '#fbbf24', mute: '#64748b', fillA: 'rgba(255,176,32,.12)', fillB: 'rgba(34,211,238,.10)', zA: 'rgba(52,211,153,.07)', zB: 'rgba(52,211,153,.03)', zC: 'rgba(251,191,36,.07)', zD: 'rgba(251,113,133,.08)' },
@@ -23,14 +24,20 @@ export function num(v, d = 2) {
 const fin = (v) => (Number.isFinite(v) ? Math.round(v * 100) / 100 : null);
 const q = (o) => (o ? `«${o}»` : '');
 export const years = (v) => (v === Infinity || v > 100 ? '> 100' : num(v, 1));
+/** Unit after years(): a decimal fraction takes «года» (13,3 года), «> 100» takes «лет». */
+export const yearsUnit = (v) => (v === Infinity || v > 100 ? 'лет' : 'года');
+export const yearsText = (v) => `${years(v)} ${yearsUnit(v)}`;
 
 export const STATUS_TEXT = { ok: 'Соответствует', warn: 'Требует внимания', fail: 'Не соответствует' };
 
 // --- wall thickness / residual life -----------------------------------------
-export function wallSection(input, r, { theme = 'light', grid = null } = {}) {
+export function wallSection(input, r, { theme = 'light', grid = null, profile } = {}) {
   const P = PALETTE[theme];
+  const PR = resolveProfile(profile);
+  const rd = r.method === 'rd';
   const g = r.geometry ?? input.geometry;
-  const horizon = Math.max(10, Math.min(60, Number.isFinite(r.life) ? Math.ceil(r.life * 1.25) : 20));
+  const lifeC = r.lifeCalc ?? r.life;
+  const horizon = Math.max(10, Math.min(60, Number.isFinite(lifeC) ? Math.ceil(lifeC * 1.25) : 20));
   const tx = [], ty = [];
   for (let i = 0; i <= 60; i++) { const t = (-input.years || 0) + ((horizon + (input.years || 0)) * i) / 60; tx.push(t); ty.push(r.forecast(t)); }
   const charts = [{
@@ -39,8 +46,8 @@ export function wallSection(input, r, { theme = 'light', grid = null } = {}) {
       theme, h: 240, xLabel: 'годы от текущего контроля', yLabel: 'толщина, мм',
       series: [{ x: tx, y: ty, color: P.a, width: 2 }],
       hlines: [{ y: r.sReject, label: `s отбр. = ${num(r.sReject)} мм`, color: P.bad }, ...(input.sInitial ? [{ y: input.sInitial, label: `s₀ = ${num(input.sInitial)} мм`, color: P.mute, dash: '2 3' }] : [])],
-      markers: [{ x: 0, label: 'сейчас', color: P.b }, ...(Number.isFinite(r.life) && r.life <= horizon ? [{ x: r.life, label: `предел: ${num(r.life, 1)} г.`, color: P.bad, row: 1 }] : [])],
-      points: [{ x: 0, y: r.sActual, color: P.a, r: 4 }],
+      markers: [{ x: 0, label: 'сейчас', color: P.b }, ...(Number.isFinite(lifeC) && lifeC <= horizon ? [{ x: lifeC, label: `предел: ${num(lifeC, 1)} г.`, color: P.bad, row: 1 }] : []), ...(r.lifeCap && lifeC > r.lifeCap && r.lifeCap <= horizon ? [{ x: r.lifeCap, label: `принято: ${num(r.lifeCap, 0)} лет`, color: P.mute, row: 2 }] : [])],
+      points: [{ x: 0, y: r.sActual, color: P.a, r: 4 }, ...(rd ? (r.surveys ?? []).slice(0, -1).map((h) => ({ x: h.years - (input.years || 0), y: h.thickness, color: P.b, r: 3.5 })) : [])],
     }),
   }];
   if (grid) {
@@ -69,32 +76,41 @@ export function wallSection(input, r, { theme = 'light', grid = null } = {}) {
       ['Коэффициент прочности шва φ', num(g.phi ?? 1, 2)],
     ] : []),
     ['Исходная толщина s₀', input.sInitial ? `${num(input.sInitial)} мм` : '—'],
-    ['Срок эксплуатации τ', input.years ? `${num(input.years, 1)} лет` : '—'],
+    ['Срок эксплуатации τ', input.years ? `${num(input.years, 1)} года` : '—'],
     ['Число замеров n', String(r.stats.n)],
     ['min / среднее / max', `${num(r.stats.min)} / ${num(r.stats.mean)} / ${num(r.stats.max)} мм`],
     ['СКО S, коэф. вариации', `${num(r.stats.std, 3)} мм · ${num(r.stats.cov * 100, 1)} %`],
-    ...(r.stats.t ? [[`Нижняя граница (γ = ${num(r.stats.confidence, 2)})`, `${num(r.stats.lowerBound)} мм (t = ${num(r.stats.t, 3)})`]] : []),
+    ...(r.stats.t ? [[`Нижняя граница (γ = ${num(r.stats.confidence, 2)})`, `${num(r.stats.lowerBound)} мм (t = ${num(r.stats.t, 3)})${rd ? ' — справочно' : ''}`]] : []),
     ['Расчётная толщина s_R', `${num(r.sRequired)} мм${r.allowance ? ` + прибавка ${num(r.allowance)} мм` : ''}`],
+    ...(rd ? [
+      ['Методика ресурса', `РД 03-421-01, п. 6.1, ф. (6.1) и (${r.equation.replace('*', '')})${r.equation === '6.4*' ? ' — обобщение МНК' : ''}`],
+      ...(r.equation === '6.2' ? [['Скорость коррозии по ф. (6.2)', `(s₀ + C₀ − s_ф) / t₁ = (${num(input.sInitial)} + ${num(r.plusTol)} − ${num(r.sActual)}) / ${num(input.years, 1)}`]] : [
+        ['Обследования (t от начала эксплуатации, s_ф min)', r.surveys.map((h) => `${num(h.years, 1)} г. — ${num(h.thickness)} мм`).join('; ')],
+        ['Коэффициенты K₁, K₂ (п. 6.1.2.2)', `${num(r.K1, 3)}; ${num(r.K2, 3)}${r.kAuto ? ` — ${r.kCase}` : ' — заданы экспертом'}`],
+        ['Скорость без учёта K₁K₂ / с учётом', `${num(r.rawRate, 3)} / ${num(r.rate, 3)} мм/год`],
+      ]),
+      ...(r.lifeCap ? [['Остаточный ресурс: расчётный / принятый', `${years(r.lifeCalc)} / ${yearsText(r.life)} (не более ${num(r.lifeCap, 0)} лет — РД 03-421-01, раздел 6)`]] : []),
+    ] : r.lifeCap ? [['Остаточный ресурс: расчётный / принятый', `${years(r.lifeCalc)} / ${yearsText(r.life)} (не более ${num(r.lifeCap, 0)} лет)`]] : []),
   ];
   const kpis = [
-    { label: 'Фактическая толщина (расч.)', value: num(r.sActual), unit: 'мм', status: r.margin < 0 ? 'fail' : 'ok' },
+    { label: rd ? 'Фактическая min толщина' : 'Фактическая толщина (расч.)', value: num(r.sActual), unit: 'мм', status: r.margin < 0 ? 'fail' : 'ok' },
     { label: 'Отбраковочная толщина', value: num(r.sReject), unit: 'мм' },
     { label: 'Скорость коррозии', value: num(r.rate, 3), unit: 'мм/год' },
-    { label: 'Остаточный ресурс', value: years(r.life), unit: 'лет', status: r.status },
+    { label: 'Остаточный ресурс', value: years(r.life), unit: yearsUnit(r.life), status: r.status },
     ...(r.pAllowed != null ? [{ label: 'Допускаемое давление [p]', value: num(r.pAllowed, 3), unit: 'МПа', status: r.pAllowed >= r.pDesign ? 'ok' : 'fail' }] : []),
-    { label: 'Следующий контроль', value: years(r.nextInspection), unit: 'лет' },
+    { label: 'Следующий контроль', value: years(r.nextInspection), unit: yearsUnit(r.nextInspection) },
   ];
   const verdict = r.margin < 0
     ? `Фактическая толщина ${num(r.sActual)} мм меньше отбраковочной ${num(r.sReject)} мм. Элемент не соответствует требованиям прочности; эксплуатация при давлении ${num(r.pDesign ?? 0, 3)} МПа недопустима без ремонта или снижения параметров${r.pAllowed != null ? ` (допускаемое давление ${num(r.pAllowed, 3)} МПа)` : ''}.`
-    : `Фактическая толщина ${num(r.sActual)} мм превышает отбраковочную ${num(r.sReject)} мм на ${num(r.margin)} мм. При скорости коррозии ${num(r.rate, 3)} мм/год остаточный ресурс составляет ${years(r.life)} лет; следующий контроль толщины — не позднее чем через ${years(r.nextInspection)} лет.`;
+    : `${rd ? 'Фактическая минимальная толщина' : 'Фактическая толщина'} ${num(r.sActual)} мм превышает отбраковочную ${num(r.sReject)} мм на ${num(r.margin)} мм. При скорости коррозии ${num(r.rate, 3)} мм/год остаточный ресурс составляет ${r.lifeCap && r.lifeCalc > r.lifeCap ? `по расчёту ${yearsText(r.lifeCalc)} и принимается равным ${num(r.lifeCap, 0)} годам${rd ? ' (РД 03-421-01, раздел 6)' : ''}` : `${yearsText(r.life)}${rd ? ' (РД 03-421-01, ф. 6.1)' : ''}`}; следующий контроль толщины — не позднее чем через ${yearsText(r.nextInspection)}.`;
   const actions = r.margin < 0
     ? [`Ремонт (замена) элемента ${q(input.object)} либо снижение рабочего давления${r.pAllowed != null ? ` до ${num(r.pAllowed, 3)} МПа` : ''} до выполнения ремонта`.replace('  ', ' ')]
-    : [`Контроль толщины стенки элемента ${q(input.object)} — не позднее чем через ${years(r.nextInspection)} лет`.replace('  ', ' ')];
+    : [`Контроль толщины стенки элемента ${q(input.object)} — не позднее чем через ${yearsText(r.nextInspection)}`.replace('  ', ' ')];
   return {
     module: 'wall', title: 'Толщинометрия и остаточный ресурс', object: input.object || '', status: r.status,
     verdict, kpis, table, findings: r.warnings.map((text) => ({ level: 'warn', text })), charts,
     life: fin(r.life), lifeLabel: 'по коррозионному износу',
-    refs: [g ? SHELLS[g.kind]?.ref : 'расчётная толщина задана в исходных данных', g?.mat?.ref, 'линейная модель коррозионного износа'].filter(Boolean),
+    refs: [g ? (g.kind === 'pipe' ? PR.refs.pipe : SHELLS[g.kind]?.ref) : 'расчётная толщина задана в исходных данных', g?.mat?.ref, rd ? PR.refs.residual : PR.refs.residualStat].filter(Boolean),
     work: `Ультразвуковая толщинометрия (${r.stats.n} замеров), расчёт отбраковочной толщины и остаточного ресурса`,
     actions,
   };
@@ -165,7 +181,7 @@ export function nozzleSection(input, r, { theme = 'light' } = {}) {
     { label: 'Расчётный диаметр отверстия', value: num(r.dp, 1), unit: 'мм', status: r.noReinforcement ? 'ok' : undefined },
     { label: 'Площадь укрепления: есть / нужно', value: `${num(r.Aprov, 0)} / ${num(r.Areq, 0)}`, unit: 'мм²', status: r.noReinforcement ? undefined : r.areaOk ? 'ok' : 'fail' },
     { label: 'Допускаемое давление [p]', value: num(r.pAllowed, 3), unit: 'МПа', status: r.pAllowed >= r.p ? 'ok' : 'fail' },
-    ...(r.life !== undefined ? [{ label: 'Остаточный ресурс', value: years(r.life), unit: 'лет', status: r.status }] : []),
+    ...(r.life !== undefined ? [{ label: 'Остаточный ресурс', value: years(r.life), unit: yearsUnit(r.life), status: r.status }] : []),
   ];
   const obj = q(input.object);
   const verdict = r.noReinforcement
@@ -173,9 +189,9 @@ export function nozzleSection(input, r, { theme = 'light' } = {}) {
     : r.ok
       ? `Отверстие требует укрепления (dp = ${num(r.dp, 1)} мм > d₀ = ${num(r.d0, 1)} мм). Условие укрепления выполнено: площадь укрепляющих элементов ${num(r.Aprov, 0)} мм² ≥ ${num(r.Areq, 0)} мм², допускаемое давление ${num(r.pAllowed, 3)} МПа ≥ p = ${num(r.p, 3)} МПа.`
       : `Условие укрепления отверстия не выполнено: ${!r.areaOk ? `площадь укрепляющих элементов ${num(r.Aprov, 0)} мм² < ${num(r.Areq, 0)} мм²` : ''}${!r.areaOk && r.pAllowed < r.p ? '; ' : ''}${r.pAllowed < r.p ? `допускаемое давление ${num(r.pAllowed, 3)} МПа < p = ${num(r.p, 3)} МПа` : ''}. Эксплуатация узла при давлении ${num(r.p, 3)} МПа недопустима без дополнительного укрепления или снижения давления.`;
-  const lifeTxt = Number.isFinite(r.life) && r.life > 0 && r.ok ? ` При заданных скоростях коррозии условие укрепления выполняется ещё ${years(r.life)} лет.` : '';
+  const lifeTxt = Number.isFinite(r.life) && r.life > 0 && r.ok ? ` При заданных скоростях коррозии условие укрепления выполняется ещё ${yearsText(r.life)}.` : '';
   const actions = r.ok
-    ? (Number.isFinite(r.life) ? [`Контроль толщины стенки в зоне узла врезки ${obj} — не позднее чем через ${years(Math.min(8, r.life / 2))} лет`.replace('  ', ' ')] : [])
+    ? (Number.isFinite(r.life) ? [`Контроль толщины стенки в зоне узла врезки ${obj} — не позднее чем через ${yearsText(Math.min(8, r.life / 2))}`.replace('  ', ' ')] : [])
     : [`Дополнительное укрепление отверстия узла ${obj}${r.A2need > 0 ? ` (накладное кольцо площадью сечения не менее ${num(r.A2need, 0)} мм²)` : ''} либо снижение рабочего давления до ${num(r.pAllowed, 3)} МПа`.replace('  ', ' ')];
   return {
     module: 'nozzle', title: 'Укрепление отверстия (штуцер)', object: input.object || '', status: r.status,
@@ -188,7 +204,8 @@ export function nozzleSection(input, r, { theme = 'light' } = {}) {
 }
 
 // --- pitting (Gumbel) ---------------------------------------------------------
-export function pittingSection(input, r, { theme = 'light' } = {}) {
+export function pittingSection(input, r, { theme = 'light', profile } = {}) {
+  const PR = resolveProfile(profile);
   const P = PALETTE[theme];
   const yT = -Math.log(-Math.log(1 - 1 / r.T));
   const ymin = Math.min(...r.points.map((p) => p.y)) - 0.3;
@@ -206,7 +223,7 @@ export function pittingSection(input, r, { theme = 'light' } = {}) {
     { label: 'Допустимая глубина', value: num(r.allowed), unit: 'мм' },
     { label: 'Вероятность превышения', value: num(r.pExceed * 100, r.pExceed < 0.01 ? 3 : 1), unit: '%', status: r.status },
     { label: 'Глубина с обеспеченностью 99 %', value: num(r.p99), unit: 'мм' },
-    ...(r.rate != null ? [{ label: 'Скорость роста питтинга', value: num(r.rate, 3), unit: 'мм/год' }, { label: 'Ресурс по питтингу', value: years(r.life), unit: 'лет', status: r.status }] : []),
+    ...(r.rate != null ? [{ label: 'Скорость роста питтинга', value: num(r.rate, 3), unit: 'мм/год' }, { label: 'Ресурс по питтингу', value: years(r.life), unit: yearsUnit(r.life), status: r.status }] : []),
   ];
   const table = [
     ['Элемент', input.object || '—'],
@@ -216,10 +233,11 @@ export function pittingSection(input, r, { theme = 'light' } = {}) {
     ['Параметры Гумбеля λ, α', `${num(r.lambda, 3)} мм, ${num(r.alpha, 3)} мм${r.r2 != null ? ` (R² = ${num(r.r2, 3)})` : ''}`],
     ['Толщина стенки / отбраковочная', `${num(input.wall)} / ${num(input.sReject ?? 0)} мм`],
     ['Метод', r.method === 'moments' ? 'метод моментов' : 'МНК по вероятностной бумаге Гумбеля (ASTM G46)'],
+    ...(r.rate != null ? [['Модель роста глубины', r.growth === 'power' ? `степенная h = C·t^m, m = ${num(r.m, 2)} (${PR.refs.pittingPower})` : 'линейная (консервативно)']] : []),
   ];
   const verdict = r.status === 'fail'
     ? `Прогнозируемая максимальная глубина питтинга на всей поверхности ${num(r.predicted)} мм достигает допустимой ${num(r.allowed)} мм (вероятность превышения ${num(r.pExceed * 100, 1)} %). Требуется дополнительный контроль и ремонт.`
-    : `Прогнозируемая максимальная глубина питтинга на всей поверхности ${num(r.predicted)} мм при допустимой ${num(r.allowed)} мм; вероятность превышения ${num(r.pExceed * 100, r.pExceed < 0.01 ? 3 : 1)} %.${r.life != null ? ` Ресурс по питтинговой коррозии — ${years(r.life)} лет.` : ''}`;
+    : `Прогнозируемая максимальная глубина питтинга на всей поверхности ${num(r.predicted)} мм при допустимой ${num(r.allowed)} мм; вероятность превышения ${num(r.pExceed * 100, r.pExceed < 0.01 ? 3 : 1)} %.${r.life != null ? ` Ресурс по питтинговой коррозии — ${yearsText(r.life)}.` : ''}`;
   const findings = [];
   if (r.r2 != null && r.r2 < 0.85) findings.push({ level: 'warn', text: `Слабое соответствие распределению Гумбеля (R² = ${num(r.r2, 2)}): возможно несколько механизмов коррозии, увеличьте число участков` });
   if (r.n < 6) findings.push({ level: 'warn', text: `Мало участков (k = ${r.n}); для надёжной экстраполяции рекомендуется не менее 6–10` });
@@ -229,14 +247,15 @@ export function pittingSection(input, r, { theme = 'light' } = {}) {
   return {
     module: 'pitting', title: 'Питтинговая коррозия: экстремальная статистика', object: input.object || '', status: r.status, verdict, kpis, table, findings, charts: [{ title: 'График Гумбеля', svg }],
     life: r.life != null ? fin(r.life) : null, lifeLabel: 'по питтинговой коррозии',
-    refs: ['ASTM G46 (оценка питтинговой коррозии)', 'распределение экстремальных значений Гумбеля'],
+    refs: [PR.refs.pitting, ...(r.growth === 'power' && r.rate != null ? [PR.refs.pittingPower] : [])],
     work: `Измерение максимальной глубины питтинга на ${r.n} участках, статистическая экстраполяция на всю поверхность`,
     actions,
   };
 }
 
 // --- vibration ----------------------------------------------------------------
-export function vibrationSection(input, r, { theme = 'light' } = {}) {
+export function vibrationSection(input, r, { theme = 'light', profile } = {}) {
+  const PR = resolveProfile(profile);
   const P = PALETTE[theme];
   const L = r.iso.limits;
   const fmaxV = Math.min(r.fs / 2, 1000);
@@ -266,10 +285,10 @@ export function vibrationSection(input, r, { theme = 'light' } = {}) {
     theme, h: 90, mb: 26, mt: 8, yTicks: 1, xLabel: 'мм/с СКЗ', xRange: [0, Math.max(L[2] * 1.4, r.vrms * 1.15)], yRange: [0, 1], yFormat: () => '',
     series: [], markers: [{ x: L[0], label: 'A/B', color: P.ok }, { x: L[1], label: 'B/C', color: P.warn }, { x: L[2], label: 'C/D', color: P.bad }, { x: r.vrms, label: `${num(r.vrms)} мм/с`, color: P.a, dash: 'none', width: 3, row: 2 }],
   });
-  charts.unshift({ title: `Оценка по ISO 10816-3 / 20816-3 (группа ${input.group ?? 2}, ${input.foundation === 'flexible' ? 'податливый' : 'жёсткий'} фундамент)`, svg: zoneBar });
+  charts.unshift({ title: `Оценка по ${PR.refs.vibrationShort} (группа ${input.group ?? 2}, ${input.foundation === 'flexible' ? 'податливый' : 'жёсткий'} фундамент)`, svg: zoneBar });
   const kpis = [
     { label: 'СКЗ виброскорости 10–1000 Гц', value: num(r.vrms), unit: 'мм/с', status: r.iso.status },
-    { label: 'Зона ISO', value: r.iso.zone, unit: '', status: r.iso.status },
+    { label: PR.id === 'ru' ? 'Зона по ГОСТ Р ИСО 20816-3' : 'Зона ISO', value: r.iso.zone, unit: '', status: r.iso.status },
     ...(r.unit !== 'mms' ? [{ label: 'Пик виброускорения', value: num(r.time.peakG, 2), unit: 'g' }, { label: 'СКЗ виброускорения', value: num(r.time.rmsG, 3), unit: 'g' }] : []),
     { label: 'Пик-фактор', value: num(r.time.crest, 1), unit: '', status: r.time.crest > 6 ? 'warn' : 'ok' },
     { label: 'Эксцесс', value: num(r.time.kurtosis, 1), unit: '', status: r.time.kurtosis > 4 ? 'warn' : 'ok' },
@@ -291,14 +310,15 @@ export function vibrationSection(input, r, { theme = 'light' } = {}) {
     : r.status === 'warn' ? [`Сократить интервал вибродиагностического контроля ${q(input.object)} до 2–4 недель`.replace('  ', ' ')] : [];
   return {
     module: 'vibration', title: 'Вибродиагностика', object: input.object || '', status: r.status, verdict, kpis, table, findings, charts,
-    life: null, refs: ['ISO 10816-3 / ISO 20816-3 (оценка вибрации по СКЗ виброскорости)', 'метод огибающей (диагностика подшипников качения)'],
+    life: null, refs: [PR.refs.vibration, PR.refs.envelope],
     work: 'Вибродиагностический контроль: СКЗ виброскорости 10–1000 Гц, спектр огибающей',
     actions,
   };
 }
 
 // --- fatigue ------------------------------------------------------------------
-export function fatigueSection(input, r, series, { theme = 'light' } = {}) {
+export function fatigueSection(input, r, series, { theme = 'light', profile } = {}) {
+  const PR = resolveProfile(profile);
   const P = PALETTE[theme];
   const xs = Array.from(series, (_, i) => i);
   const charts = [
@@ -316,8 +336,8 @@ export function fatigueSection(input, r, series, { theme = 'light' } = {}) {
     { label: 'Циклов за блок', value: num(r.totalCycles, 1), unit: '' },
     { label: 'Максимальный размах', value: num(r.maxRange, 1), unit: 'МПа' },
     { label: 'Повреждение за блок D', value: r.damagePerBlock ? r.damagePerBlock.toExponential(2).replace('.', ',') : '0', unit: '' },
-    { label: 'Расчётный срок службы', value: years(r.lifeYears), unit: 'лет' },
-    { label: 'Остаточный ресурс', value: years(r.remainingYears), unit: 'лет', status: r.status },
+    { label: 'Расчётный срок службы', value: years(r.lifeYears), unit: yearsUnit(r.lifeYears) },
+    { label: 'Остаточный ресурс', value: years(r.remainingYears), unit: yearsUnit(r.remainingYears), status: r.status },
     { label: 'Эквивалентный размах Δσ_E,2', value: num(r.equivalentRange2e6, 1), unit: 'МПа' },
   ];
   const top = [...r.cycles].sort((a, b) => b.range - a.range).slice(0, 6);
@@ -326,13 +346,13 @@ export function fatigueSection(input, r, series, { theme = 'light' } = {}) {
     ['Кривая усталости', r.curve],
     ['Блок нагружения', `${num(series.length, 0)} отсчётов = ${num(input.blockHours ?? 24, 1)} ч`],
     ['Коэффициент к напряжениям', num(input.scale ?? 1, 2)],
-    ['Наработка', `${num(r.servedYears, 1)} лет (израсходовано ${num(r.consumed * 100, 1)} %)`],
+    ['Наработка', `${num(r.servedYears, 1)} года (израсходовано ${num(r.consumed * 100, 1)} %)`],
     ['Допустимая сумма повреждений', num(r.damageLimit, 2)],
     ['Наибольшие циклы (Δσ / σm)', top.map((c) => `${num(c.range, 0)}/${num(c.mean, 0)}${c.count === 0.5 ? '½' : ''}`).join(' · ')],
   ];
   const verdict = r.status === 'fail'
-    ? `Накопленное усталостное повреждение превысило допустимое (${num(r.damageLimit, 2)}): расчётный срок службы ${years(r.lifeYears)} лет меньше фактической наработки ${num(r.servedYears, 1)} лет. Необходим контроль узла неразрушающими методами на трещины.`
-    : `Расчётный срок службы по усталости ${years(r.lifeYears)} лет; израсходовано ${num(r.consumed * 100, 1)} % ресурса; остаточный ресурс ${years(r.remainingYears)} лет.`;
+    ? `Накопленное усталостное повреждение превысило допустимое (${num(r.damageLimit, 2)}): расчётный срок службы ${yearsText(r.lifeYears)} меньше фактической наработки ${num(r.servedYears, 1)} лет. Необходим контроль узла неразрушающими методами на трещины.`
+    : `Расчётный срок службы по усталости ${yearsText(r.lifeYears)}; израсходовано ${num(r.consumed * 100, 1)} % ресурса; остаточный ресурс ${yearsText(r.remainingYears)}.`;
   const findings = [];
   if (r.cutoff && r.maxRange < r.cutoff) findings.push({ level: 'ok', text: 'Все размахи ниже предела отсечки Δσ_L — повреждение не накапливается' });
   if (r.knee && r.maxRange > r.knee) findings.push({ level: 'warn', text: `Есть циклы выше предела выносливости Δσ_D = ${num(r.knee, 1)} МПа — основной вклад в повреждение` });
@@ -342,7 +362,7 @@ export function fatigueSection(input, r, series, { theme = 'light' } = {}) {
   return {
     module: 'fatigue', title: 'Усталость: Rainflow и правило Майнера', object: input.object || '', status: r.status, verdict, kpis, table, findings, charts,
     life: fin(r.remainingYears), lifeLabel: 'по усталости',
-    refs: ['ASTM E1049 (схематизация методом «дождя»)', 'EN 1993-1-9 (кривые усталости, правило Пальмгрена — Майнера)'],
+    refs: [PR.refs.rainflow, r.curve && !/EN 1993/.test(r.curve) ? 'кривая усталости задана экспертом (Баскин), правило Пальмгрена — Майнера' : PR.refs.fatigueCurve],
     work: 'Расчёт усталостной долговечности по истории нагружения (Rainflow, правило Майнера)',
     actions,
   };

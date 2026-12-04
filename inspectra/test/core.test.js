@@ -297,3 +297,68 @@ test('ГОСТ 34233.3: single nozzle — d₀, area balance, [p] with opening, 
   assert.ok(sec.charts.every((c) => c.svg.startsWith('<svg')));
   assert.equal(typeof sec.life, 'number');
 });
+
+test('РД 03-421-01, п. 6.1: ф. (6.2)–(6.4), K₁/K₂ auto, 10-year cap', () => {
+  const readings = [11.6, 11.5, 10.98, 11.4, 11.3, 11.45];
+  const base = { readings, sInitial: 14, years: 18, geometry: { kind: 'cylinder', p: 1.6, D: 1600, sigma: 147, phi: 1 }, method: 'rd', lifeCap: 10 };
+  // (6.2): a = (s₀ + C₀ − s_ф) / t₁, s_ф = measured minimum, no K₁K₂
+  const a = I.assessWall(base);
+  close(a.rate, (14 - 10.98) / 18, 1e-12);
+  assert.equal(a.equation, '6.2'); assert.equal(a.K1, 1);
+  close(a.lifeCalc, (10.98 - a.sReject) / a.rate, 1e-9);
+  assert.equal(a.life, 10);
+  // (6.3): two surveys, rate 0.1775 > 0.1 and loss 3.02 > 2 → lower K₁ = 0.5, K₂ = 0.75
+  const b = I.assessWall({ ...base, history: [{ years: 10, thickness: 12.4 }] });
+  close(b.rawRate, (12.4 - 10.98) / 8, 1e-12);
+  assert.deepEqual([b.K1, b.K2], [0.5, 0.75]);
+  close(b.rate, b.rawRate / 0.375, 1e-12);
+  // (6.4): three surveys — least squares slope
+  const c = I.assessWall({ ...base, history: [{ years: 6, thickness: 13.1 }, { years: 12, thickness: 12.0 }] });
+  assert.equal(c.equation, '6.4');
+  const t = [6, 12, 18], s = [13.1, 12.0, 10.98];
+  const S1 = s.reduce((x, y) => x + y), S2 = s.reduce((x, v, i) => x + v * t[i], 0), X1 = 36, X2 = 504;
+  close(c.rawRate, (S1 * X1 - 3 * S2) / (3 * X2 - X1 * X1), 1e-12);
+  // slow corrosion within allowance → upper K₁ = 0.75, K₂ = 1; explicit K overrides auto
+  const d = I.assessWall({ ...base, sInitial: 12, history: [{ years: 10, thickness: 11.3 }] });
+  assert.deepEqual([d.K1, d.K2], [0.75, 1]);
+  const e = I.assessWall({ ...base, history: [{ years: 10, thickness: 12.4 }], K1: 0.7, K2: 0.9 });
+  assert.deepEqual([e.K1, e.K2, e.kAuto], [0.7, 0.9, false]);
+  // statistical method also honours a cap; no cap → unchanged
+  const st = I.assessWall({ ...base, method: 'stat', lifeCap: undefined });
+  assert.equal(st.method, 'stat'); assert.equal(st.life, st.lifeCalc);
+});
+
+test('profiles: references, org overrides, digest, report seal covers the profile', async () => {
+  const ru = I.resolveProfile('ru'), intl = I.resolveProfile('intl');
+  assert.equal(I.resolveProfile().id, 'ru');
+  assert.match(ru.refs.vibration, /ГОСТ Р ИСО 20816-3-2023/);
+  assert.match(intl.refs.rainflow, /ASTM E1049/);
+  const org = I.importProfile({ format: 'inspectra-profile/1', base: 'ru', label: 'ООО «Тест»', wall: { K1: 0.6, lifeCap: 8 } });
+  assert.equal(org.custom, true); assert.equal(org.wall.K1, 0.6); assert.equal(org.wall.K2, 'auto'); assert.equal(org.wall.lifeCap, 8);
+  assert.deepEqual(I.importProfile(I.exportProfile(org)).wall, org.wall);
+  assert.notEqual(I.profileDigest(org), I.profileDigest(ru));
+  assert.equal(I.profileDigest('ru'), I.profileDigest(I.resolveProfile('ru')));
+  assert.throws(() => I.importProfile({ base: 'xx' }), /базовый профиль/);
+  assert.throws(() => I.importProfile({ wall: { K1: 3 } }), /K1/);
+
+  const input = { object: 'Обечайка', readings: [11.6, 11.5, 10.98, 11.4, 11.3, 11.45], sInitial: 14, years: 18, geometry: { kind: 'cylinder', p: 1.6, D: 1600, sigma: 147, phi: 1 }, method: 'rd', lifeCap: 10 };
+  const sec = I.wallSection(input, I.assessWall(input), { profile: 'ru' });
+  assert.ok(sec.refs.some((r) => /РД 03-421-01/.test(r)));
+  assert.match(sec.verdict, /принимается равным 10 годам/);
+  const doc = I.buildReport({ object: 'Сосуд', date: '2026-12-04' }, [sec], undefined, { profile: org });
+  assert.equal(doc.profile.label, 'ООО «Тест»'); assert.equal(doc.profile.digest, I.profileDigest(org));
+  assert.equal(doc.verdict.term, 8); // org cap 8 < computed 10
+  const outline = I.reportOutline(doc);
+  assert.ok(JSON.stringify(outline).includes('ООО «Тест»'));
+  const sealed = await I.sealDocument(doc);
+  assert.equal((await I.verifyDocument(sealed)).ok, true);
+  sealed.profile.wall.lifeCap = 20;
+  assert.equal((await I.verifyDocument(sealed)).ok, false);
+});
+
+test('pitting: power growth h = C·t^(1/3) gives a longer life than linear', () => {
+  const base = { maxima: [0.62, 0.85, 0.74, 1.02, 0.55, 0.81, 0.93, 0.7, 0.78, 1.08], sampleArea: 0.01, totalArea: 6, wall: 11.1, sReject: 8.76, years: 18 };
+  const lin = I.assessPitting(base), pow = I.assessPitting({ ...base, growth: 'power' });
+  close(pow.life, 18 * ((lin.allowed / lin.predicted) ** 3 - 1), 1e-9);
+  assert.ok(pow.life > lin.life);
+});

@@ -9,11 +9,13 @@ const HELP = `Inspectra ${I.VERSION} — инструменты эксперти
   inspectra wall      --readings <файл|"11,2;11,4;…"> --s0 14 --years 18 [--kind cylinder|sphere|ellipticalHead|cone|flatHead|pipe
                       --p 1.6 --D 1600 (--sigma 147 | --steel 09g2s --T 150 [--product sheet|pipe|forging] [--resource 2e5])
                       --phi 1 --H 400 --alpha 30 --K 0.45 --Dp 600 --holes 100 | --sR 9.2] [--c 0] [--object "Обечайка"]
+                      [--method rd|stat] [--history "6:13.1;12:12.0"] [--plus-tol 0] [--c-design 2] [--K1 0.75 --K2 1]
+                      ресурс по РД 03-421-01, п. 6.1 (профиль ru) или статистический (intl)
   inspectra nozzle    --p 1.6 --D 1600 --s 11.2 (--sigma 147 | --steel 20 --T 150) --d 250 --s1 8 --l1 200 [--l3 0] [--cs 0]
                       [--kind cylinder|cone|ellipticalHead|sphere --H 400 --x 0 --alpha 30] [--c 0] [--sigma1 …]
                       [--s2 10 --l2 100 [--sigma2 …]] [--rate 0.15 --rate1 0.1] [--Lk …]   укрепление отверстия, ГОСТ 34233.3
   inspectra sigma     [--steel 09g2s --T 150 [--thickness 40] [--product …] [--resource 1e5]]  [σ] по ГОСТ 34233.1
-  inspectra pitting   --maxima <файл|список> --sample-area 0.01 --total-area 24 --wall 11.2 [--reject 8.8] [--years 18]
+  inspectra pitting   --maxima <файл|список> --sample-area 0.01 --total-area 24 --wall 11.2 [--reject 8.8] [--years 18] [--power]
   inspectra vibration <запись.wav|.csv> [--fs 25600] [--unit g|ms2|mms] [--scale 1] [--channel 0] [--column 0]
                       [--rpm 1797] [--bearing 6205 | --n 9 --d 7.94 --pitch 39.04 --angle 0] [--group 1|2] [--flexible]
   inspectra fatigue   <история.csv> (--category 71 [--gamma 1.15] | --C 2e12 --m 3 [--limit 40]) [--scale 1]
@@ -23,12 +25,28 @@ const HELP = `Inspectra ${I.VERSION} — инструменты эксперти
                       [--key expert.key] [--signer "Ф.И.О."] [-o report.html] [--docx [report.docx]]
                       поля --meta: number, date, city, title, organization, license, head, expert, expertId,
                       experts, customer, opo, object, objectInfo, purpose, basis, documents, works, term, appendices
+  inspectra profile   [ru|intl|файл.json] [-o профиль.json]   показать или сохранить профиль норм
   inspectra keygen    [-o expert.key]            ключ электронной подписи эксперта (Ed25519)
   inspectra verify    <report.html|report.json> [--pub <ключ>]
   inspectra demo-wav  [-o demo.wav] [--defect outer|inner|ball|none]
 
 Общие флаги: --json <файл> сохранить раздел для отчёта · --quiet
+             --profile ru|intl|файл.json   профиль норм (по умолчанию ru — ГОСТ, ГОСТ Р, РД; см. inspectra profile)
 `;
+
+function profileFrom(flags) {
+  const v = flags.profile ?? process.env.INSPECTRA_PROFILE;
+  if (!v || v === true) return I.resolveProfile(I.DEFAULT_PROFILE);
+  if (I.PROFILES[v]) return I.resolveProfile(v);
+  if (!fs.existsSync(String(v))) throw new Error(`--profile: нет профиля или файла «${v}» (ru, intl или путь к .json)`);
+  return I.importProfile(fs.readFileSync(String(v), 'utf8'));
+}
+const parseHistory = (v) => (v ? String(v).split(/[;\n]+/).map((x) => x.trim()).filter(Boolean).map((x) => {
+  const [t, s] = x.split(/[:\s]+/).map((n) => Number(n.replace(',', '.')));
+  if (!Number.isFinite(t) || !Number.isFinite(s)) throw new Error(`--history: «${x}» — ожидается «годы:толщина»`);
+  return { years: t, thickness: s };
+}) : []);
+const optK = (flags, k, def) => (flags[k] === undefined || flags[k] === 'auto' ? def : numF(flags, k));
 
 function parseArgs(argv) {
   const pos = [], flags = {};
@@ -88,13 +106,17 @@ function materialFrom(flags) {
 async function main() {
   const [cmd, ...rest] = process.argv.slice(2);
   const { pos, flags } = parseArgs(rest);
+  const P = profileFrom(flags);
+  const prof = { profile: P };
   switch (cmd) {
     case 'wall': {
       if (!flags.readings) throw new Error('--readings обязателен');
       const readings = I.parseNumbers(listOrFile(flags.readings));
-      const input = { object: flags.object ?? '', readings, sInitial: numF(flags, 's0'), years: numF(flags, 'years'), geometry: geometryFrom(flags), sRequired: numF(flags, 'sR'), c: numF(flags, 'c', 0), confidence: numF(flags, 'confidence', 0.95), minRate: numF(flags, 'min-rate') };
+      const input = { object: flags.object ?? '', readings, sInitial: numF(flags, 's0'), years: numF(flags, 'years'), geometry: geometryFrom(flags), sRequired: numF(flags, 'sR'), c: numF(flags, 'c', 0), confidence: numF(flags, 'confidence', 0.95), minRate: numF(flags, 'min-rate'),
+        method: flags.method ?? P.wall.method, history: parseHistory(flags.history), plusTol: numF(flags, 'plus-tol', 0), cDesign: numF(flags, 'c-design', 2),
+        K1: optK(flags, 'K1', P.wall.K1), K2: optK(flags, 'K2', P.wall.K2), lifeCap: P.wall.lifeCap ?? undefined, maxInterval: P.wall.maxInterval ?? 8 };
       const r = I.assessWall(input);
-      return finish(I.wallSection(input, r), flags);
+      return finish(I.wallSection(input, r, prof), flags);
     }
     case 'nozzle': {
       const shell = { kind: flags.kind ?? 'cylinder', D: numF(flags, 'D'), H: numF(flags, 'H'), x: numF(flags, 'x', 0), alpha: numF(flags, 'alpha', 0), s: numF(flags, 's'), c: numF(flags, 'c', 0), sigma: numF(flags, 'sigma'), phi: numF(flags, 'phi', 1) };
@@ -125,8 +147,8 @@ async function main() {
     }
     case 'pitting': {
       const maxima = I.parseNumbers(listOrFile(flags.maxima ?? ''));
-      const input = { object: flags.object ?? '', maxima, sampleArea: numF(flags, 'sample-area'), totalArea: numF(flags, 'total-area'), wall: numF(flags, 'wall'), sReject: numF(flags, 'reject', 0), years: numF(flags, 'years'), method: flags.moments ? 'moments' : 'lsq' };
-      return finish(I.pittingSection(input, I.assessPitting(input)), flags);
+      const input = { object: flags.object ?? '', maxima, sampleArea: numF(flags, 'sample-area'), totalArea: numF(flags, 'total-area'), wall: numF(flags, 'wall'), sReject: numF(flags, 'reject', 0), years: numF(flags, 'years'), method: flags.moments ? 'moments' : 'lsq', growth: flags.power ? 'power' : P.pitting?.growth ?? 'linear' };
+      return finish(I.pittingSection(input, I.assessPitting(input), prof), flags);
     }
     case 'vibration': {
       const file = pos[0];
@@ -149,7 +171,7 @@ async function main() {
       } else if (flags.n) bearing = { n: numF(flags, 'n'), d: numF(flags, 'd'), D: numF(flags, 'pitch'), angle: numF(flags, 'angle', 0) };
       const input = { object: flags.object ?? '', fs: fs_, unit: flags.unit ?? 'g', rpm: numF(flags, 'rpm'), bearing, bearingName, group: numF(flags, 'group', 2), foundation: flags.flexible ? 'flexible' : 'rigid' };
       const r = I.analyzeVibration(samples, input);
-      return finish(I.vibrationSection(input, r), flags);
+      return finish(I.vibrationSection(input, r, prof), flags);
     }
     case 'fatigue': {
       const file = pos[0];
@@ -158,7 +180,7 @@ async function main() {
       const curve = flags.C ? { type: 'basquin', C: numF(flags, 'C'), m: numF(flags, 'm', 3), limit: numF(flags, 'limit', 0) } : { type: 'ec3', category: numF(flags, 'category', 71), gammaMf: numF(flags, 'gamma', 1) };
       const input = { object: flags.object ?? '', curve, scale: numF(flags, 'scale', 1), blockHours: numF(flags, 'block-hours', 24), servedYears: numF(flags, 'served', 0), damageLimit: numF(flags, 'dlim', 1) };
       const r = I.fatigueLife(series, input);
-      return finish(I.fatigueSection(input, r, input.scale !== 1 ? series.map((v) => v * input.scale) : series), flags);
+      return finish(I.fatigueSection(input, r, input.scale !== 1 ? series.map((v) => v * input.scale) : series, prof), flags);
     }
     case 'report': {
       if (!pos.length) throw new Error('укажите файлы разделов (*.json, см. --json у команд)');
@@ -168,7 +190,7 @@ async function main() {
         const flag = k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
         if (flags[flag] !== undefined && flags[flag] !== true) meta[k] = String(flags[flag]).replace(/\\n/g, '\n');
       }
-      const doc = I.buildReport(meta, sections, flags.conclusion);
+      const doc = I.buildReport(meta, sections, flags.conclusion, prof);
       const privateKey = flags.key ? fs.readFileSync(flags.key, 'utf8').trim().split(/\s+/)[0] : undefined;
       const sealed = await I.sealDocument(doc, { privateKey, signer: flags.signer ?? meta.expert });
       const out = flags.o ?? 'inspectra-report.html';
@@ -205,6 +227,15 @@ async function main() {
       const out = flags.o ?? 'demo.wav';
       fs.writeFileSync(out, I.encodeWav(d.samples, d.fs, 4));
       console.log(`${C.g}✔${C.x} ${out}: ${d.fs} Гц, 4 с, полная шкала = 4 g (используйте --scale 4), ${d.rpm} об/мин, подшипник 6205, дефект: ${d.defect}`);
+      return;
+    }
+    case 'profile': {
+      const src = pos[0] ? (I.PROFILES[pos[0]] ? I.resolveProfile(pos[0]) : I.importProfile(fs.readFileSync(pos[0], 'utf8'))) : P;
+      if (flags.o) { fs.writeFileSync(flags.o, JSON.stringify(I.exportProfile(src), null, 2) + '\n'); console.log(`${C.g}✔${C.x} профиль сохранён → ${flags.o}`); return; }
+      console.log(`${C.b}${src.label}${C.x}  ${C.d}отпечаток ${I.profileDigest(src)}${C.x}`);
+      for (const [a, b] of I.profileSummary(src)) console.log(`  ${a}: ${b}`);
+      console.log(`\n${C.d}JSON для профиля организации (inspectra profile ru -o org.json, правка, затем --profile org.json):${C.x}`);
+      console.log(JSON.stringify(I.exportProfile(src), null, 2));
       return;
     }
     case undefined: case 'help': case '--help': case '-h':
