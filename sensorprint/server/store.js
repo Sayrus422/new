@@ -12,6 +12,7 @@
 import crypto from 'node:crypto';
 import { derivePublicKey, issueLicense } from './keysmith/index.js';
 import { toBase64Url, fromBase64Url, utf8 } from './keysmith/encoding.js';
+import { USDT_MASTER, usdtUnits, formatUsdt, findUsdtPayment } from './usdt.js';
 
 export const PRODUCT = 'sensorprint';
 export const VERSION = '1.0.0';
@@ -143,10 +144,20 @@ export function paymentLinks(wallet, nano, code) {
   };
 }
 
+/** Deep links for paying in USDT (Tether USD₮ jetton on TON). */
+export function usdtLinks(wallet, units, code) {
+  const q = `jetton=${USDT_MASTER}&amount=${units}&text=${encodeURIComponent(code)}`;
+  return {
+    tonkeeper: `https://app.tonkeeper.com/transfer/${wallet}?${q}`,
+    ton: `ton://transfer/${wallet}?${q}`,
+  };
+}
+
 function describe(payload, payloadB64) {
   const wallet = env('TON_WALLET');
   const code = codeFor(payloadB64);
   const nano = payload.a;
+  const units = usdtUnits(payload.u);
   return {
     code,
     wallet,
@@ -155,11 +166,14 @@ function describe(payload, payloadB64) {
     usd: payload.u,
     amountNano: nano,
     amountTon: (Number(BigInt(nano) / 10_000_000n) / 100).toFixed(2),
+    amountUsdt: formatUsdt(units),
+    usdtUnits: units,
+    usdtMaster: USDT_MASTER,
     email: payload.e,
     name: payload.n,
     createdAt: payload.c,
     expiresAt: payload.c + ORDER_TTL,
-    links: paymentLinks(wallet, nano, code),
+    links: { ...paymentLinks(wallet, nano, code), usdt: usdtLinks(wallet, units, code) },
   };
 }
 
@@ -224,8 +238,8 @@ function commentOf(msg) {
   return '';
 }
 
-/** Find an incoming transfer that pays this order. Returns the tx or null. */
-export async function findPayment(order) {
+/** Find an incoming TON transfer that pays this order. Returns the tx or null. */
+export async function findTonPayment(order) {
   const base = process.env.TONCENTER_URL ?? 'https://toncenter.com/api/v2';
   const url = `${base}/getTransactions?address=${encodeURIComponent(order.wallet)}&limit=100&archival=true`;
   const headers = { accept: 'application/json' };
@@ -252,10 +266,36 @@ export async function findPayment(order) {
     if (tx.utime < order.createdAt - 120) continue;
     if (commentOf(msg).trim().toUpperCase() !== code) continue;
     if (BigInt(msg.value) < need) {
-      return { underpaid: true, received: msg.value, hash: tx.transaction_id?.hash };
+      return { underpaid: true, received: msg.value, currency: 'ton', hash: tx.transaction_id?.hash };
     }
-    return { hash: tx.transaction_id.hash, lt: tx.transaction_id.lt, utime: tx.utime, value: msg.value, from: msg.source };
+    return { hash: tx.transaction_id.hash, lt: tx.transaction_id.lt, utime: tx.utime, value: msg.value, from: msg.source, currency: 'ton' };
   }
+  return null;
+}
+
+/**
+ * Find a payment for this order in TON or in USDT (same wallet, same comment).
+ * A full payment in either currency wins over an underpayment in the other.
+ */
+export async function findPayment(order) {
+  let ton = null, tonError = null, usdt = null;
+  try {
+    ton = await findTonPayment(order);
+  } catch (err) {
+    tonError = err;
+  }
+  if (ton && !ton.underpaid) return ton;
+  if (process.env.USDT_PAYMENTS !== 'off') {
+    try {
+      usdt = await findUsdtPayment({ wallet: order.wallet, code: order.code, createdAt: order.createdAt, units: order.usdtUnits });
+    } catch (err) {
+      console.error('USDT check failed:', err.message);
+    }
+  }
+  if (usdt && !usdt.underpaid) return usdt;
+  if (ton) return ton;
+  if (usdt) return usdt;
+  if (tonError) throw tonError;
   return null;
 }
 
@@ -275,6 +315,6 @@ export function licenseForPayment(order, tx) {
     email: order.email,
     features: [order.tier, 'updates:1y'],
     seats: tier.seats,
-    data: { tx: tx.hash, ton: order.amountTon, usd: order.usd, version: VERSION },
+    data: { tx: tx.hash, ...(tx.currency === 'usdt' ? { usdt: formatUsdt(tx.value) } : { ton: order.amountTon }), usd: order.usd, version: VERSION },
   });
 }

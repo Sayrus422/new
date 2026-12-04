@@ -1,6 +1,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import { USDT_MASTER, addressFromBoc, addressSliceBoc, rawAddress, encodeInternalTransfer } from '../server/usdt.js';
 import { generateKeyPair, verifyLicense } from '../server/keysmith/index.js';
 
 // --- fake environment -------------------------------------------------------
@@ -14,12 +15,27 @@ Object.assign(process.env, {
   TON_USD_RATE: '2.5',
 });
 
-// --- mock toncenter ---------------------------------------------------------
+// --- mock toncenter (v2 + v3) ---------------------------------------------
 let chainTxs = [];
-const chain = http.createServer((req, res) => {
+let usdtTxs = [];
+const JW = '0:' + 'ab'.repeat(32); // our USDT jetton wallet, as the mocked USDT master reports it
+const chain = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
-  assert.equal(url.searchParams.get('address'), WALLET);
   res.setHeader('content-type', 'application/json');
+  if (url.pathname.endsWith('/runGetMethod')) {
+    let raw = '';
+    for await (const chunk of req) raw += chunk;
+    const q = JSON.parse(raw);
+    assert.equal(q.address, USDT_MASTER);
+    assert.equal(q.method, 'get_wallet_address');
+    assert.equal(addressFromBoc(q.stack[0][1]), rawAddress(WALLET));
+    return res.end(JSON.stringify({ ok: true, result: { exit_code: 0, stack: [['cell', { bytes: addressSliceBoc(JW) }]] } }));
+  }
+  if (url.pathname.startsWith('/v3/transactions')) {
+    assert.equal(url.searchParams.get('account'), JW);
+    return res.end(JSON.stringify({ transactions: usdtTxs }));
+  }
+  assert.equal(url.searchParams.get('address'), WALLET);
   res.end(JSON.stringify({ ok: true, result: chainTxs }));
 });
 
@@ -35,6 +51,7 @@ let base;
 before(async () => {
   await new Promise((ok) => chain.listen(0, '127.0.0.1', ok));
   process.env.TONCENTER_URL = `http://127.0.0.1:${chain.address().port}`;
+  process.env.TONCENTER_V3_URL = `http://127.0.0.1:${chain.address().port}/v3`;
   await new Promise((ok) => store.listen(0, '127.0.0.1', ok));
   base = `http://127.0.0.1:${store.address().port}`;
 });
@@ -125,4 +142,42 @@ test('payment made before the order was created is ignored', async () => {
   chainTxs = [{ utime: order.createdAt - 3600, transaction_id: { lt: '9', hash: 'old' }, in_msg: { source: 'EQo', value: '9999000000000', message: order.code } }];
   const r = await (await post('/api/claim', { token: order.token })).json();
   assert.equal(r.paid, false);
+});
+
+test('USDT payment (Tether on TON): fake and underpaid transfers are ignored', async () => {
+  chainTxs = [];
+  const order = await (await post('/api/order', { tier: 'personal', email: 'usdt@buyer.io' })).json();
+  assert.equal(order.usdtUnits, String(order.usd * 1e6));
+  assert.equal(order.amountUsdt, `${order.usd}.00`);
+  assert.match(order.links.usdt.tonkeeper, new RegExp(`^https://app.tonkeeper.com/transfer/${WALLET}\\?jetton=${USDT_MASTER}&amount=${order.usdtUnits}&text=SP-`));
+
+  const now = Math.floor(Date.now() / 1000);
+  const buyer = 'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs';
+  const tx = (hash, amount, comment, extra = {}) => ({
+    hash, lt: '1', now,
+    description: { aborted: false, compute_ph: { success: true } },
+    in_msg: { source: '0:' + 'cd'.repeat(32), destination: JW, message_content: { body: encodeInternalTransfer({ amount, from: buyer, comment }) } },
+    ...extra,
+  });
+  usdtTxs = [
+    // a fake jetton wallet: the genuine wallet rejected it (aborted) — must not count
+    tx('fake', order.usdtUnits, order.code, { description: { aborted: true, compute_ph: { success: false } } }),
+    tx('other', order.usdtUnits, 'SP-WRONG000'),
+    tx('under', '1000000', order.code),
+  ];
+  let r = await (await post('/api/claim', { token: order.token })).json();
+  assert.equal(r.paid, false);
+  assert.equal(r.underpaid, true);
+  assert.equal(r.currency, 'usdt');
+  assert.equal(r.received, '1000000');
+
+  usdtTxs.unshift(tx('usdtHash=', String(BigInt(order.usdtUnits) + 10000n), order.code.toLowerCase()));
+  r = await (await post('/api/claim', { token: order.token })).json();
+  assert.equal(r.paid, true);
+  assert.equal(r.currency, 'usdt');
+  const v = await verifyLicense(r.key, { publicKey: seller.publicKey, product: 'sensorprint', requireFeatures: ['personal'] });
+  assert.equal(v.valid, true);
+  assert.equal(v.license.data.tx, 'usdtHash=');
+  assert.equal(v.license.data.usdt, `${order.usd}.01`);
+  usdtTxs = [];
 });

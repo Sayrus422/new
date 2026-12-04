@@ -132,6 +132,7 @@
   @keyframes spin { to { transform: rotate(360deg); } }
   .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 8px 16px; border-radius: 999px; font-size: 14px; font-weight: 600; opacity: 0; transition: opacity .2s; z-index: 60; pointer-events: none; }
   .toast.show { opacity: 1; }
+  .curtabs{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0 2px}.curtabs .btn{width:auto}
 </style>
 </head>
 <body>
@@ -258,7 +259,7 @@ $ sensorprint report studio.spf ./evidence -o report.html</pre>
 <section class="block" id="pricing">
   <div class="wrap">
     <h2>One-time pricing</h2>
-    <p class="sub">Pay once, use forever, with 12 months of updates included. Pay in <b style="color:var(--ton)">TON</b>: your license key and download arrive
+    <p class="sub">Pay once, use forever, with 12 months of updates included. Pay in <b style="color:var(--ton)">TON</b> or <b style="color:var(--ton)">USDT</b> (TON network): your license key and download arrive
       automatically as soon as the payment confirms on-chain.</p>
     <div class="pricing">
       <div class="plan">
@@ -283,7 +284,7 @@ $ sensorprint report studio.spf ./evidence -o report.html</pre>
         <button class="btn ghost" data-buy="business">Buy Business</button>
       </div>
     </div>
-    <p class="paynote">💎 Pay with Tonkeeper, Telegram Wallet, MyTonWallet or any TON wallet · Receiving wallet <span class="mono" id="walletShort">…</span></p>
+    <p class="paynote">💎 TON or USDT · Keeper (Tonkeeper), Walt (Telegram Wallet), MyTonWallet or any TON wallet · Receiving wallet <span class="mono" id="walletShort">…</span></p>
   </div>
 </section>
 
@@ -306,7 +307,7 @@ $ sensorprint report studio.spf ./evidence -o report.html</pre>
     <details><summary>Does it work with phones?</summary><p>Yes. Smartphones have sensors with PRNU too. Use original files transferred by cable or "original quality" cloud export. WhatsApp/Telegram re-compression and resizing destroy most of the pattern. HEIC photos can be checked in Safari, or converted to JPEG first.</p></details>
     <details><summary>Is the result reliable?</summary><p>PRNU source-camera identification is an established method in digital forensics (Lukáš, Fridrich & Goljan, 2006) and is used by forensic labs worldwide. SensorPrint reports the PCE score and the probability that an unrelated camera would score this high. Like every forensic tool, results should be interpreted by a person, and resized or heavily edited photos may not match.</p></details>
     <details><summary>Are my photos uploaded?</summary><p>No. Decoding and analysis run in a Web Worker on your device. This website only talks to a server for checkout.</p></details>
-    <details><summary>How does payment with TON work?</summary><p>Choose a plan and enter your e-mail, and you get a unique payment comment (like <code>SP-7KQ2M9XD</code>). Pay the shown amount from any TON wallet with that comment. The server watches the blockchain and shows your license key and download as soon as the transfer confirms, usually within a minute.</p></details>
+    <details><summary>How does payment with TON or USDT work?</summary><p>Choose a plan and enter your e-mail, and you get a unique payment comment (like <code>SP-7KQ2M9XD</code>). Pay the shown amount from any TON wallet with that comment. The server watches the blockchain and shows your license key and download as soon as the transfer confirms, usually within a minute. Prefer dollars? Switch the checkout to <b>USDT</b>: the price is exactly the dollar amount, sent as USDT on the TON network to the same wallet with the same comment. USDT is easy to buy by card or P2P in Keeper, Walt or @CryptoBot.</p></details>
     <details><summary>Can I pay from an exchange?</summary><p>Please pay from a personal wallet (Tonkeeper, Telegram Wallet, MyTonWallet…). Some exchanges drop the comment, and without it the payment can't be matched automatically.</p></details>
     <details><summary>What exactly do I get?</summary><p>A package (<code>sensorprint-1.0.0.tgz</code>) with the offline web app (<code>app/</code>), the <code>sensorprint</code> CLI and the JavaScript library with full source. Node.js 18+ for the CLI; any modern browser for the app.</p></details>
   </div>
@@ -315,7 +316,7 @@ $ sensorprint report studio.spf ./evidence -o report.html</pre>
 <footer>
   <div class="wrap">
     <div>© 2026 SensorPrint · Sensor-noise camera identification</div>
-    <div>Licenses are signed with Ed25519 (Keysmith) · Payments in TON</div>
+    <div>Licenses are signed with Ed25519 (Keysmith) · Payments in TON or USDT</div>
   </div>
 </footer>
 
@@ -435,29 +436,36 @@ $ sensorprint report studio.spf ./evidence -o report.html</pre>
     };
   }
 
-  function stepPay(token, o) {
+  let payCur = localStorage.getItem('pay_currency') === 'usdt' ? 'usdt' : 'ton';
+  function stepPay(token, o, cur) {
     current = token;
-    const qr = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=0&data=${encodeURIComponent(o.links.ton)}`;
+    if (cur) { payCur = cur; localStorage.setItem('pay_currency', cur); }
+    const usdt = payCur === 'usdt' && Boolean(o.links.usdt);
+    const links = usdt ? o.links.usdt : o.links;
+    const amt = usdt ? `${esc(o.amountUsdt)} USDT` : `${esc(o.amountTon)} TON`;
+    const qr = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=0&data=${encodeURIComponent(links.ton)}`;
     body.innerHTML = `${steps(2)}
-      <h3>Pay ${esc(o.amountTon)} TON</h3>
+      <h3>Pay ${amt}</h3>
       <div class="muted">SensorPrint ${esc(o.tierLabel)} ($${Number(o.usd).toLocaleString('en-US')}) for ${esc(o.email)}</div>
+      ${o.links.usdt ? `<div class="curtabs"><span class="muted">Pay with:</span><button class="btn small ${usdt ? 'ghost' : 'ton'}" data-cur="ton">TON</button><button class="btn small ${usdt ? 'ton' : 'ghost'}" data-cur="usdt">USDT (TON network)</button></div>` : ''}
       <div class="paybox">
         <img src="${qr}" alt="Scan to pay with a TON wallet" />
         <div>
-          <div class="amount">${esc(o.amountTon)} TON</div>
+          <div class="amount">${amt}</div>
           <div class="muted" style="margin-bottom:10px">Scan with your phone, or:</div>
-          <a class="btn ton small" href="${esc(o.links.tonkeeper)}" target="_blank" rel="noopener">Open in Tonkeeper</a>
-          <a class="btn ghost small" href="${esc(o.links.ton)}" style="margin-top:6px">Other wallet</a>
+          <a class="btn ton small" href="${esc(links.tonkeeper)}" target="_blank" rel="noopener">Open in Tonkeeper</a>
+          <a class="btn ghost small" href="${esc(links.ton)}" style="margin-top:6px">Other wallet</a>
         </div>
       </div>
       <label>Wallet address</label>
       <div class="field"><span class="mono">${esc(o.wallet)}</span><button class="copy" data-copy="${esc(o.wallet)}">Copy</button></div>
       <label>Comment — required!</label>
       <div class="field"><span class="mono" style="color:var(--accent);font-weight:700">${esc(o.code)}</span><button class="copy" data-copy="${esc(o.code)}">Copy</button></div>
-      <div class="alert warn">Send exactly <b>${esc(o.amountTon)} TON</b> with the comment <b>${esc(o.code)}</b> from a personal wallet (not an exchange).</div>
+      <div class="alert warn">${usdt ? `Send exactly <b>${amt}</b> <u>on the TON network</u> (not TRC-20 / ERC-20) with the comment <b>${esc(o.code)}</b> from a personal wallet (not an exchange). The network fee is ≈0.05 TON; Keeper can take it in USDT.` : `Send exactly <b>${amt}</b> with the comment <b>${esc(o.code)}</b> from a personal wallet (not an exchange).`}</div>
       <div id="payStatus" class="alert" style="background:var(--panel2);border:1px solid var(--line);color:var(--muted)"><span class="spinner"></span> Waiting for payment… we check the blockchain automatically.</div>
       <div class="btns"><button class="btn ghost small" id="checkNow">I've paid — check now</button><button class="btn ghost small" id="cancelOrder">Cancel order</button></div>`;
     body.querySelectorAll('[data-copy]').forEach((b) => (b.onclick = () => copy(b.dataset.copy)));
+    body.querySelectorAll('[data-cur]').forEach((b) => (b.onclick = () => stepPay(token, o, b.dataset.cur)));
     $('checkNow').onclick = () => check(true);
     $('cancelOrder').onclick = () => { localStorage.removeItem(STORE_KEY); close(); };
     open();
@@ -477,10 +485,10 @@ $ sensorprint report studio.spf ./evidence -o report.html</pre>
       if (!status) return;
       if (r.underpaid) {
         status.className = 'alert bad';
-        status.innerHTML = `We received ${(Number(r.received) / 1e9).toFixed(2)} TON, but the order is ${esc(r.order.amountTon)} TON. Send the difference with the same comment, or contact us.`;
+        status.innerHTML = r.currency === 'usdt' ? `We received ${(Number(r.received) / 1e6).toFixed(2)} USDT, but the order is ${esc(r.order.amountUsdt)} USDT. Send the difference with the same comment, or contact us.` : `We received ${(Number(r.received) / 1e9).toFixed(2)} TON, but the order is ${esc(r.order.amountTon)} TON. Send the difference with the same comment, or contact us.`;
       } else if (r.expired) {
         status.className = 'alert bad';
-        status.textContent = 'This order has expired. Please create a new one (the TON price may have changed).';
+        status.textContent = 'This order has expired. Please create a new one (the TON price may have changed; USDT amounts stay the same).';
       } else {
         status.innerHTML = `<span class="spinner"></span> Waiting for payment… ${manual ? 'not found yet — confirmations take up to a minute.' : 'we check automatically.'}`;
       }

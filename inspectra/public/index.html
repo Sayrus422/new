@@ -183,6 +183,7 @@
   .reveal { opacity: 0; transform: translateY(14px); transition: opacity .7s ease, transform .7s ease; }
   .reveal.in { opacity: 1; transform: none; }
   @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } }
+  .curtabs{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0 2px}.curtabs .btn{width:auto}
 </style>
 </head>
 <body>
@@ -343,7 +344,7 @@ vib.bearing.BPFO.level; <span class="c">// 'fail'</span></pre>
   <div class="wrap">
     <div class="kicker">Тарифы</div>
     <h2>Один платёж. Навсегда.</h2>
-    <p class="sub">Разовая оплата в <b style="color:var(--ton)">TON</b>, 12 месяцев обновлений включены. Лицензионный ключ и ссылка на скачивание появятся автоматически, как только платёж подтвердится в блокчейне.</p>
+    <p class="sub">Разовая оплата в <b style="color:var(--ton)">TON</b> или <b style="color:var(--ton)">USDT</b> (сеть TON), 12 месяцев обновлений включены. Лицензионный ключ и ссылка на скачивание появятся автоматически, как только платёж подтвердится в блокчейне.</p>
     <div class="pricing">
       <div class="plan reveal">
         <h3>Эксперт</h3><div class="who">Аттестованный эксперт, инженер НК</div>
@@ -367,7 +368,7 @@ vib.bearing.BPFO.level; <span class="c">// 'fail'</span></pre>
         <button class="btn gh" data-buy="org">Купить «Организацию»</button>
       </div>
     </div>
-    <p class="paynote">💎 Tonkeeper, Telegram Wallet, MyTonWallet или любой TON-кошелёк · кошелёк получателя <span class="mono" id="walletShort">…</span></p>
+    <p class="paynote">💎 TON или USDT · Keeper (Tonkeeper), Walt (Telegram Wallet), MyTonWallet или любой TON-кошелёк · кошелёк получателя <span class="mono" id="walletShort">…</span></p>
   </div>
 </section>
 
@@ -391,7 +392,7 @@ vib.bearing.BPFO.level; <span class="c">// 'fail'</span></pre>
     <details><summary>Какие форматы вибрационных записей поддерживаются?</summary><p>WAV (PCM 8/16/24/32 бит и float 32/64, любое число каналов) и CSV/TXT со столбцом отсчётов. Разделитель может быть «;», «,» или табуляцией, допускается десятичная запятая. Подойдёт любой виброанализатор или регистратор, который умеет экспортировать временной сигнал в WAV или CSV.</p></details>
     <details><summary>Мои данные отправляются на сервер?</summary><p>Нет. Расчёты, построение графиков, опечатывание и проверка выполняются в вашем браузере. Сервер нужен только для оплаты. Купленную версию можно запускать на компьютере вообще без интернета.</p></details>
     <details><summary>Как устроена печать и что будет, если исправить цифру?</summary><p>Документ канонизируется, по нему вычисляется хеш SHA-256, а при наличии ключа эксперта ставится подпись Ed25519. При проверке хеш пересчитывается из встроенных в файл данных. Если изменён хотя бы один символ, печать не сойдётся, а проверка покажет подлинную версию документа.</p></details>
-    <details><summary>Как работает оплата в TON?</summary><p>Выберите тариф и введите e-mail. Вы получите уникальный комментарий к платежу вида <code>IN-7KQ2M9XD</code>. Отправьте указанную сумму с этим комментарием из любого TON-кошелька. Сервер следит за блокчейном и выдаёт ключ и ссылку на скачивание обычно в течение минуты.</p></details>
+    <details><summary>Как работает оплата в TON и USDT?</summary><p>Выберите тариф и введите e-mail. Вы получите уникальный комментарий к платежу вида <code>IN-7KQ2M9XD</code>. Отправьте указанную сумму с этим комментарием из любого TON-кошелька. Сервер следит за блокчейном и выдаёт ключ и ссылку на скачивание обычно в течение минуты. Удобнее в долларах? Переключите оплату на <b>USDT</b>: сумма равна цене в долларах, USDT отправляется в сети TON на тот же кошелёк с тем же комментарием. Купить USDT можно картой или через P2P в Keeper, Walt или @CryptoBot.</p></details>
     <details><summary>Можно оплатить с биржи?</summary><p>Пожалуйста, платите из личного кошелька (Tonkeeper, Telegram Wallet, MyTonWallet). Некоторые биржи не передают комментарий, и тогда платёж нельзя автоматически сопоставить с заказом. Если так случилось, напишите нам и приложите хеш транзакции.</p></details>
     <details><summary>Как запустить купленную версию?</summary><p>Распакуйте архив и выполните <code>npm run app</code>, затем откройте <code>http://localhost:8080/app/</code>. Для CLI используйте <code>npm install -g ./inspectra-1.0.0.tgz</code> и затем <code>inspectra --help</code>. Нужен только Node.js 18+.</p></details>
   </div>
@@ -558,30 +559,36 @@ vib.bearing.BPFO.level; <span class="c">// 'fail'</span></pre>
     };
   }
 
-  function stepPay(token, o) {
+  let payCur = localStorage.getItem('pay_currency') === 'usdt' ? 'usdt' : 'ton';
+  function stepPay(token, o, cur) {
     current = token;
-    const amount = String(o.amountTon).replace('.', ',');
-    const qr = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=0&data=${encodeURIComponent(o.links.ton)}`;
+    if (cur) { payCur = cur; localStorage.setItem('pay_currency', cur); }
+    const usdt = payCur === 'usdt' && Boolean(o.links.usdt);
+    const links = usdt ? o.links.usdt : o.links;
+    const amt = esc(String(usdt ? o.amountUsdt : o.amountTon).replace('.', ',')) + (usdt ? ' USDT' : ' TON');
+    const qr = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=0&data=${encodeURIComponent(links.ton)}`;
     body.innerHTML = `${steps(2)}
-      <h3>Оплатите ${esc(amount)} TON</h3>
+      <h3>Оплатите ${amt}</h3>
       <div class="muted">Inspectra «${esc(o.tierLabel)}» ($${Number(o.usd).toLocaleString('ru-RU')}) для ${esc(o.email)}</div>
+      ${o.links.usdt ? `<div class="curtabs"><span class="muted">Чем платить:</span><button class="btn sm ${usdt ? 'gh' : 'ton'}" data-cur="ton">TON</button><button class="btn sm ${usdt ? 'ton' : 'gh'}" data-cur="usdt">USDT (сеть TON)</button></div>` : ''}
       <div class="paybox">
         <img src="${qr}" alt="QR-код для оплаты TON-кошельком" />
         <div>
-          <div class="amount">${esc(amount)} TON</div>
+          <div class="amount">${amt}</div>
           <div class="muted" style="margin-bottom:10px">Отсканируйте телефоном или:</div>
-          <a class="btn ton sm" href="${esc(o.links.tonkeeper)}" target="_blank" rel="noopener">Открыть в Tonkeeper</a>
-          <a class="btn gh sm" href="${esc(o.links.ton)}" style="margin-top:6px">Другой кошелёк</a>
+          <a class="btn ton sm" href="${esc(links.tonkeeper)}" target="_blank" rel="noopener">Открыть в Tonkeeper</a>
+          <a class="btn gh sm" href="${esc(links.ton)}" style="margin-top:6px">Другой кошелёк</a>
         </div>
       </div>
       <label class="lb">Адрес кошелька</label>
       <div class="field"><span class="mono">${esc(o.wallet)}</span><button class="copy" data-copy="${esc(o.wallet)}">Копировать</button></div>
       <label class="lb">Комментарий — обязательно!</label>
       <div class="field"><span class="mono" style="color:var(--acc);font-weight:700">${esc(o.code)}</span><button class="copy" data-copy="${esc(o.code)}">Копировать</button></div>
-      <div class="alert warn">Отправьте ровно <b>${esc(amount)} TON</b> с комментарием <b>${esc(o.code)}</b> из личного кошелька (не с биржи).</div>
+      <div class="alert warn">${usdt ? `Отправьте ровно <b>${amt}</b> <u>в сети TON</u> (не TRC-20 / ERC-20) с комментарием <b>${esc(o.code)}</b> из личного кошелька (не с биржи). Комиссия сети ≈0,05 TON, Keeper может списать её в USDT.` : `Отправьте ровно <b>${amt}</b> с комментарием <b>${esc(o.code)}</b> из личного кошелька (не с биржи).`}</div>
       <div id="payStatus" class="alert" style="background:#070a0f;border:1px solid var(--line);color:var(--muted)"><span class="spinner"></span> Ждём платёж… блокчейн проверяется автоматически.</div>
       <div class="row"><button class="btn gh sm" id="checkNow">Я оплатил — проверить</button><button class="btn gh sm" id="cancelOrder">Отменить заказ</button></div>`;
     body.querySelectorAll('[data-copy]').forEach((b) => (b.onclick = () => copy(b.dataset.copy)));
+    body.querySelectorAll('[data-cur]').forEach((b) => (b.onclick = () => stepPay(token, o, b.dataset.cur)));
     $('checkNow').onclick = () => check(true);
     $('cancelOrder').onclick = () => { localStorage.removeItem(STORE_KEY); close(); };
     open();
@@ -601,10 +608,10 @@ vib.bearing.BPFO.level; <span class="c">// 'fail'</span></pre>
       if (!status) return;
       if (r.underpaid) {
         status.className = 'alert bad';
-        status.innerHTML = `Получено ${(Number(r.received) / 1e9).toFixed(2).replace('.', ',')} TON, а сумма заказа ${esc(String(r.order.amountTon).replace('.', ','))} TON. Доплатите разницу с тем же комментарием или напишите нам.`;
+        status.innerHTML = r.currency === 'usdt' ? `Получено ${(Number(r.received) / 1e6).toFixed(2).replace('.', ',')} USDT, а сумма заказа ${esc(String(r.order.amountUsdt).replace('.', ','))} USDT. Доплатите разницу с тем же комментарием или напишите нам.` : `Получено ${(Number(r.received) / 1e9).toFixed(2).replace('.', ',')} TON, а сумма заказа ${esc(String(r.order.amountTon).replace('.', ','))} TON. Доплатите разницу с тем же комментарием или напишите нам.`;
       } else if (r.expired) {
         status.className = 'alert bad';
-        status.textContent = 'Срок заказа истёк. Создайте новый: курс TON мог измениться.';
+        status.textContent = 'Срок заказа истёк. Создайте новый: курс TON мог измениться (сумма в USDT не меняется).';
       } else {
         status.innerHTML = `<span class="spinner"></span> Ждём платёж… ${manual ? 'пока не найден, подтверждение занимает до минуты.' : 'проверяем автоматически.'}`;
       }

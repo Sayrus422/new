@@ -10,13 +10,14 @@ export default handler('POST', async (req, res) => {
     return send(res, 200, { paid: false, expired, order });
   }
   if (tx.underpaid) {
-    return send(res, 200, { paid: false, underpaid: true, received: tx.received, order });
+    return send(res, 200, { paid: false, underpaid: true, received: tx.received, currency: tx.currency, order });
   }
   const key = licenseForPayment(order, tx);
   send(res, 200, {
     paid: true,
     order,
     tx: tx.hash,
+    currency: tx.currency,
     txHex: /^[A-Za-z0-9+/_-]{43}=?$/.test(tx.hash) ? Buffer.from(tx.hash, 'base64').toString('hex') : tx.hash,
     key,
     download: `/api/download?key=${encodeURIComponent(key)}`,
