@@ -36,10 +36,10 @@
   .logo { display: flex; align-items: center; gap: 11px; font: 800 14px/1 var(--mono); letter-spacing: .24em; color: var(--text); }
   .logo i { width: 26px; height: 26px; border-radius: 8px; background: conic-gradient(from 210deg, var(--acc), var(--cy), var(--acc)); position: relative; box-shadow: 0 0 22px rgba(255,176,32,.35); }
   .logo i::after { content: ""; position: absolute; inset: 6px; border-radius: 4px; background: var(--bg); }
-  nav.top .links { display: flex; gap: 24px; font-size: 14px; }
+  nav.top .links { display: flex; gap: 18px; font-size: 14px; }
   nav.top .links a { color: var(--muted); transition: color .15s; } nav.top .links a:hover { color: var(--text); }
   .spacer { flex: 1; }
-  @media (max-width: 900px) { nav.top .links { display: none; } }
+  @media (max-width: 1120px) { nav.top .links { display: none; } }
   @media (max-width: 560px) { nav.top [data-goverify] { display: none; } table.std { min-width: 620px; } }
 
   .btn { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 12px; padding: 12px 20px; font: 700 15px/1 var(--sans); cursor: pointer; transition: transform .15s, filter .15s, background .15s; color: inherit; }
@@ -193,7 +193,7 @@
 <nav class="top">
   <div class="wrap">
     <a class="logo" href="#"><i></i>INSPECTRA</a>
-    <div class="links"><a href="#modules">Модули</a><a href="#tool">Демо</a><a href="#seal">Печать</a><a href="#standards">Стандарты</a><a href="#pricing">Тарифы</a><a href="#faq">Вопросы</a><a href="/guide/">Руководство</a></div>
+    <div class="links"><a href="#modules">Модули</a><a href="#process">ЭПБ</a><a href="#scenarios">Сценарии</a><a href="#tool">Демо</a><a href="#seal">Печать</a><a href="#standards">Стандарты</a><a href="#pricing">Тарифы</a><a href="#faq">Вопросы</a><a href="/guide/">Руководство</a></div>
     <div class="spacer"></div>
     <a class="btn gh sm" href="#verify" data-goverify>Проверить заключение</a>
     <a class="btn pri sm" href="#pricing">Купить</a>
@@ -244,6 +244,44 @@
       <div class="mod reveal"><svg class="ic" viewBox="0 0 54 34"><path d="M2 24h50" stroke="#5d6779" stroke-width="2"/><path d="M19 24V4M35 24V4" stroke="#ffb020" stroke-width="2.4"/><path d="M11 24v-4h32v4" stroke="#22d3ee" stroke-width="2" fill="none"/></svg><div class="n">05</div><h3>Укрепление отверстий</h3><p>Поверочный расчёт узла врезки штуцера по фактическим толщинам: наибольший диаметр без укрепления d₀, баланс площадей штуцера, накладного кольца и стенки, допускаемое давление с отверстием. При заданной скорости коррозии модуль считает, сколько лет условие укрепления ещё выполняется.</p><div class="std">ГОСТ 34233.3-2017 · раздел 5</div></div>
       <div class="mod reveal"><svg class="ic" viewBox="0 0 54 34"><rect x="12" y="2" width="30" height="30" rx="3" stroke="#5d6779" stroke-width="2" fill="none"/><path d="M18 10h18M18 16h18M18 22h11" stroke="#ffb020" stroke-width="2"/></svg><div class="n">06</div><h3>Заключение</h3><p>Структура по п. 34 ФНП № 420: титульный лист, НПА, эксперты, документы, результаты и выводы по п. 35. Срок дальнейшей эксплуатации считается по остаточному ресурсу. Документ выгружается в Word для редактирования или в PDF одним кликом.</p><div class="std">DOCX · PDF · HTML · JSON</div></div>
       <div class="mod wide-lg reveal"><svg class="ic" viewBox="0 0 54 34"><circle cx="27" cy="17" r="14" stroke="#ffb020" stroke-width="2.4" fill="none" stroke-dasharray="3 3"/><path d="M20 17l5 5 9-10" stroke="#34d399" stroke-width="3" fill="none" stroke-linecap="round"/></svg><div class="n">07</div><h3>Печать подлинности</h3><p>Документ получает хеш SHA-256 и электронную подпись эксперта Ed25519. Заказчик или надзорный орган проверяет файл за секунду: если исправлена хотя бы одна цифра, проверка это покажет.</p><div class="std">SHA-256 · Ed25519 · RFC 8032</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="process" style="padding-top:40px">
+  <div class="wrap">
+    <div class="kicker">Как проходит ЭПБ</div>
+    <h2>Семь этапов экспертизы. Inspectra закрывает расчёты и оформление.</h2>
+    <p class="sub">Экспертизу проводит лицензированная организация силами аттестованных экспертов по ФЗ-116 и ФНП № 420. Повод — истёк срок службы или ресурс, авария, реконструкция или требование Ростехнадзора.</p>
+    <div style="overflow-x:auto"><table class="std">
+      <tr><th>Этап</th><th>Что происходит</th><th>Где помогает Inspectra</th></tr>
+      <tr><td>1. Договор и документы</td><td>Паспорт, чертежи, ремонты, прошлые ЭПБ</td><td>—</td></tr>
+      <tr><td>2. Анализ документации</td><td>Параметры, материалы, режим работы</td><td>[σ] по марке стали и температуре из ГОСТ 34233.1 подставляется сам</td></tr>
+      <tr><td>3. Диагностирование</td><td>ВИК, УЗТ, УЗК, МПД / ПВК, твёрдость, вибрация</td><td>Карта толщин из Excel, разбор вибрационных записей и истории нагружения</td></tr>
+      <tr><td>4. Расчёты</td><td>Прочность, остаточный ресурс, усталость, штуцеры</td><td>Модули 01–05 по ГОСТ и РД, со всеми промежуточными величинами</td></tr>
+      <tr><td>5. Заключение</td><td>Структура п. 34, вывод п. 35, срок п. 36</td><td>Сборка документа, срок по остаточному ресурсу, Word / PDF</td></tr>
+      <tr><td>6. Подписание</td><td>Подписи экспертов, утверждение (п. 32)</td><td>Печать SHA-256 и подпись Ed25519 против правок (не заменяет КЭП)</td></tr>
+      <tr><td>7. Реестр</td><td>Внесение в реестр заключений Ростехнадзора</td><td>—</td></tr>
+    </table></div>
+    <p class="sub" style="margin-top:22px">Вывод по п. 35 — одна из трёх формулировок: <b>соответствует</b>, <b>соответствует при выполнении условий</b> или <b>не соответствует</b>. Inspectra предлагает формулировку по расчётам, решение принимает эксперт. Приборы НК, лицензию, КЭП и подачу в реестр программа не заменяет.</p>
+  </div>
+</section>
+
+<section class="block" id="scenarios" style="padding-top:40px">
+  <div class="wrap">
+    <div class="kicker">Сценарии</div>
+    <h2>Кто и как работает в Inspectra</h2>
+    <div class="mods">
+      <div class="mod wide reveal"><div class="n">ЭКСПЕРТ ЭПБ</div><h3>Сосуд под давлением — от замеров до документа</h3><p>Замеры УЗТ из Excel → модуль 01: карта толщин, отбраковочная толщина, [p], ресурс по РД 03-421-01 с учётом прошлых обследований. Штуцеры — модуль 05, язвы на днище — модуль 02. Каждый расчёт «＋ В заключение» → реквизиты → Word с печатью, в котором остаётся дописать ВИК, фото и акты НК.</p></div>
+      <div class="mod reveal"><div class="n">ТЕХНАДЗОР</div><h3>Трубопровод</h3><p>ГОСТ 32388-2013 по нормам РФ или ASME B31.3 по ISO: отбраковочная толщина, [p] при фактической стенке, срок следующей толщинометрии.</p></div>
+      <div class="mod reveal"><div class="n">ВИБРОДИАГНОСТ</div><h3>Насос, вентилятор, компрессор</h3><p>WAV / CSV с любого виброметра: зона A–D по ГОСТ Р ИСО 20816-3, спектр огибающей, дефекты подшипника, дисбаланс, расцентровка.</p></div>
+      <div class="mod reveal"><div class="n">ЭКСПЕРТ</div><h3>Циклический режим</h3><p>Адсорбер, автоклав, ресивер: Rainflow по ГОСТ 25.101, [N] по ГОСТ 34233.6, накопленное повреждение и остаточный ресурс.</p></div>
+      <div class="mod reveal"><div class="n">ЛАБОРАТОРИЯ НК</div><h3>Объект без интернета</h3><p>НПЗ, рудник, режимный цех: полная версия работает на ноутбуке офлайн, данные заказчика никуда не уходят.</p></div>
+      <div class="mod reveal"><div class="n">РУКОВОДИТЕЛЬ</div><h3>Единые правила</h3><p>Профиль организации по вашему СТО раздаётся всем экспертам; его отпечаток стоит в каждом заключении.</p></div>
+      <div class="mod reveal"><div class="n">ЗАКАЗЧИК · ИНСПЕКТОР</div><h3>Проверка подлинности</h3><p>Загрузите файл заключения — видно, правили ли его после печати и кто подписал.</p></div>
+      <div class="mod reveal"><div class="n">ПОТОК ОБЪЕКТОВ</div><h3>Пакетная обработка</h3><p>CLI: расчёт по каждому аппарату в JSON и одно заключение на десятки разделов за один запуск.</p></div>
+      <div class="mod reveal"><div class="n">СЛУЖБА ПРЕДПРИЯТИЯ</div><h3>Подготовка к ЭПБ</h3><p>Ресурс по своим замерам до экспертизы: план ремонтов и список аппаратов с малым запасом.</p></div>
+      <div class="mod wide-lg reveal"><div class="n">МОЛОДОЙ ЭКСПЕРТ</div><h3>Самопроверка и обучение</h3><p>Каждая формула и промежуточная величина с номером пункта нормы — удобно сверять ручной расчёт и разбираться в методике.</p></div>
     </div>
   </div>
 </section>
@@ -348,6 +386,22 @@ vib.bearing.BPFO.level; <span class="c">// 'fail'</span></pre>
   </div>
 </section>
 
+<section class="block" id="why" style="padding-top:40px">
+  <div class="wrap">
+    <div class="kicker">Почему Inspectra</div>
+    <h2>Окупается на первом объекте</h2>
+    <div class="mods">
+      <div class="mod reveal"><div class="n">01</div><h3>Полный цикл</h3><p>Толщинометрия, ресурс, питтинг, вибрация, усталость, штуцеры и заключение по ФНП № 420 — вместо нескольких программ, Excel и Word.</p></div>
+      <div class="mod reveal"><div class="n">02</div><h3>Нормы РФ по умолчанию</h3><p>ГОСТ 34233.1/.2/.3/.6, ГОСТ 32388, РД 03-421-01, ГОСТ Р ИСО 20816-3, ГОСТ 25.101 — с номером пункта у каждой цифры.</p></div>
+      <div class="mod reveal"><div class="n">03</div><h3>Профиль организации</h3><p>Коэффициенты, пределы и формулировки по вашему СТО, отпечаток профиля в заключении.</p></div>
+      <div class="mod reveal"><div class="n">04</div><h3>Защита от правок</h3><p>SHA-256 и подпись Ed25519: исправленная цифра видна при проверке за секунду.</p></div>
+      <div class="mod reveal"><div class="n">05</div><h3>Офлайн и приватно</h3><p>Без облака, регистрации и установки. Данные заказчика остаются на вашем устройстве.</p></div>
+      <div class="mod reveal"><div class="n">06</div><h3>Бессрочно</h3><p>Один платёж без подписки: $190 / $590 / $1 900. Плюс CLI и библиотека для пакетной обработки.</p></div>
+    </div>
+    <p class="sub" style="margin-top:22px">Меньше часов на расчёт и оформление, меньше ошибок переноса из Excel, один стандарт качества у всех экспертов и доверие заказчика к документу. Inspectra — не аттестованное ПО: это инструмент эксперта, ответственность за выводы остаётся за ним.</p>
+  </div>
+</section>
+
 <section class="block" id="pricing">
   <div class="wrap">
     <div class="kicker">Тарифы</div>
@@ -400,6 +454,7 @@ vib.bearing.BPFO.level; <span class="c">// 'fail'</span></pre>
     <details><summary>Какие форматы вибрационных записей поддерживаются?</summary><p>WAV (PCM 8/16/24/32 бит и float 32/64, любое число каналов) и CSV/TXT со столбцом отсчётов. Разделитель может быть «;», «,» или табуляцией, допускается десятичная запятая. Подойдёт любой виброанализатор или регистратор, который умеет экспортировать временной сигнал в WAV или CSV.</p></details>
     <details><summary>Мои данные отправляются на сервер?</summary><p>Нет. Расчёты, построение графиков, опечатывание и проверка выполняются в вашем браузере. Сервер нужен только для оплаты. Купленную версию можно запускать на компьютере вообще без интернета.</p></details>
     <details><summary>Как устроена печать и что будет, если исправить цифру?</summary><p>Документ канонизируется, по нему вычисляется хеш SHA-256, а при наличии ключа эксперта ставится подпись Ed25519. При проверке хеш пересчитывается из встроенных в файл данных. Если изменён хотя бы один символ, печать не сойдётся, а проверка покажет подлинную версию документа.</p></details>
+    <details><summary>Как сохранить ключ эксперта, чтобы не потерять?</summary><p>Ключ хранится только в вашем браузере. На вкладке «Заключение» нажмите <b>«Сохранить ключ»</b> — скачается файл <code>inspectra-expert.key</code>. Храните две копии: на зашифрованной флешке или в архиве с паролем и в менеджере паролей (KeePass, Bitwarden). Не пересылайте файл по почте и в мессенджерах. Чтобы проверить копию, откройте сайт в другом браузере, нажмите «Загрузить ключ» и сравните отпечаток. Открытый ключ можно публиковать свободно.</p></details>
     <details><summary>Как работает оплата?</summary><p>Выберите тариф и введите e-mail. Вы получите уникальный комментарий к платежу вида <code>IN-7KQ2M9XD</code>. Отправьте цену тарифа в <b>USDT</b> (1 USDT = $1) с этим комментарием — в Keeper это одно нажатие. Сервер следит за блокчейном и выдаёт ключ и ссылку на скачивание обычно в течение минуты. Купить USDT можно картой или через P2P в Keeper, Walt или @CryptoBot.</p></details>
     <details><summary>Можно оплатить с биржи?</summary><p>Пожалуйста, платите из личного кошелька (Keeper, Walt, @CryptoBot). Некоторые биржи не передают комментарий, и тогда платёж нельзя автоматически сопоставить с заказом. Если так случилось, напишите нам и приложите хеш транзакции.</p></details>
     <details><summary>Как запустить купленную версию?</summary><p>Распакуйте архив и выполните <code>npm run app</code>, затем откройте <code>http://localhost:8080/app/</code>. Для CLI используйте <code>npm install -g ./inspectra-1.4.0.tgz</code> и затем <code>inspectra --help</code>. Нужен только Node.js 18+.</p></details>
