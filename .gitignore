@@ -1,0 +1,4 @@
+node_modules/
+.keysmith/
+*.log
+.DS_Store

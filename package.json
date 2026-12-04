@@ -1,0 +1,53 @@
+{
+  "name": "keysmith",
+  "version": "1.0.0",
+  "description": "Offline, tamper-proof license keys for indie software. Ed25519-signed, zero dependencies, verifies in Node.js, browsers, Electron, Deno and Bun.",
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "browser": "./src/verify.js",
+      "default": "./src/index.js"
+    },
+    "./verify": {
+      "types": "./types/verify.d.ts",
+      "default": "./src/verify.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "keysmith": "./bin/keysmith.js"
+  },
+  "files": [
+    "src",
+    "bin",
+    "types",
+    "README.md",
+    "LICENSE.md"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "demo": "node examples/demo-server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "license",
+    "license-key",
+    "licensing",
+    "software-licensing",
+    "serial",
+    "activation",
+    "ed25519",
+    "offline",
+    "gumroad",
+    "lemonsqueezy",
+    "electron",
+    "drm"
+  ],
+  "license": "SEE LICENSE IN LICENSE.md",
+  "sideEffects": false
+}
