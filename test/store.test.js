@@ -182,3 +182,20 @@ test('USDT payment (Tether on TON): fake and underpaid transfers are ignored', a
   assert.equal(v.license.data.usdt, `${order.usd}.01`);
   usdtTxs = [];
 });
+
+test('order works without a TON price (USDT only)', async () => {
+  const saved = process.env.TON_USD_RATE;
+  delete process.env.TON_USD_RATE; // price sources are tried and fail (offline)
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => (String(url).includes('127.0.0.1') ? realFetch(url, init) : Promise.reject(new Error('offline')));
+  try {
+    const { createOrder } = await import('../server/store.js');
+    const o = await createOrder({ tier: 'indie', email: 'nopric@e.io' });
+    assert.equal(o.amountTon, null);
+    assert.equal(o.amountUsdt, `${o.usd}.00`);
+    assert.match(o.links.tonkeeper, /jetton=/);
+  } finally {
+    globalThis.fetch = realFetch;
+    process.env.TON_USD_RATE = saved;
+  }
+});

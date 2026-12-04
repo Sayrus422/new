@@ -164,8 +164,8 @@ function describe(payload, payloadB64) {
     tier: payload.t,
     tierLabel: TIERS[payload.t]?.label,
     usd: payload.u,
-    amountNano: nano,
-    amountTon: (Number(BigInt(nano) / 10_000_000n) / 100).toFixed(2),
+    amountNano: nano ?? null,
+    amountTon: nano ? (Number(BigInt(nano) / 10_000_000n) / 100).toFixed(2) : null,
     amountUsdt: formatUsdt(units),
     usdtUnits: units,
     usdtMaster: USDT_MASTER,
@@ -173,7 +173,7 @@ function describe(payload, payloadB64) {
     name: payload.n,
     createdAt: payload.c,
     expiresAt: payload.c + ORDER_TTL,
-    links: { ...paymentLinks(wallet, nano, code), usdt: usdtLinks(wallet, units, code) },
+    links: { ...(nano ? paymentLinks(wallet, nano, code) : usdtLinks(wallet, units, code)), usdt: usdtLinks(wallet, units, code) },
   };
 }
 
@@ -184,13 +184,14 @@ export async function createOrder({ tier, email, name }) {
   name = String(name ?? '').trim().slice(0, 120);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(400, 'Please enter a valid e-mail');
 
-  const rate = await tonUsdRate();
-  const cents = tonCents(t.usd, rate);
+  // USDT needs no exchange rate; the TON amount is optional (TON is still accepted if the price is known).
+  let rate = null;
+  try { rate = await tonUsdRate(); } catch { /* USDT-only order */ }
   const payload = {
     v: 1,
     t: tier,
     u: t.usd,
-    a: (BigInt(cents) * 10_000_000n).toString(), // nanotons
+    a: rate ? (BigInt(tonCents(t.usd, rate)) * 10_000_000n).toString() : undefined, // nanotons
     e: email,
     n: name || undefined,
     c: Math.floor(Date.now() / 1000),
@@ -240,6 +241,7 @@ function commentOf(msg) {
 
 /** Find an incoming TON transfer that pays this order. Returns the tx or null. */
 export async function findTonPayment(order) {
+  if (!order.amountNano) return null; // USDT-only order (TON price was unavailable)
   const base = process.env.TONCENTER_URL ?? 'https://toncenter.com/api/v2';
   const url = `${base}/getTransactions?address=${encodeURIComponent(order.wallet)}&limit=100&archival=true`;
   const headers = { accept: 'application/json' };

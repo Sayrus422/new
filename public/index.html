@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Keysmith — offline license keys for indie software</title>
-<meta name="description" content="Tamper-proof, Ed25519-signed license keys that verify offline in Node.js, browsers, Electron, Deno and Bun. Zero dependencies. One-time price, pay with TON or USDT." />
+<meta name="description" content="Tamper-proof, Ed25519-signed license keys that verify offline in Node.js, browsers, Electron, Deno and Bun. Zero dependencies. One-time price in US dollars (USDT)." />
 <meta property="og:title" content="Keysmith — offline license keys for indie software" />
 <meta property="og:description" content="Stop paying monthly for a license server. Ed25519-signed keys, verified offline, zero dependencies." />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔑</text></svg>" />
@@ -287,7 +287,7 @@
 <section class="block" id="pricing">
   <div class="wrap">
     <h2>Simple, one-time pricing</h2>
-    <p class="sub">Pay once, use forever. Includes 12 months of updates. Paid in <b style="color:var(--ton)">TON</b> or <b style="color:var(--ton)">USDT</b> (TON network) — your license key and
+    <p class="sub">Pay once, use forever. Includes 12 months of updates. Prices in US dollars, paid in <b style="color:var(--ton)">USDT</b> — your license key and
       download arrive instantly after the payment confirms on-chain.</p>
     <div class="pricing">
       <div class="plan">
@@ -312,7 +312,7 @@
         <button class="btn ghost" data-buy="enterprise">Buy Enterprise</button>
       </div>
     </div>
-    <p class="paynote">💎 TON or USDT · Keeper (Tonkeeper), Walt (Telegram Wallet), MyTonWallet or any TON wallet · Free for personal & open-source use</p>
+    <p class="paynote">💵 Pay in USDT from Keeper, Walt (Telegram Wallet) or @CryptoBot · Free for personal & open-source use</p>
   </div>
 </section>
 
@@ -331,8 +331,8 @@
 <section class="block" id="faq">
   <div class="wrap" style="max-width:820px">
     <h2>FAQ</h2>
-    <details><summary>How does payment with TON or USDT work?</summary><p>Choose a plan, enter your e-mail and you get a unique payment comment (like <code>KS-7KQ2M9XD</code>). Pay the shown amount from any TON wallet with that comment — one tap in Tonkeeper. Our server watches the blockchain and shows your license key and download link as soon as the transfer confirms (usually within a minute). Prefer dollars? Switch the checkout to <b>USDT</b>: the price is exactly the dollar amount, sent as USDT on the TON network to the same wallet with the same comment. USDT is easy to buy by card or P2P in Keeper, Walt or @CryptoBot.</p></details>
-    <details><summary>Can I pay from an exchange?</summary><p>Please pay from a personal wallet (Tonkeeper, Telegram Wallet, MyTonWallet…). Some exchanges drop the comment, and without it the payment can't be matched to your order automatically.</p></details>
+    <details><summary>How does payment work?</summary><p>Choose a plan, enter your e-mail and you get a unique payment comment (like <code>KS-7KQ2M9XD</code>). Send the price in <b>USDT</b> (1 USDT = $1) with that comment — one tap in Keeper. Our server watches the blockchain and shows your license key and download link as soon as the transfer confirms (usually within a minute). USDT is easy to buy by card or P2P in Keeper, Walt or @CryptoBot.</p></details>
+    <details><summary>Can I pay from an exchange?</summary><p>Please pay from a personal wallet (Keeper, Walt, @CryptoBot…). Some exchanges drop the comment, and without it the payment can't be matched to your order automatically.</p></details>
     <details><summary>What do I get?</summary><p>An npm-installable package (<code>npm install ./keysmith-1.0.0.tgz</code>) with the full source, CLI, TypeScript types and docs, plus a signed commercial license key in your name.</p></details>
     <details><summary>I closed the page before getting my key.</summary><p>Your order is saved in this browser — just reopen the site and it resumes automatically. The key is derived from your transaction, so checking again always returns the same key.</p></details>
     <details><summary>Can't crackers just patch the check out of my app?</summary><p>Any client-side check can be patched by a determined cracker — that's true of every offline system. Keysmith guarantees keys can't be forged or edited, ties each key to a customer so sharing is traceable, and gives you revocation for refunds. That keeps honest customers honest, which is where the revenue is.</p></details>
@@ -343,7 +343,7 @@
 <footer>
   <div class="wrap">
     <span>🔑 Keysmith · offline license keys for indie software</span>
-    <span>Payments in TON / USDT go directly to the author's wallet · <span id="walletShort" class="mono"></span></span>
+    <span>Payments in USDT go directly to the author's wallet · <span id="walletShort" class="mono"></span></span>
   </div>
 </footer>
 
@@ -375,7 +375,7 @@
   $('walletShort').textContent = config.wallet.slice(0, 6) + '…' + config.wallet.slice(-6);
   for (const [id, t] of Object.entries(config.tiers)) {
     document.querySelector(`[data-usd="${id}"]`).textContent = Number(t.usd).toLocaleString('en-US');
-    document.querySelector(`[data-ton="${id}"]`).textContent = t.ton ? `≈ ${t.ton} TON` : '';
+    document.querySelector(`[data-ton="${id}"]`).textContent = `${Number(t.usd).toLocaleString('en-US')} USDT`;
   }
 
   // ------------------------------------------------------------------ demo
@@ -460,7 +460,7 @@
     const t = config.tiers[tier];
     body.innerHTML = `${steps(1)}
       <h3>Keysmith ${esc(t.label)} — $${Number(t.usd).toLocaleString('en-US')}</h3>
-      <div class="muted">${t.ton ? `≈ ${t.ton} TON at today's rate · ` : ''}one-time · 12 months of updates</div>
+      <div class="muted">${Number(t.usd).toLocaleString('en-US')} USDT · one-time · 12 months of updates</div>
       <form id="orderForm">
         <label>E-mail (printed in your license)</label><input name="email" type="email" required placeholder="you@company.com" autocomplete="email" />
         <label>Name or company (optional)</label><input name="name" placeholder="Acme Studio LLC" autocomplete="organization" />
@@ -485,24 +485,21 @@
     };
   }
 
-  let payCur = localStorage.getItem('pay_currency') === 'usdt' ? 'usdt' : 'ton';
-  function stepPay(token, o, cur) {
+  function stepPay(token, o) {
     current = token;
-    if (cur) { payCur = cur; localStorage.setItem('pay_currency', cur); }
-    const usdt = payCur === 'usdt' && Boolean(o.links.usdt);
+    const usdt = Boolean(o.links.usdt);
     const links = usdt ? o.links.usdt : o.links;
     const amt = usdt ? `${esc(o.amountUsdt)} USDT` : `${esc(o.amountTon)} TON`;
     const qr = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=0&data=${encodeURIComponent(links.ton)}`;
     body.innerHTML = `${steps(2)}
       <h3>Pay ${amt}</h3>
       <div class="muted">Keysmith ${esc(o.tierLabel)} ($${Number(o.usd).toLocaleString('en-US')}) for ${esc(o.email)}</div>
-      ${o.links.usdt ? `<div class="curtabs"><span class="muted">Pay with:</span><button class="btn small ${usdt ? 'ghost' : 'ton'}" data-cur="ton">TON</button><button class="btn small ${usdt ? 'ton' : 'ghost'}" data-cur="usdt">USDT (TON network)</button></div>` : ''}
       <div class="paybox">
-        <img src="${qr}" alt="Scan to pay with a TON wallet" />
+        <img src="${qr}" alt="QR code to pay" />
         <div>
           <div class="amount">${amt}</div>
           <div class="muted" style="margin-bottom:10px">Scan with your phone, or:</div>
-          <a class="btn ton small" href="${esc(links.tonkeeper)}" target="_blank" rel="noopener">Open in Tonkeeper</a>
+          <a class="btn ton small" href="${esc(links.tonkeeper)}" target="_blank" rel="noopener">Open in Keeper</a>
           <a class="btn ghost small" href="${esc(links.ton)}" style="margin-top:6px">Other wallet</a>
         </div>
       </div>
@@ -510,11 +507,10 @@
       <div class="field"><span class="mono">${esc(o.wallet)}</span><button class="copy" data-copy="${esc(o.wallet)}">Copy</button></div>
       <label>Comment — required!</label>
       <div class="field"><span class="mono" style="color:var(--accent);font-weight:700">${esc(o.code)}</span><button class="copy" data-copy="${esc(o.code)}">Copy</button></div>
-      <div class="alert warn">${usdt ? `Send exactly <b>${amt}</b> <u>on the TON network</u> (not TRC-20 / ERC-20) with the comment <b>${esc(o.code)}</b> from a personal wallet (not an exchange). The network fee is ≈0.05 TON; Keeper can take it in USDT.` : `Send exactly <b>${amt}</b> with the comment <b>${esc(o.code)}</b> from a personal wallet (not an exchange).`}</div>
+      <div class="alert warn">${usdt ? `Send exactly <b>${amt}</b> (not TRC-20 / ERC-20) with the comment <b>${esc(o.code)}</b> from a personal wallet (not an exchange). The “Open in Keeper” button fills everything in; the network fee is a few cents and Keeper can take it in USDT.` : `Send exactly <b>${amt}</b> with the comment <b>${esc(o.code)}</b> from a personal wallet (not an exchange).`}</div>
       <div id="payStatus" class="alert" style="background:var(--panel2);border:1px solid var(--line);color:var(--muted)"><span class="spinner"></span> Waiting for payment… we check the blockchain automatically.</div>
       <div class="btns"><button class="btn ghost small" id="checkNow">I've paid — check now</button><button class="btn ghost small" id="cancelOrder">Cancel order</button></div>`;
     body.querySelectorAll('[data-copy]').forEach((b) => (b.onclick = () => copy(b.dataset.copy)));
-    body.querySelectorAll('[data-cur]').forEach((b) => (b.onclick = () => stepPay(token, o, b.dataset.cur)));
     $('checkNow').onclick = () => check(true);
     $('cancelOrder').onclick = () => { localStorage.removeItem(STORE_KEY); close(); };
     open();
@@ -534,10 +530,10 @@
       if (!status) return;
       if (r.underpaid) {
         status.className = 'alert bad';
-        status.innerHTML = r.currency === 'usdt' ? `We received ${(Number(r.received) / 1e6).toFixed(2)} USDT, but the order is ${esc(r.order.amountUsdt)} USDT. Send the difference with the same comment, or contact us.` : `We received ${(Number(r.received) / 1e9).toFixed(2)} TON, but the order is ${esc(r.order.amountTon)} TON. Send the difference with the same comment, or contact us.`;
+        status.innerHTML = r.currency === 'usdt' ? `We received ${(Number(r.received) / 1e6).toFixed(2)} USDT, but the order is ${esc(r.order.amountUsdt)} USDT. Send the difference with the same comment, or contact us.` : 'We received less than the order amount. Send the difference with the same comment, or contact us.';
       } else if (r.expired) {
         status.className = 'alert bad';
-        status.textContent = 'This order has expired. Please create a new one (the TON price may have changed; USDT amounts stay the same).';
+        status.textContent = 'This order has expired. Please create a new one .';
       } else {
         status.innerHTML = `<span class="spinner"></span> Waiting for payment… ${manual ? 'not found yet — confirmations take up to a minute.' : 'we check automatically.'}`;
       }
