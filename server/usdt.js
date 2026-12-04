@@ -254,20 +254,54 @@ async function call(url, init = {}) {
 
 const walletCache = new Map();
 
-/** Our genuine USDT jetton wallet address (raw form), asked from the USDT master. */
+function stackAddress(item) {
+  const boc = Array.isArray(item) ? (item[1]?.bytes ?? item[1]) : (item?.value ?? item?.cell);
+  return addressFromBoc(boc);
+}
+
+/**
+ * Our genuine USDT jetton wallet address (raw form). Asked from the USDT master contract
+ * itself (toncenter v2, then v3 runGetMethod); the indexer is only a last resort.
+ * Returns null if it cannot be determined (then no USDT can have arrived yet).
+ */
 export async function usdtWalletOf(owner) {
   const key = rawAddress(owner);
   if (walletCache.has(key)) return walletCache.get(key);
-  const data = await call(`${V2()}/runGetMethod`, {
-    method: 'POST',
-    body: JSON.stringify({ address: USDT_MASTER, method: 'get_wallet_address', stack: [['tvm.Slice', addressSliceBoc(owner)]] }),
-  });
-  const res = data.result ?? data;
-  if (data.ok === false || (res.exit_code ?? 0) !== 0) throw new Error('get_wallet_address failed');
-  const item = res.stack?.[0];
-  const boc = Array.isArray(item) ? (item[1]?.bytes ?? item[1]) : item?.value;
-  const wallet = addressFromBoc(boc);
-  walletCache.set(key, wallet);
+  const arg = addressSliceBoc(owner);
+  let wallet = null;
+  const attempts = [
+    async () => {
+      const data = await call(`${V2()}/runGetMethod`, {
+        method: 'POST',
+        body: JSON.stringify({ address: USDT_MASTER, method: 'get_wallet_address', stack: [['tvm.Slice', arg]] }),
+      });
+      const res = data.result ?? data;
+      if (data.ok === false || (res.exit_code ?? 0) !== 0) throw new Error('get_wallet_address failed');
+      return stackAddress(res.stack?.[0]);
+    },
+    async () => {
+      const res = await call(`${V3()}/runGetMethod`, {
+        method: 'POST',
+        body: JSON.stringify({ address: USDT_MASTER, method: 'get_wallet_address', stack: [{ type: 'slice', value: arg }] }),
+      });
+      if ((res.exit_code ?? 0) !== 0) throw new Error('get_wallet_address failed');
+      return stackAddress(res.stack?.[0]);
+    },
+    async () => {
+      const res = await call(`${V3()}/jetton/wallets?owner_address=${encodeURIComponent(key)}&jetton_address=${USDT_MASTER}&limit=1`);
+      const w = (res.jetton_wallets ?? []).find((j) => sameAddress(j.owner, key) && sameAddress(j.jetton, USDT_MASTER));
+      return w ? rawAddress(w.address) : null;
+    },
+  ];
+  for (const attempt of attempts) {
+    try {
+      wallet = await attempt();
+      if (wallet) break;
+    } catch (err) {
+      console.error('USDT wallet lookup:', err.message);
+    }
+  }
+  if (wallet) walletCache.set(key, wallet);
   return wallet;
 }
 
@@ -277,6 +311,7 @@ export async function usdtWalletOf(owner) {
  */
 export async function findUsdtPayment({ wallet, code, createdAt, units }) {
   const jw = await usdtWalletOf(wallet);
+  if (!jw) return null;
   const data = await call(`${V3()}/transactions?account=${encodeURIComponent(jw)}&limit=100&sort=desc`);
   const want = String(code).trim().toUpperCase();
   for (const tx of data.transactions ?? []) {
