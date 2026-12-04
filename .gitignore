@@ -2,3 +2,6 @@ node_modules/
 .keysmith/
 *.log
 .DS_Store
+public/lib/
+.vercel/
+.env*.local

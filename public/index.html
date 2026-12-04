@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Keysmith — offline license keys for indie software</title>
+<meta name="description" content="Tamper-proof, Ed25519-signed license keys that verify offline in Node.js, browsers, Electron, Deno and Bun. Zero dependencies. One-time price, pay with TON." />
+<meta property="og:title" content="Keysmith — offline license keys for indie software" />
+<meta property="og:description" content="Stop paying monthly for a license server. Ed25519-signed keys, verified offline, zero dependencies." />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔑</text></svg>" />
+<style>
+  :root {
+    --bg: #0b0d12; --panel: #131720; --panel2: #0f1219; --line: #232a37; --text: #e8ebf1; --muted: #8b94a7;
+    --accent: #f5a524; --accent2: #ffcf70; --ok: #2fbf71; --bad: #ef4f5f; --warn: #e3b341; --ton: #0098ea;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; }
+  a { color: var(--accent); text-decoration: none; }
+  code, pre, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+
+  nav { position: sticky; top: 0; z-index: 20; background: rgba(11,13,18,.82); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  nav .wrap { display: flex; align-items: center; height: 60px; gap: 28px; }
+  nav .logo { font-weight: 800; font-size: 19px; color: var(--text); letter-spacing: -.02em; }
+  nav .logo span { color: var(--accent); }
+  nav .links { display: flex; gap: 22px; font-size: 14px; }
+  nav .links a { color: var(--muted); } nav .links a:hover { color: var(--text); }
+  nav .spacer { flex: 1; }
+  @media (max-width: 720px) { nav .links { display: none; } }
+
+  .btn { display: inline-flex; align-items: center; gap: 8px; background: var(--accent); color: #1b1305; border: 0; border-radius: 10px;
+         padding: 11px 18px; font: inherit; font-weight: 700; cursor: pointer; transition: filter .15s, transform .15s; }
+  .btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  .btn.ton { background: var(--ton); color: #fff; }
+  .btn.small { padding: 8px 14px; font-size: 14px; }
+  .btn[disabled] { opacity: .55; cursor: wait; transform: none; }
+
+  header.hero { padding: 84px 0 56px; position: relative; overflow: hidden; }
+  header.hero::before { content: ""; position: absolute; inset: -40% -10% auto auto; width: 720px; height: 720px;
+    background: radial-gradient(closest-side, rgba(245,165,36,.16), transparent); pointer-events: none; }
+  .hero-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: 48px; align-items: center; }
+  @media (max-width: 920px) { .hero-grid { grid-template-columns: 1fr; } }
+  .eyebrow { display: inline-block; font-size: 13px; color: var(--accent2); border: 1px solid rgba(245,165,36,.35); background: rgba(245,165,36,.08);
+             padding: 4px 12px; border-radius: 999px; margin-bottom: 18px; }
+  h1 { font-size: clamp(36px, 5vw, 56px); line-height: 1.05; margin: 0 0 18px; letter-spacing: -.035em; }
+  h1 em { font-style: normal; color: var(--accent); }
+  .lead { color: var(--muted); font-size: 18px; max-width: 560px; margin: 0 0 28px; }
+  .cta { display: flex; gap: 12px; flex-wrap: wrap; }
+  .trust { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 26px; color: var(--muted); font-size: 13px; }
+  .trust b { color: var(--text); }
+
+  pre.code { background: var(--panel2); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; margin: 0; overflow: auto;
+             font-size: 13px; line-height: 1.65; box-shadow: 0 30px 80px rgba(0,0,0,.45); }
+  .k { color: #c792ea; } .s { color: #c3e88d; } .c { color: #5c6680; } .f { color: #82aaff; } .n { color: #f78c6c; }
+
+  section.block { padding: 72px 0; border-top: 1px solid var(--line); }
+  h2 { font-size: clamp(26px, 3.4vw, 36px); margin: 0 0 10px; letter-spacing: -.025em; }
+  .sub { color: var(--muted); margin: 0 0 34px; max-width: 680px; }
+
+  .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  @media (max-width: 920px) { .features { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 600px) { .features { grid-template-columns: 1fr; } }
+  .feature { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
+  .feature .ico { font-size: 22px; margin-bottom: 10px; }
+  .feature h3 { margin: 0 0 6px; font-size: 16px; }
+  .feature p { margin: 0; color: var(--muted); font-size: 14px; }
+
+  /* playground */
+  .pg { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 920px) { .pg { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
+  .card h3 { margin: 0 0 2px; font-size: 16px; }
+  .card .hint { color: var(--muted); font-size: 13px; margin-bottom: 8px; }
+  label { display: block; font-size: 11px; color: var(--muted); margin: 12px 0 6px; text-transform: uppercase; letter-spacing: .07em; }
+  input, select, textarea { width: 100%; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 9px;
+                            padding: 10px 12px; font: inherit; font-size: 14px; outline: none; }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  textarea { font-family: ui-monospace, Menlo, monospace; font-size: 12px; min-height: 120px; resize: vertical; word-break: break-all; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .check { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 14px; color: var(--text); text-transform: none; letter-spacing: 0; }
+  .check input { width: auto; }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+  .result { margin-top: 16px; border-radius: 10px; border: 1px solid var(--line); overflow: hidden; }
+  .badge { padding: 11px 14px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .badge small { font-weight: 400; color: var(--muted); }
+  .badge.ok { background: rgba(47,191,113,.12); color: var(--ok); }
+  .badge.bad { background: rgba(239,79,95,.12); color: var(--bad); }
+  .badge.warn { background: rgba(227,179,65,.12); color: var(--warn); }
+  dl { margin: 0; padding: 10px 14px 14px; display: grid; grid-template-columns: 100px 1fr; gap: 5px 10px; font-size: 13px; }
+  dt { color: var(--muted); } dd { margin: 0; word-break: break-word; }
+  .slider { display: flex; align-items: center; gap: 12px; }
+  .slider input { flex: 1; padding: 0; }
+  .slider output { min-width: 86px; text-align: right; font-variant-numeric: tabular-nums; color: var(--accent); font-size: 14px; }
+
+  /* comparison */
+  table.cmp { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  table.cmp th, table.cmp td { padding: 13px 16px; border-bottom: 1px solid var(--line); text-align: left; }
+  table.cmp th { color: var(--muted); font-weight: 600; font-size: 13px; }
+  table.cmp td.us { color: var(--text); font-weight: 600; background: rgba(245,165,36,.06); }
+  table.cmp tr:last-child td { border-bottom: 0; }
+  .yes { color: var(--ok); } .no { color: var(--bad); }
+  .table-scroll { overflow-x: auto; }
+
+  /* pricing */
+  .pricing { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  @media (max-width: 920px) { .pricing { grid-template-columns: 1fr; } }
+  .plan { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 26px; display: flex; flex-direction: column; }
+  .plan.featured { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 30px 80px rgba(245,165,36,.08); position: relative; }
+  .plan.featured::before { content: "Most popular"; position: absolute; top: -12px; left: 26px; background: var(--accent); color: #1b1305;
+                           font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+  .plan h3 { margin: 0; font-size: 18px; }
+  .plan .who { color: var(--muted); font-size: 14px; margin: 4px 0 18px; }
+  .price { font-size: 44px; font-weight: 800; letter-spacing: -.03em; }
+  .price small { font-size: 15px; color: var(--muted); font-weight: 500; letter-spacing: 0; }
+  .tonprice { color: var(--ton); font-weight: 600; font-size: 14px; margin: 2px 0 20px; min-height: 21px; }
+  .plan ul { list-style: none; padding: 0; margin: 0 0 24px; font-size: 14px; flex: 1; }
+  .plan li { padding: 6px 0 6px 24px; position: relative; color: #cdd3de; }
+  .plan li::before { content: "✓"; position: absolute; left: 0; color: var(--ok); font-weight: 700; }
+  .plan .btn { justify-content: center; }
+  .paynote { color: var(--muted); font-size: 13px; text-align: center; margin-top: 18px; }
+
+  details { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-bottom: 10px; }
+  summary { cursor: pointer; font-weight: 600; }
+  details p { color: var(--muted); margin: 10px 0 0; font-size: 15px; }
+
+  footer { border-top: 1px solid var(--line); padding: 32px 0 48px; color: var(--muted); font-size: 13px; }
+  footer .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+
+  /* checkout modal */
+  .modal { position: fixed; inset: 0; background: rgba(4,6,10,.72); backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+  .modal.open { display: flex; }
+  .sheet { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; width: min(520px, 100%); max-height: 94vh; overflow: auto; padding: 26px; position: relative; }
+  .sheet h3 { margin: 0 0 4px; font-size: 20px; }
+  .sheet .muted { color: var(--muted); font-size: 14px; }
+  .close { position: absolute; top: 14px; right: 14px; background: transparent; border: 0; color: var(--muted); font-size: 22px; cursor: pointer; }
+  .steps { display: flex; gap: 6px; margin: 14px 0 18px; }
+  .steps span { flex: 1; height: 4px; border-radius: 4px; background: var(--line); }
+  .steps span.on { background: var(--accent); }
+  .paybox { display: grid; grid-template-columns: 150px 1fr; gap: 16px; align-items: center; background: var(--panel2); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin: 14px 0; }
+  @media (max-width: 480px) { .paybox { grid-template-columns: 1fr; justify-items: center; } }
+  .paybox img { width: 150px; height: 150px; border-radius: 10px; background: #fff; padding: 6px; }
+  .amount { font-size: 28px; font-weight: 800; color: var(--ton); letter-spacing: -.02em; }
+  .field { display: flex; align-items: center; gap: 8px; background: var(--panel2); border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; margin-top: 6px; font-size: 13px; }
+  .field .mono { flex: 1; word-break: break-all; }
+  .copy { background: transparent; border: 1px solid var(--line); color: var(--text); border-radius: 7px; padding: 4px 9px; font-size: 12px; cursor: pointer; white-space: nowrap; }
+  .alert { border-radius: 10px; padding: 11px 13px; font-size: 14px; margin-top: 12px; }
+  .alert.warn { background: rgba(227,179,65,.1); color: var(--warn); border: 1px solid rgba(227,179,65,.3); }
+  .alert.bad { background: rgba(239,79,95,.1); color: var(--bad); border: 1px solid rgba(239,79,95,.3); }
+  .alert.ok { background: rgba(47,191,113,.1); color: var(--ok); border: 1px solid rgba(47,191,113,.3); }
+  .spinner { width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; display: inline-block; animation: spin .8s linear infinite; vertical-align: -2px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 8px 16px; border-radius: 999px; font-size: 14px; font-weight: 600; opacity: 0; transition: opacity .2s; z-index: 60; pointer-events: none; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="logo" href="#">🔑 Key<span>smith</span></a>
+    <div class="links">
+      <a href="#demo">Live demo</a><a href="#features">Features</a><a href="#compare">Compare</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn small" href="#pricing">Buy now</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="eyebrow">For indie devs who sell software</span>
+      <h1>License keys that <em>can't be forged</em> and never phone home.</h1>
+      <p class="lead">Keysmith issues Ed25519-signed license keys and verifies them <b>offline</b> inside your app — Node.js, browser,
+        Electron, Deno or Bun. No license server, no monthly bill, zero dependencies.</p>
+      <div class="cta">
+        <a class="btn" href="#pricing">Get Keysmith — from $49</a>
+        <a class="btn ghost" href="#demo">Try the live demo →</a>
+      </div>
+      <div class="trust">
+        <span><b>0</b> dependencies</span><span><b>~20 KB</b> package</span><span><b>26</b> tests vs OpenSSL & RFC 8032</span><span>One-time payment</span>
+      </div>
+    </div>
+<pre class="code"><span class="c">// 1. On your server / CI — issue a key</span>
+<span class="k">const</span> key = <span class="f">issueLicense</span>({
+  privateKey, product: <span class="s">'photo-editor'</span>,
+  licensee: <span class="s">'Acme Studio'</span>, expiresIn: <span class="s">'1y'</span>,
+  features: [<span class="s">'pro'</span>, <span class="s">'export:*'</span>], seats: <span class="n">5</span>,
+});
+
+<span class="c">// 2. In your app — verify offline</span>
+<span class="k">const</span> { valid, reason, license } =
+  <span class="k">await</span> <span class="f">verifyLicense</span>(key, { publicKey, gracePeriod: <span class="s">'7d'</span> });
+
+<span class="k">if</span> (valid &amp;&amp; license.<span class="f">has</span>(<span class="s">'export:pdf'</span>)) <span class="f">enablePdf</span>();
+<span class="k">else if</span> (reason === <span class="s">'EXPIRED'</span>) <span class="f">showRenewDialog</span>();</pre>
+  </div>
+</header>
+
+<section class="block" id="demo">
+  <div class="wrap">
+    <h2>Live demo</h2>
+    <p class="sub">Issue a key on the left (server side). It's verified <b>entirely in your browser</b> on the right — try tampering with it,
+      revoking it, or travelling forward in time past its expiry.</p>
+    <div class="pg">
+      <div class="card">
+        <h3>1 · Issue <span class="hint">— vendor side</span></h3>
+        <div class="row">
+          <div><label>Product</label><input id="product" value="photo-editor" /></div>
+          <div><label>Expires</label>
+            <select id="expires"><option value="">Never</option><option value="14d">14 days</option><option value="30d">30 days</option><option value="1y" selected>1 year</option></select>
+          </div>
+        </div>
+        <div class="row">
+          <div><label>Licensee</label><input id="licensee" value="Acme Studio LLC" /></div>
+          <div><label>E-mail</label><input id="lemail" value="billing@acme.studio" /></div>
+        </div>
+        <div class="row">
+          <div><label>Features</label><input id="features" value="pro, export:*" /></div>
+          <div><label>Seats</label><input id="seats" type="number" min="1" value="3" /></div>
+        </div>
+        <label class="check"><input type="checkbox" id="trial" /> Trial license</label>
+        <div class="btns"><button class="btn" id="issue">Issue license key</button></div>
+      </div>
+      <div class="card">
+        <h3>2 · Verify <span class="hint">— inside your app, offline</span></h3>
+        <label>License key</label>
+        <textarea id="key" placeholder="KS1.…"></textarea>
+        <div class="row">
+          <div><label>Expected product</label><input id="expProduct" value="photo-editor" /></div>
+          <div><label>Require features</label><input id="require" placeholder="e.g. pro" /></div>
+        </div>
+        <label>Time travel</label>
+        <div class="slider"><input type="range" id="travel" min="-30" max="420" value="0" /><output id="travelOut">today</output></div>
+        <label class="check"><input type="checkbox" id="grace" /> 7-day grace period after expiry</label>
+        <div class="btns">
+          <button class="btn ghost small" id="tamper">Tamper 1 character</button>
+          <button class="btn ghost small" id="revoke">Revoke this key</button>
+        </div>
+        <div id="result"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="features">
+  <div class="wrap">
+    <h2>Everything a paid app needs</h2>
+    <p class="sub">Real licensing features in a library small enough to audit in an afternoon.</p>
+    <div class="features">
+      <div class="feature"><div class="ico">🛡️</div><h3>Unforgeable</h3><p>Ed25519 signatures. Change one byte and the key is rejected. Keygens are mathematically impossible without your private key.</p></div>
+      <div class="feature"><div class="ico">✈️</div><h3>Works offline, everywhere</h3><p>Native WebCrypto when available, built-in pure-JS fallback otherwise. Node 18+, browsers, Electron, Tauri, Deno, Bun, Workers.</p></div>
+      <div class="feature"><div class="ico">⏳</div><h3>Trials & expiry</h3><p>Expiry dates, activation dates, grace periods and clock-rollback detection that stops "set the date back" trial abuse.</p></div>
+      <div class="feature"><div class="ico">🎛️</div><h3>Feature flags & seats</h3><p>Sell tiers from one binary: <code>license.has('export:pdf')</code>, wildcards like <code>export:*</code>, seat counts, custom JSON.</p></div>
+      <div class="feature"><div class="ico">💻</div><h3>Machine locking</h3><p>Optional node-lock to privacy-preserving fingerprints, salted per product so they can't be correlated.</p></div>
+      <div class="feature"><div class="ico">🚫</div><h3>Signed revocation</h3><p>Refund or leaked key? Revoke it. Publish the signed list on any CDN — attackers can't serve a fake empty one.</p></div>
+      <div class="feature"><div class="ico">🛒</div><h3>Store webhooks</h3><p><code>keysmith serve</code> mints keys on purchase from Lemon Squeezy, Gumroad or Stripe — idempotent, with HMAC checks.</p></div>
+      <div class="feature"><div class="ico">⌨️</div><h3>Powerful CLI</h3><p>init, issue, verify, inspect, revoke, list, batch-from-CSV, fingerprint. Ledger of every key you've issued.</p></div>
+      <div class="feature"><div class="ico">🔁</div><h3>Key rotation</h3><p>Ship several public keys; the right one is picked automatically by key id. Rotate without breaking old customers.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="compare">
+  <div class="wrap">
+    <h2>Why not a licensing SaaS?</h2>
+    <p class="sub">Hosted licensing is great — if you enjoy paying every month for a server your app must reach to work.</p>
+    <div class="table-scroll">
+    <table class="cmp">
+      <tr><th></th><th>Keysmith</th><th>Licensing SaaS</th><th>DIY serial numbers</th></tr>
+      <tr><td>Price</td><td class="us">One-time, from $49</td><td>$49–$299+ / month</td><td>Free</td></tr>
+      <tr><td>Needs a server</td><td class="us yes">No</td><td class="no">Yes</td><td class="yes">No</td></tr>
+      <tr><td>Works offline</td><td class="us yes">Always</td><td>Limited</td><td class="yes">Yes</td></tr>
+      <tr><td>Forgery-proof</td><td class="us yes">Ed25519</td><td class="yes">Yes</td><td class="no">Keygens</td></tr>
+      <tr><td>Revocation</td><td class="us yes">Signed list on any CDN</td><td class="yes">Yes</td><td class="no">No</td></tr>
+      <tr><td>Dependencies</td><td class="us">0</td><td>Vendor SDK</td><td>—</td></tr>
+      <tr><td>Vendor lock-in</td><td class="us yes">None — you own the code</td><td class="no">High</td><td class="yes">None</td></tr>
+    </table>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="pricing">
+  <div class="wrap">
+    <h2>Simple, one-time pricing</h2>
+    <p class="sub">Pay once, use forever. Includes 12 months of updates. Paid in <b style="color:var(--ton)">TON</b> — your license key and
+      download arrive instantly after the payment confirms on-chain.</p>
+    <div class="pricing">
+      <div class="plan">
+        <h3>Indie</h3><div class="who">Solo developers</div>
+        <div class="price">$<span data-usd="indie">49</span> <small>one-time</small></div>
+        <div class="tonprice" data-ton="indie"></div>
+        <ul><li>1 developer</li><li>Unlimited products & end users</li><li>Full source code</li><li>CLI, webhook server, TS types</li><li>12 months of updates</li></ul>
+        <button class="btn ghost" data-buy="indie">Buy Indie</button>
+      </div>
+      <div class="plan featured">
+        <h3>Team</h3><div class="who">Small studios & startups</div>
+        <div class="price">$<span data-usd="team">199</span> <small>one-time</small></div>
+        <div class="tonprice" data-ton="team"></div>
+        <ul><li>Up to 10 developers</li><li>Unlimited products & end users</li><li>Full source code</li><li>Priority e-mail support</li><li>12 months of updates</li></ul>
+        <button class="btn" data-buy="team">Buy Team</button>
+      </div>
+      <div class="plan">
+        <h3>Enterprise</h3><div class="who">Companies with many teams</div>
+        <div class="price">$<span data-usd="enterprise">799</span> <small>one-time</small></div>
+        <div class="tonprice" data-ton="enterprise"></div>
+        <ul><li>Unlimited developers</li><li>Unlimited products & end users</li><li>Full source code</li><li>Priority support & invoice</li><li>12 months of updates</li></ul>
+        <button class="btn ghost" data-buy="enterprise">Buy Enterprise</button>
+      </div>
+    </div>
+    <p class="paynote">💎 Pay with Tonkeeper, Telegram Wallet, MyTonWallet or any TON wallet · Free for personal & open-source use</p>
+  </div>
+</section>
+
+<section class="block" id="restore">
+  <div class="wrap">
+    <h2>Already a customer?</h2>
+    <p class="sub">Paste your Keysmith license key to check it and download the latest package.</p>
+    <div class="card" style="max-width:720px">
+      <textarea id="myKey" placeholder="-----BEGIN LICENSE KEY----- …"></textarea>
+      <div class="btns"><button class="btn" id="checkMine">Verify & download</button></div>
+      <div id="mineResult"></div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="faq">
+  <div class="wrap" style="max-width:820px">
+    <h2>FAQ</h2>
+    <details><summary>How does payment with TON work?</summary><p>Choose a plan, enter your e-mail and you get a unique payment comment (like <code>KS-7KQ2M9XD</code>). Pay the shown amount from any TON wallet with that comment — one tap in Tonkeeper. Our server watches the blockchain and shows your license key and download link as soon as the transfer confirms (usually within a minute).</p></details>
+    <details><summary>Can I pay from an exchange?</summary><p>Please pay from a personal wallet (Tonkeeper, Telegram Wallet, MyTonWallet…). Some exchanges drop the comment, and without it the payment can't be matched to your order automatically.</p></details>
+    <details><summary>What do I get?</summary><p>An npm-installable package (<code>npm install ./keysmith-1.0.0.tgz</code>) with the full source, CLI, TypeScript types and docs, plus a signed commercial license key in your name.</p></details>
+    <details><summary>I closed the page before getting my key.</summary><p>Your order is saved in this browser — just reopen the site and it resumes automatically. The key is derived from your transaction, so checking again always returns the same key.</p></details>
+    <details><summary>Can't crackers just patch the check out of my app?</summary><p>Any client-side check can be patched by a determined cracker — that's true of every offline system. Keysmith guarantees keys can't be forged or edited, ties each key to a customer so sharing is traceable, and gives you revocation for refunds. That keeps honest customers honest, which is where the revenue is.</p></details>
+    <details><summary>Is it free for open source?</summary><p>Yes. Personal, educational and OSI-licensed open-source projects can use Keysmith for free. A commercial license is needed for closed-source or revenue-generating products.</p></details>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>🔑 Keysmith · offline license keys for indie software</span>
+    <span>Payments in TON go directly to the author's wallet · <span id="walletShort" class="mono"></span></span>
+  </div>
+</footer>
+
+<!-- checkout -->
+<div class="modal" id="checkout" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <button class="close" id="closeCheckout" aria-label="Close">×</button>
+    <div id="sheetBody"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+  import { verifyLicense, inspectLicense, armor } from '/lib/verify.js';
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const api = async (path, body) => {
+    const r = await fetch(path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {});
+    const data = await r.json().catch(() => ({ error: `HTTP ${r.status}` }));
+    if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
+    return data;
+  };
+  const toast = (msg) => { const t = $('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 1600); };
+  const copy = async (text) => { try { await navigator.clipboard.writeText(text); toast('Copied'); } catch { prompt('Copy:', text); } };
+  window.__copy = copy;
+
+  const config = await api('/api/config');
+  $('walletShort').textContent = config.wallet.slice(0, 6) + '…' + config.wallet.slice(-6);
+  for (const [id, t] of Object.entries(config.tiers)) {
+    document.querySelector(`[data-usd="${id}"]`).textContent = t.usd;
+    document.querySelector(`[data-ton="${id}"]`).textContent = t.ton ? `≈ ${t.ton} TON` : '';
+  }
+
+  // ------------------------------------------------------------------ demo
+  let revokedIds = [], revocationList;
+  function renderResult(r, ms, now) {
+    const cls = r.valid ? (r.inGrace ? 'warn' : 'ok') : 'bad';
+    const title = r.valid ? (r.inGrace ? '✔ VALID — in grace period' : '✔ VALID') : `✘ ${r.reason}${r.missing ? ': ' + r.missing.join(', ') : ''}`;
+    const l = r.license;
+    const rows = l ? [
+      ['id', l.id], ['product', l.product], ['licensee', l.licensee ?? '—'], ['email', l.email ?? '—'],
+      ['expires', l.expiresAt ? `${l.expiresAt.toLocaleDateString()} (${l.daysLeft(now)} days left)` : 'never'],
+      ['features', l.features.join(', ') || '—'], ['seats', l.seats], ['trial', l.trial ? 'yes' : 'no'],
+    ] : [];
+    return `<div class="result"><div class="badge ${cls}">${esc(title)}<small>${ms != null ? `verified locally in ${ms} ms` : ''}</small></div>
+      ${rows.length ? `<dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}</div>`;
+  }
+
+  async function demoIssue() {
+    try {
+      const res = await api('/api/demo-issue', {
+        product: $('product').value, licensee: $('licensee').value, email: $('lemail').value, expiresIn: $('expires').value,
+        seats: Number($('seats').value) || 1, trial: $('trial').checked,
+        features: $('features').value.split(',').map((s) => s.trim()).filter(Boolean),
+      });
+      $('key').value = armor(res.key);
+      demoVerify();
+    } catch (e) { $('result').innerHTML = `<div class="alert bad">${esc(e.message)}</div>`; }
+  }
+
+  async function demoVerify() {
+    const days = Number($('travel').value);
+    $('travelOut').textContent = days === 0 ? 'today' : `${days > 0 ? '+' : ''}${days} days`;
+    const key = $('key').value;
+    if (!key.trim()) { $('result').innerHTML = ''; return; }
+    const now = Date.now() + days * 86400000;
+    const t0 = performance.now();
+    try {
+      const r = await verifyLicense(key, {
+        publicKey: config.demoPublicKey, now, revocationList,
+        product: $('expProduct').value || undefined,
+        gracePeriod: $('grace').checked ? '7d' : undefined,
+        requireFeatures: $('require').value.split(',').map((s) => s.trim()).filter(Boolean),
+      });
+      $('result').innerHTML = renderResult(r, (performance.now() - t0).toFixed(1), now);
+    } catch (e) { $('result').innerHTML = `<div class="alert bad">${esc(e.message)}</div>`; }
+  }
+
+  $('issue').onclick = demoIssue;
+  $('tamper').onclick = () => {
+    const raw = $('key').value.replace(/-----[A-Z ]+-----/g, '').replace(/\s+/g, '');
+    const i = raw.indexOf('.') + 12;
+    if (i < 12) return;
+    $('key').value = armor(raw.slice(0, i) + (raw[i] === 'A' ? 'B' : 'A') + raw.slice(i + 1));
+    demoVerify();
+  };
+  $('revoke').onclick = async () => {
+    const lic = inspectLicense($('key').value);
+    if (!lic) return;
+    revokedIds = [...new Set([...revokedIds, lic.id])];
+    revocationList = (await api('/api/demo-revoke', { ids: revokedIds })).revocationList;
+    demoVerify();
+  };
+  for (const id of ['key', 'expProduct', 'require', 'travel', 'grace']) $(id).addEventListener('input', demoVerify);
+  demoIssue();
+
+  // -------------------------------------------------------------- checkout
+  const STORE_KEY = 'keysmith_order';
+  let current = null, pollTimer = null;
+  const modal = $('checkout'), body = $('sheetBody');
+  const steps = (n) => `<div class="steps">${[1, 2, 3].map((i) => `<span class="${i <= n ? 'on' : ''}"></span>`).join('')}</div>`;
+
+  function open() { modal.classList.add('open'); document.body.style.overflow = 'hidden'; }
+  function close() {
+    modal.classList.remove('open'); document.body.style.overflow = '';
+    clearInterval(pollTimer); pollTimer = null;
+  }
+  $('closeCheckout').onclick = close;
+  modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+
+  function stepDetails(tier) {
+    const t = config.tiers[tier];
+    body.innerHTML = `${steps(1)}
+      <h3>Keysmith ${esc(t.label)} — $${t.usd}</h3>
+      <div class="muted">${t.ton ? `≈ ${t.ton} TON at today's rate · ` : ''}one-time · 12 months of updates</div>
+      <form id="orderForm">
+        <label>E-mail (printed in your license)</label><input name="email" type="email" required placeholder="you@company.com" autocomplete="email" />
+        <label>Name or company (optional)</label><input name="name" placeholder="Acme Studio LLC" autocomplete="organization" />
+        <div class="btns"><button class="btn ton" type="submit" style="width:100%;justify-content:center">💎 Continue to payment</button></div>
+        <div id="orderErr"></div>
+      </form>`;
+    open();
+    body.querySelector('[name=email]').focus();
+    $('orderForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = e.target.querySelector('button');
+      btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Creating order…';
+      try {
+        const fd = new FormData(e.target);
+        const order = await api('/api/order', { tier, email: fd.get('email'), name: fd.get('name') });
+        localStorage.setItem(STORE_KEY, order.token);
+        stepPay(order.token, order);
+      } catch (err) {
+        $('orderErr').innerHTML = `<div class="alert bad">${esc(err.message)}</div>`;
+        btn.disabled = false; btn.textContent = '💎 Continue to payment';
+      }
+    };
+  }
+
+  function stepPay(token, o) {
+    current = token;
+    const qr = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=0&data=${encodeURIComponent(o.links.ton)}`;
+    body.innerHTML = `${steps(2)}
+      <h3>Pay ${esc(o.amountTon)} TON</h3>
+      <div class="muted">Keysmith ${esc(o.tierLabel)} ($${o.usd}) for ${esc(o.email)}</div>
+      <div class="paybox">
+        <img src="${qr}" alt="Scan to pay with a TON wallet" />
+        <div>
+          <div class="amount">${esc(o.amountTon)} TON</div>
+          <div class="muted" style="margin-bottom:10px">Scan with your phone, or:</div>
+          <a class="btn ton small" href="${esc(o.links.tonkeeper)}" target="_blank" rel="noopener">Open in Tonkeeper</a>
+          <a class="btn ghost small" href="${esc(o.links.ton)}" style="margin-top:6px">Other wallet</a>
+        </div>
+      </div>
+      <label>Wallet address</label>
+      <div class="field"><span class="mono">${esc(o.wallet)}</span><button class="copy" data-copy="${esc(o.wallet)}">Copy</button></div>
+      <label>Comment — required!</label>
+      <div class="field"><span class="mono" style="color:var(--accent);font-weight:700">${esc(o.code)}</span><button class="copy" data-copy="${esc(o.code)}">Copy</button></div>
+      <div class="alert warn">Send exactly <b>${esc(o.amountTon)} TON</b> with the comment <b>${esc(o.code)}</b> from a personal wallet (not an exchange).</div>
+      <div id="payStatus" class="alert" style="background:var(--panel2);border:1px solid var(--line);color:var(--muted)"><span class="spinner"></span> Waiting for payment… we check the blockchain automatically.</div>
+      <div class="btns"><button class="btn ghost small" id="checkNow">I've paid — check now</button><button class="btn ghost small" id="cancelOrder">Cancel order</button></div>`;
+    body.querySelectorAll('[data-copy]').forEach((b) => (b.onclick = () => copy(b.dataset.copy)));
+    $('checkNow').onclick = () => check(true);
+    $('cancelOrder').onclick = () => { localStorage.removeItem(STORE_KEY); close(); };
+    open();
+    clearInterval(pollTimer);
+    pollTimer = setInterval(() => check(false), 12000);
+  }
+
+  let checking = false;
+  async function check(manual) {
+    if (checking || !current) return;
+    checking = true;
+    const status = $('payStatus');
+    if (manual && status) status.innerHTML = '<span class="spinner"></span> Checking the blockchain…';
+    try {
+      const r = await api('/api/claim', { token: current });
+      if (r.paid) return stepDone(r);
+      if (!status) return;
+      if (r.underpaid) {
+        status.className = 'alert bad';
+        status.innerHTML = `We received ${(Number(r.received) / 1e9).toFixed(2)} TON, but the order is ${esc(r.order.amountTon)} TON. Send the difference with the same comment, or contact us.`;
+      } else if (r.expired) {
+        status.className = 'alert bad';
+        status.textContent = 'This order has expired. Please create a new one (the TON price may have changed).';
+      } else {
+        status.innerHTML = `<span class="spinner"></span> Waiting for payment… ${manual ? 'not found yet — confirmations take up to a minute.' : 'we check automatically.'}`;
+      }
+    } catch (e) {
+      if (status) status.innerHTML = `<span class="spinner"></span> ${esc(e.message)} — retrying…`;
+    } finally { checking = false; }
+  }
+
+  function download(name, text) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+    a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  function stepDone(r) {
+    clearInterval(pollTimer); pollTimer = null;
+    localStorage.setItem('keysmith_license', r.key);
+    localStorage.removeItem(STORE_KEY);
+    const armored = armor(r.key);
+    body.innerHTML = `${steps(3)}
+      <h3>🎉 Thank you! Payment confirmed.</h3>
+      <div class="muted">Keysmith ${esc(r.order.tierLabel)} for ${esc(r.order.email)}</div>
+      <div class="btns"><a class="btn" href="${esc(r.download)}">⬇ Download ${esc(r.file)}</a></div>
+      <label>Your license key — save it!</label>
+      <textarea readonly style="min-height:150px">${esc(armored)}</textarea>
+      <div class="btns"><button class="btn ghost small" id="copyKey">Copy key</button><button class="btn ghost small" id="saveKey">Save as file</button></div>
+      <div class="alert ok">Install: <code>npm install ./${esc(r.file)}</code> — docs are in README.md. Transaction: <a class="mono" target="_blank" rel="noopener" href="https://tonviewer.com/transaction/${encodeURIComponent(r.txHex || r.tx)}">${esc(r.tx.slice(0, 12))}…</a></div>`;
+    $('copyKey').onclick = () => copy(armored);
+    $('saveKey').onclick = () => download('keysmith-license.txt', armored + '\n');
+    open();
+  }
+
+  document.querySelectorAll('[data-buy]').forEach((b) => (b.onclick = () => stepDetails(b.dataset.buy)));
+
+  // resume an unfinished order
+  const pending = new URLSearchParams(location.search).get('order') || localStorage.getItem(STORE_KEY);
+  if (pending) {
+    current = pending;
+    api('/api/claim', { token: pending })
+      .then((r) => (r.paid ? stepDone(r) : r.expired ? localStorage.removeItem(STORE_KEY) : stepPay(pending, r.order)))
+      .catch(() => localStorage.removeItem(STORE_KEY));
+  }
+
+  // ---------------------------------------------------------- existing key
+  const saved = localStorage.getItem('keysmith_license');
+  if (saved) $('myKey').value = armor(saved);
+  $('checkMine').onclick = async () => {
+    const r = await verifyLicense($('myKey').value, { publicKey: config.sellerPublicKey, product: 'keysmith' });
+    const raw = $('myKey').value.replace(/-----[A-Z ]+-----/g, '').replace(/\s+/g, '');
+    $('mineResult').innerHTML = renderResult(r, null, Date.now()) +
+      (r.valid ? `<div class="btns"><a class="btn" href="/api/download?key=${encodeURIComponent(raw)}">⬇ Download keysmith-${esc(config.version)}.tgz</a></div>` : '');
+  };
+</script>
+</body>
+</html>

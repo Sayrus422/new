@@ -29,7 +29,9 @@
   ],
   "scripts": {
     "test": "node --test test/*.test.js",
-    "demo": "node examples/demo-server.js"
+    "demo": "node examples/demo-server.js",
+    "pack:store": "npm pack --pack-destination downloads",
+    "store": "node scripts/dev-store.js"
   },
   "engines": {
     "node": ">=18"
