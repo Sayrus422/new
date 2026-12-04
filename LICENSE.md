@@ -18,9 +18,9 @@ It is a one-time purchase that includes 12 months of updates.
 
 | Tier | Price | Who |
 |---|---|---|
-| Indie | $49 | 1 developer, unlimited products |
-| Team | $199 | up to 10 developers in one company |
-| Enterprise | $799 | unlimited developers, priority support, invoice |
+| Indie | $99 | 1 developer, unlimited products |
+| Team | $349 | up to 10 developers in one company |
+| Enterprise | $1,490 | unlimited developers, priority support, invoice |
 
 The Commercial License allows you to:
 

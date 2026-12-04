@@ -74,9 +74,9 @@ One-time payment in **TON** with 12 months of updates included. The license key 
 
 | Plan | Price | For |
 | --- | --- | --- |
-| Personal | **$29** | Photographers & creators: offline app, CLI, reports, 1 user |
-| Pro | **$99** | Studios, newsrooms, investigators: up to 5 users, commercial & casework use, full library |
-| Business | **$399** | SaaS, marketplaces, OEMs: up to 100 users, embed in your product |
+| Personal | **$79** | Photographers & creators: offline app, CLI, reports, 1 user |
+| Pro | **$249** | Studios, newsrooms, investigators: up to 5 users, commercial & casework use, full library |
+| Business | **$990** | SaaS, marketplaces, OEMs: up to 100 users, embed in your product |
 
 **Buy → https://sensorprint.vercel.app/#pricing**
 

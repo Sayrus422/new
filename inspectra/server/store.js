@@ -18,9 +18,9 @@ export const VERSION = '1.0.0';
 export const PACKAGE_FILE = `inspectra-${VERSION}.tgz`;
 
 export const TIERS = {
-  expert: { label: 'Эксперт', usd: Number(process.env.PRICE_USD_EXPERT ?? 49), seats: 1 },
-  lab: { label: 'Лаборатория', usd: Number(process.env.PRICE_USD_LAB ?? 149), seats: 5 },
-  org: { label: 'Организация', usd: Number(process.env.PRICE_USD_ORG ?? 499), seats: 50 },
+  expert: { label: 'Эксперт', usd: Number(process.env.PRICE_USD_EXPERT ?? 190), seats: 1 },
+  lab: { label: 'Лаборатория', usd: Number(process.env.PRICE_USD_LAB ?? 590), seats: 5 },
+  org: { label: 'Организация', usd: Number(process.env.PRICE_USD_ORG ?? 1900), seats: 50 },
 };
 
 const ORDER_TTL = 3 * 86400; // seconds an order stays payable

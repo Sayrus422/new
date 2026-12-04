@@ -46,7 +46,7 @@ test('config exposes prices in TON and public keys', async () => {
   const c = await (await fetch(base + '/api/config')).json();
   assert.equal(c.wallet, WALLET);
   assert.equal(c.sellerPublicKey, seller.publicKey);
-  assert.equal(c.tiers.personal.ton, 11.6); // 29 / 2.5
+  assert.equal(c.tiers.personal.ton, 31.6); // 79 / 2.5
   assert.equal(c.product, 'sensorprint');
 });
 
@@ -60,9 +60,9 @@ test('order validation', async () => {
 test('full purchase: order → pay on-chain → claim license → download', async () => {
   const order = await (await post('/api/order', { tier: 'pro', email: 'buyer@acme.io', name: 'Acme' })).json();
   assert.match(order.code, /^SP-[0-9A-Z]{8}$/);
-  assert.equal(order.amountTon, '39.60');
-  assert.equal(order.amountNano, '39600000000');
-  assert.match(order.links.tonkeeper, new RegExp(`^https://app.tonkeeper.com/transfer/${WALLET}\\?amount=39600000000&text=SP-`));
+  assert.equal(order.amountTon, '99.60');
+  assert.equal(order.amountNano, '99600000000');
+  assert.match(order.links.tonkeeper, new RegExp(`^https://app.tonkeeper.com/transfer/${WALLET}\\?amount=99600000000&text=SP-`));
 
   // tampered token is rejected
   const [p, s] = order.token.split('.');
@@ -75,7 +75,7 @@ test('full purchase: order → pay on-chain → claim license → download', asy
   const now = Math.floor(Date.now() / 1000);
   // noise: wrong comment, external msg, underpaid
   chainTxs = [
-    { utime: now, transaction_id: { lt: '1', hash: 'h1' }, in_msg: { source: 'EQx', value: '39600000000', message: 'SP-WRONG000' } },
+    { utime: now, transaction_id: { lt: '1', hash: 'h1' }, in_msg: { source: 'EQx', value: '99600000000', message: 'SP-WRONG000' } },
     { utime: now, transaction_id: { lt: '2', hash: 'h2' }, in_msg: { source: '', value: '0', message: '' } },
     { utime: now, transaction_id: { lt: '3', hash: 'h3' }, in_msg: { source: 'EQy', value: '1000000000', message: order.code } },
   ];
@@ -86,7 +86,7 @@ test('full purchase: order → pay on-chain → claim license → download', asy
   // the real payment (comment in lowercase, slight overpay, base64 msg_data form)
   chainTxs.unshift({
     utime: now + 5, transaction_id: { lt: '4', hash: 'realhash==' },
-    in_msg: { source: 'EQbuyer', value: '40000000000', message: '', msg_data: { '@type': 'msg.dataText', text: Buffer.from(order.code.toLowerCase()).toString('base64') } },
+    in_msg: { source: 'EQbuyer', value: '100000000000', message: '', msg_data: { '@type': 'msg.dataText', text: Buffer.from(order.code.toLowerCase()).toString('base64') } },
   });
   r = await (await post('/api/claim', { token: order.token })).json();
   assert.equal(r.paid, true);
@@ -122,7 +122,7 @@ test('full purchase: order → pay on-chain → claim license → download', asy
 
 test('payment made before the order was created is ignored', async () => {
   const order = await (await post('/api/order', { tier: 'personal', email: 'x@y.io' })).json();
-  chainTxs = [{ utime: order.createdAt - 3600, transaction_id: { lt: '9', hash: 'old' }, in_msg: { source: 'EQo', value: '99000000000', message: order.code } }];
+  chainTxs = [{ utime: order.createdAt - 3600, transaction_id: { lt: '9', hash: 'old' }, in_msg: { source: 'EQo', value: '9999000000000', message: order.code } }];
   const r = await (await post('/api/claim', { token: order.token })).json();
   assert.equal(r.paid, false);
 });

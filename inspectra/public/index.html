@@ -203,7 +203,7 @@
       <div class="eyebrow">Для экспертов ЭПБ, лабораторий НК и главных механиков</div>
       <h1>Экспертиза промышленной безопасности — <em>с точностью прибора</em></h1>
       <p class="lead">Inspectra — набор расчётных инструментов эксперта. В нём считаются остаточный ресурс по толщинометрии, питтинг, вибрационное состояние подшипников и усталость металла. Каждый расчёт превращается в готовый раздел заключения с криптографической печатью, поэтому незаметно исправить цифры в документе нельзя.</p>
-      <div class="btns"><a class="btn pri" href="#tool">Открыть инструменты →</a><a class="btn gh" href="#pricing">Тарифы от $49</a></div>
+      <div class="btns"><a class="btn pri" href="#tool">Открыть инструменты →</a><a class="btn gh" href="#pricing">Тарифы от $190</a></div>
       <div class="trust"><span>ГОСТ 34233.2</span><span>ISO 10816-3 / 20816-3</span><span>ASTM E1049</span><span>EN 1993-1-9</span><span>ASTM G46</span><span>0 зависимостей · офлайн</span></div>
     </div>
     <div class="scope" aria-hidden="true">
@@ -347,21 +347,21 @@ vib.bearing.BPFO.level; <span class="c">// 'fail'</span></pre>
     <div class="pricing">
       <div class="plan reveal">
         <h3>Эксперт</h3><div class="who">Аттестованный эксперт, инженер НК</div>
-        <div class="price">$<span data-usd="expert">49</span> <small>разово</small></div>
+        <div class="price">$<span data-usd="expert">190</span> <small>разово</small></div>
         <div class="tonprice" data-ton="expert"></div>
         <ul><li>Все 6 модулей офлайн</li><li>Заключения без водяного знака</li><li>Подпись эксперта Ed25519</li><li>CLI + JS-библиотека</li><li>1 рабочее место · обновления 12 мес.</li></ul>
         <button class="btn gh" data-buy="expert">Купить «Эксперт»</button>
       </div>
       <div class="plan featured reveal">
         <h3>Лаборатория</h3><div class="who">Экспертная организация, лаборатория НК</div>
-        <div class="price">$<span data-usd="lab">149</span> <small>разово</small></div>
+        <div class="price">$<span data-usd="lab">590</span> <small>разово</small></div>
         <div class="tonprice" data-ton="lab"></div>
         <ul><li>Всё из тарифа «Эксперт»</li><li>До 5 рабочих мест</li><li>Коммерческое использование</li><li>Исходный код библиотеки</li><li>Приоритетная поддержка по e-mail</li></ul>
         <button class="btn pri" data-buy="lab">Купить «Лабораторию»</button>
       </div>
       <div class="plan reveal">
         <h3>Организация</h3><div class="who">Предприятие, служба главного механика, интегратор</div>
-        <div class="price">$<span data-usd="org">499</span> <small>разово</small></div>
+        <div class="price">$<span data-usd="org">1&nbsp;900</span> <small>разово</small></div>
         <div class="tonprice" data-ton="org"></div>
         <ul><li>Всё из тарифа «Лаборатория»</li><li>До 50 рабочих мест</li><li>Встраивание в ТОиР, АСУ ТП, SaaS</li><li>Без ограничений по объектам</li><li>Счёт и договор по запросу</li></ul>
         <button class="btn gh" data-buy="org">Купить «Организацию»</button>
@@ -512,7 +512,7 @@ vib.bearing.BPFO.level; <span class="c">// 'fail'</span></pre>
     $('walletShort').textContent = config.wallet.slice(0, 6) + '…' + config.wallet.slice(-6);
     for (const [id, t] of Object.entries(config.tiers)) {
       const u = document.querySelector(`[data-usd="${id}"]`), tn = document.querySelector(`[data-ton="${id}"]`);
-      if (u) u.textContent = t.usd;
+      if (u) u.textContent = Number(t.usd).toLocaleString('ru-RU');
       if (tn) tn.textContent = t.ton ? `≈ ${String(t.ton).replace('.', ',')} TON` : '';
     }
   } catch (e) { console.warn('Store config unavailable', e); }
@@ -532,7 +532,7 @@ vib.bearing.BPFO.level; <span class="c">// 'fail'</span></pre>
     if (!config) { toast('Магазин временно недоступен, повторите через минуту'); return; }
     const t = config.tiers[tier];
     body.innerHTML = `${steps(1)}
-      <h3>Inspectra «${esc(t.label)}» — $${t.usd}</h3>
+      <h3>Inspectra «${esc(t.label)}» — $${Number(t.usd).toLocaleString('ru-RU')}</h3>
       <div class="muted">${t.ton ? `≈ ${String(t.ton).replace('.', ',')} TON по текущему курсу · ` : ''}разово · обновления 12 мес. · мест: ${t.seats}</div>
       <form id="orderForm">
         <label class="lb">E-mail (будет указан в лицензии)</label><input class="fld" name="email" type="email" required placeholder="expert@company.ru" autocomplete="email" />
@@ -564,7 +564,7 @@ vib.bearing.BPFO.level; <span class="c">// 'fail'</span></pre>
     const qr = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=0&data=${encodeURIComponent(o.links.ton)}`;
     body.innerHTML = `${steps(2)}
       <h3>Оплатите ${esc(amount)} TON</h3>
-      <div class="muted">Inspectra «${esc(o.tierLabel)}» ($${o.usd}) для ${esc(o.email)}</div>
+      <div class="muted">Inspectra «${esc(o.tierLabel)}» ($${Number(o.usd).toLocaleString('ru-RU')}) для ${esc(o.email)}</div>
       <div class="paybox">
         <img src="${qr}" alt="QR-код для оплаты TON-кошельком" />
         <div>

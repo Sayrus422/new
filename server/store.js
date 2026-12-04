@@ -18,9 +18,9 @@ export const VERSION = '1.0.0';
 export const PACKAGE_FILE = `keysmith-${VERSION}.tgz`;
 
 export const TIERS = {
-  indie: { label: 'Indie', usd: Number(process.env.PRICE_USD_INDIE ?? 49), seats: 1 },
-  team: { label: 'Team', usd: Number(process.env.PRICE_USD_TEAM ?? 199), seats: 10 },
-  enterprise: { label: 'Enterprise', usd: Number(process.env.PRICE_USD_ENTERPRISE ?? 799), seats: 1000 },
+  indie: { label: 'Indie', usd: Number(process.env.PRICE_USD_INDIE ?? 99), seats: 1 },
+  team: { label: 'Team', usd: Number(process.env.PRICE_USD_TEAM ?? 349), seats: 10 },
+  enterprise: { label: 'Enterprise', usd: Number(process.env.PRICE_USD_ENTERPRISE ?? 1490), seats: 1000 },
 };
 
 const ORDER_TTL = 3 * 86400; // seconds an order stays payable

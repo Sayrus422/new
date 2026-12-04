@@ -18,9 +18,9 @@ export const VERSION = '1.0.0';
 export const PACKAGE_FILE = `sensorprint-${VERSION}.tgz`;
 
 export const TIERS = {
-  personal: { label: 'Personal', usd: Number(process.env.PRICE_USD_PERSONAL ?? 29), seats: 1 },
-  pro: { label: 'Pro', usd: Number(process.env.PRICE_USD_PRO ?? 99), seats: 5 },
-  business: { label: 'Business', usd: Number(process.env.PRICE_USD_BUSINESS ?? 399), seats: 100 },
+  personal: { label: 'Personal', usd: Number(process.env.PRICE_USD_PERSONAL ?? 79), seats: 1 },
+  pro: { label: 'Pro', usd: Number(process.env.PRICE_USD_PRO ?? 249), seats: 5 },
+  business: { label: 'Business', usd: Number(process.env.PRICE_USD_BUSINESS ?? 990), seats: 100 },
 };
 
 const ORDER_TTL = 3 * 86400; // seconds an order stays payable

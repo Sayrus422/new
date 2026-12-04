@@ -177,7 +177,7 @@
       <p class="lead">Keysmith issues Ed25519-signed license keys and verifies them <b>offline</b> inside your app — Node.js, browser,
         Electron, Deno or Bun. No license server, no monthly bill, zero dependencies.</p>
       <div class="cta">
-        <a class="btn" href="#pricing">Get Keysmith — from $49</a>
+        <a class="btn" href="#pricing">Get Keysmith — from $99</a>
         <a class="btn ghost" href="#demo">Try the live demo →</a>
       </div>
       <div class="trust">
@@ -271,7 +271,7 @@
     <div class="table-scroll">
     <table class="cmp">
       <tr><th></th><th>Keysmith</th><th>Licensing SaaS</th><th>DIY serial numbers</th></tr>
-      <tr><td>Price</td><td class="us">One-time, from $49</td><td>$49–$299+ / month</td><td>Free</td></tr>
+      <tr><td>Price</td><td class="us">One-time, from $99</td><td>$49–$299+ / month</td><td>Free</td></tr>
       <tr><td>Needs a server</td><td class="us yes">No</td><td class="no">Yes</td><td class="yes">No</td></tr>
       <tr><td>Works offline</td><td class="us yes">Always</td><td>Limited</td><td class="yes">Yes</td></tr>
       <tr><td>Forgery-proof</td><td class="us yes">Ed25519</td><td class="yes">Yes</td><td class="no">Keygens</td></tr>
@@ -291,21 +291,21 @@
     <div class="pricing">
       <div class="plan">
         <h3>Indie</h3><div class="who">Solo developers</div>
-        <div class="price">$<span data-usd="indie">49</span> <small>one-time</small></div>
+        <div class="price">$<span data-usd="indie">99</span> <small>one-time</small></div>
         <div class="tonprice" data-ton="indie"></div>
         <ul><li>1 developer</li><li>Unlimited products & end users</li><li>Full source code</li><li>CLI, webhook server, TS types</li><li>12 months of updates</li></ul>
         <button class="btn ghost" data-buy="indie">Buy Indie</button>
       </div>
       <div class="plan featured">
         <h3>Team</h3><div class="who">Small studios & startups</div>
-        <div class="price">$<span data-usd="team">199</span> <small>one-time</small></div>
+        <div class="price">$<span data-usd="team">349</span> <small>one-time</small></div>
         <div class="tonprice" data-ton="team"></div>
         <ul><li>Up to 10 developers</li><li>Unlimited products & end users</li><li>Full source code</li><li>Priority e-mail support</li><li>12 months of updates</li></ul>
         <button class="btn" data-buy="team">Buy Team</button>
       </div>
       <div class="plan">
         <h3>Enterprise</h3><div class="who">Companies with many teams</div>
-        <div class="price">$<span data-usd="enterprise">799</span> <small>one-time</small></div>
+        <div class="price">$<span data-usd="enterprise">1,490</span> <small>one-time</small></div>
         <div class="tonprice" data-ton="enterprise"></div>
         <ul><li>Unlimited developers</li><li>Unlimited products & end users</li><li>Full source code</li><li>Priority support & invoice</li><li>12 months of updates</li></ul>
         <button class="btn ghost" data-buy="enterprise">Buy Enterprise</button>
@@ -373,7 +373,7 @@
   const config = await api('/api/config');
   $('walletShort').textContent = config.wallet.slice(0, 6) + '…' + config.wallet.slice(-6);
   for (const [id, t] of Object.entries(config.tiers)) {
-    document.querySelector(`[data-usd="${id}"]`).textContent = t.usd;
+    document.querySelector(`[data-usd="${id}"]`).textContent = Number(t.usd).toLocaleString('en-US');
     document.querySelector(`[data-ton="${id}"]`).textContent = t.ton ? `≈ ${t.ton} TON` : '';
   }
 
@@ -458,7 +458,7 @@
   function stepDetails(tier) {
     const t = config.tiers[tier];
     body.innerHTML = `${steps(1)}
-      <h3>Keysmith ${esc(t.label)} — $${t.usd}</h3>
+      <h3>Keysmith ${esc(t.label)} — $${Number(t.usd).toLocaleString('en-US')}</h3>
       <div class="muted">${t.ton ? `≈ ${t.ton} TON at today's rate · ` : ''}one-time · 12 months of updates</div>
       <form id="orderForm">
         <label>E-mail (printed in your license)</label><input name="email" type="email" required placeholder="you@company.com" autocomplete="email" />
@@ -489,7 +489,7 @@
     const qr = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=0&data=${encodeURIComponent(o.links.ton)}`;
     body.innerHTML = `${steps(2)}
       <h3>Pay ${esc(o.amountTon)} TON</h3>
-      <div class="muted">Keysmith ${esc(o.tierLabel)} ($${o.usd}) for ${esc(o.email)}</div>
+      <div class="muted">Keysmith ${esc(o.tierLabel)} ($${Number(o.usd).toLocaleString('en-US')}) for ${esc(o.email)}</div>
       <div class="paybox">
         <img src="${qr}" alt="Scan to pay with a TON wallet" />
         <div>
