@@ -25,6 +25,7 @@
     "bin",
     "types",
     "README.md",
+    "KEYSMITH.md",
     "LICENSE.md"
   ],
   "scripts": {
