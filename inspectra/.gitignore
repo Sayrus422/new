@@ -1,5 +1,6 @@
 node_modules
 public/src/
 public/app/
+public/guide/
 .vercel/
 .env*.local

@@ -10,7 +10,8 @@ const copyDir = (from, to, filter = () => true) => {
 };
 copyDir('src', 'public/src', (f) => f.endsWith('.js'));
 copyDir('app', 'public/app', (f) => f === 'app.js' || f === 'app.css');
+copyDir('guide', 'public/guide', (f) => f.endsWith('.html'));
 if (!fs.readdirSync(path.join(root, 'downloads')).some((f) => f.endsWith('.tgz'))) {
   throw new Error('downloads/ has no package — run "npm run pack:store"');
 }
-console.log('✔ public/src + public/app ready');
+console.log('✔ public/src + public/app + public/guide ready');

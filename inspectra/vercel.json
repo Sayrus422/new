@@ -51,5 +51,27 @@
         }
       ]
     }
+  ],
+  "redirects": [
+    {
+      "source": "/app",
+      "destination": "/#tool",
+      "permanent": false
+    },
+    {
+      "source": "/app/",
+      "destination": "/#tool",
+      "permanent": false
+    },
+    {
+      "source": "/app/index.html",
+      "destination": "/#tool",
+      "permanent": false
+    },
+    {
+      "source": "/guide",
+      "destination": "/guide/",
+      "permanent": true
+    }
   ]
 }

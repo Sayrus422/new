@@ -15,6 +15,7 @@
     "src",
     "bin",
     "app",
+    "guide",
     "examples",
     "scripts/serve-app.js",
     "README.md",

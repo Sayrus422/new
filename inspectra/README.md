@@ -4,7 +4,7 @@
 вибродиагностика подшипников, усталость металла и заключение с криптографической печатью.
 Чистый JavaScript без зависимостей: веб-приложение, работающее офлайн, CLI и библиотека для Node.js 18+ и браузера.
 
-Сайт и онлайн-демо: **https://inspectra-ivory.vercel.app**
+Сайт и онлайн-демо: **https://inspectra-ivory.vercel.app** · Руководство пользователя: [guide/index.html](guide/index.html) (онлайн — https://inspectra-ivory.vercel.app/guide/, локально — http://localhost:8080/guide/ после `npm run app`)
 
 ## Модули
 
