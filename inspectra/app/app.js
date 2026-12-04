@@ -223,7 +223,7 @@ function renderResult(mod, res, ctx) {
 // ---------------------------------------------------------------------------- app
 export function mountInspectra(root, opts = {}) {
   const demo = Boolean(opts.demo);
-  const verifyUrl = opts.verifyUrl ?? (typeof location !== 'undefined' && /^https?:/.test(location.protocol) && !/localhost|127\.0\.0\.1/.test(location.host) ? `${location.origin}/#verify` : 'https://inspectra.vercel.app/#verify');
+  const verifyUrl = opts.verifyUrl ?? (typeof location !== 'undefined' && /^https?:/.test(location.protocol) && !/localhost|127\.0\.0\.1/.test(location.host) ? `${location.origin}/#verify` : 'https://inspectra-ivory.vercel.app/#verify');
   const state = {
     tab: opts.tab ?? 'wall',
     values: Object.fromEntries(MODULES.map((m) => [m.id, { ...m.defaults, ...(LS.get(`v.${m.id}`) ?? {}) }])),

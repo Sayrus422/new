@@ -62,7 +62,7 @@ export function renderReportHtml(doc, o = {}) {
   const m = doc.meta ?? {};
   const seal = doc.seal;
   const json = JSON.stringify(doc).replace(/</g, '\\u003c');
-  const verifyUrl = o.verifyUrl ?? 'https://inspectra.vercel.app/#verify';
+  const verifyUrl = o.verifyUrl ?? 'https://inspectra-ivory.vercel.app/#verify';
   return `<!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(m.number ? `Заключение № ${m.number}` : 'Технический отчёт')} — ${esc(m.object)}</title>

@@ -1,4 +1,4 @@
-// Pure-JS SHA-512 (FIPS 180-4). Used only as a fallback when WebCrypto is
+// Pure-JS SHA-512 (FIPS 180-4). Used by the Ed25519 signer; originally a fallback when WebCrypto is
 // unavailable or when a synchronous API is required.
 //
 // Round constants are *derived* at load time (fractional parts of square and
