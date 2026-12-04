@@ -79,11 +79,45 @@ export function rangeHistogram(cycles, bins = 16) {
 export const EC3_CATEGORIES = [160, 140, 125, 112, 100, 90, 80, 71, 63, 56, 50, 45, 40, 36];
 
 /**
+ * ГОСТ 34233.6-2017, табл. 3: characteristic A (MPa), creep-free temperature limit (п. 1) and
+ * margins n_N, n_σ (п. 8.4). B = 0,4·Rm/t, Ct = (2300 − t)/2300 for all steels listed here.
+ */
+export const GOST_LCF_STEELS = {
+  carbon: { label: 'углеродистые стали', A: 0.6e5, T: 380 },
+  lowalloy: { label: 'низколегированные и легированные стали', A: 0.45e5, T: 420 },
+  austenitic: { label: 'аустенитные стали', A: 0.6e5, T: 525 },
+};
+
+/**
+ * Allowable number of cycles by ГОСТ 34233.6-2017, ф. (13):
+ *   [N] = (1/n_N) · (A·Ct / (σa − B/n_σ))²,  σa = Δσ/2;  σa ≤ B/n_σ → unlimited.
+ * @param {{steel?:'carbon'|'lowalloy'|'austenitic', Rm:number, T?:number, nN?:number, nS?:number}} c
+ */
+export function gostLcfParams(c) {
+  const st = GOST_LCF_STEELS[c.steel ?? 'carbon'];
+  if (!st) throw new RangeError(`Unknown steel group "${c.steel}"`);
+  if (!(c.Rm > 0)) throw new RangeError('ГОСТ 34233.6: укажите временное сопротивление Rm/t > 0');
+  const T = c.T ?? 20, nN = c.nN ?? 10, nS = c.nS ?? 2;
+  const Ct = (2300 - Math.max(20, T)) / 2300;
+  const B = 0.4 * c.Rm;
+  return { label: st.label, A: st.A, T0: st.T, steel: c.steel ?? 'carbon', Rm: c.Rm, T, nN, nS, Ct, B, sigmaAmin: B / nS };
+}
+
+/**
  * S-N curve factory.
- * @param {{type:'ec3', category:number, gammaMf?:number} | {type:'basquin', C:number, m:number, limit?:number}} c
+ * @param {{type:'ec3', category:number, gammaMf?:number} | {type:'basquin', C:number, m:number, limit?:number} | {type:'gost34233', steel?:string, Rm:number, T?:number, nN?:number, nS?:number}} c
  * @returns {{cycles:(range:number)=>number, describe:string, knee?:number, cutoff?:number}}
  */
 export function snCurve(c) {
+  if (c.type === 'gost34233') {
+    const g = gostLcfParams(c);
+    const f = (v, d) => v.toFixed(d).replace('.', ',');
+    return {
+      gost: g, cutoff: 2 * g.sigmaAmin,
+      describe: `ГОСТ 34233.6-2017, ф. (13): ${g.label}, A = ${f(g.A / 1e5, 2)}·10⁵ МПа, B = 0,4·Rm/t = ${f(g.B, 1)} МПа, Ct = ${f(g.Ct, 3)} (t = ${f(g.T, 0)} °C), n_N = ${g.nN}, n_σ = ${f(g.nS, 1)}; σa = Δσ/2, при σa ≤ B/n_σ = ${f(g.sigmaAmin, 1)} МПа циклы не учитываются`,
+      cycles: (r) => { const sa = r / 2; return sa <= g.sigmaAmin ? Infinity : ((g.A * g.Ct) / (sa - g.sigmaAmin)) ** 2 / g.nN; },
+    };
+  }
   if (c.type === 'basquin') {
     const { C, m } = c;
     if (!(C > 0 && m > 0)) throw new RangeError('Basquin curve needs C > 0 and m > 0');
@@ -116,12 +150,13 @@ export function fatigueLife(series, o) {
   const scaled = (o.scale ?? 1) !== 1 ? series.map((v) => v * o.scale) : series;
   const cycles = rainflow(scaled, { gate: o.gate ?? 0 });
   const curve = snCurve(o.curve);
-  let D = 0, total = 0, m3 = 0;
+  let D = 0, total = 0, m3 = 0, damaging = 0, beyond = 0;
   const contrib = [];
   for (const c of cycles) {
     const N = curve.cycles(c.range);
     const d = Number.isFinite(N) ? c.count / N : 0;
     D += d; total += c.count; m3 += c.count * c.range ** 3;
+    if (Number.isFinite(N)) { damaging += c.count; if (N > 1e6) beyond += d; }
     contrib.push(d);
   }
   const hist = rangeHistogram(cycles, 16).map((b) => ({ ...b, damage: 0 }));
@@ -137,8 +172,8 @@ export function fatigueLife(series, o) {
   const maxRange = Math.max(0, ...cycles.map((c) => c.range));
   const status = remaining <= 0 ? 'fail' : Number.isFinite(lifeYears) && consumed > 0.8 ? 'warn' : 'ok';
   return {
-    cycles, histogram: hist, curve: curve.describe, knee: curve.knee ?? null, cutoff: curve.cutoff ?? null,
-    totalCycles: total, maxRange, damagePerBlock: D, blocksToFailure, lifeYears, servedYears: served,
+    cycles, histogram: hist, curve: curve.describe, curveType: o.curve.type, gost: curve.gost ?? null, knee: curve.knee ?? null, cutoff: curve.cutoff ?? null,
+    totalCycles: total, damagingCycles: damaging, damageBeyond1e6: D > 0 ? beyond / D : 0, maxRange, damagePerBlock: D, blocksToFailure, lifeYears, servedYears: served,
     consumed, remainingYears: remaining,
     equivalentRange2e6: Math.cbrt(m3 / 2e6), // m = 3 equivalent constant-amplitude range at 2·10⁶ cycles, per block
     damageLimit: limit, status,

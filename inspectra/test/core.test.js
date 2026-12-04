@@ -362,3 +362,45 @@ test('pitting: power growth h = C·t^(1/3) gives a longer life than linear', () 
   close(pow.life, 18 * ((lin.allowed / lin.predicted) ** 3 - 1), 1e-9);
   assert.ok(pow.life > lin.life);
 });
+
+test('ГОСТ 32388-2013: pipe ф. (7.1) / (7.2) by outer diameter, profile-driven', () => {
+  const g = { kind: 'pipe', code: 'gost32388', p: 4, D: 219, sigma: 140, phi: 1 };
+  close(I.requiredThickness(g), (4 * 219) / (2 * 140 + 4), 1e-12);
+  close(I.allowablePressure(g, 6), (2 * 140 * 6) / (219 - 6), 1e-12);
+  close(I.allowablePressure(g, I.requiredThickness(g)), 4, 1e-9, 'inverse');
+  // B31.3 stays available and differs (Y = 0.4)
+  close(I.requiredThickness({ ...g, code: 'b31.3' }), (4 * 219) / (2 * (140 + 4 * 0.4)), 1e-12);
+  assert.ok(I.applicability(g, 60).some((w) => /0,25/.test(w)), 's/D > 0,25 flagged');
+  assert.equal(I.PROFILES.ru.wall.pipe, 'gost32388');
+  assert.equal(I.PROFILES.intl.wall.pipe, 'b31.3');
+  const input = { object: 'Труба', readings: [7.6, 7.8, 7.7, 7.9], sInitial: 8, years: 10, geometry: g, method: 'stat' };
+  const r = I.assessWall(input);
+  const sec = I.wallSection(input, r, { profile: 'ru' });
+  assert.ok(sec.refs[0].startsWith('ГОСТ 32388-2013'), sec.refs[0]);
+  assert.ok(sec.table.some(([k, v]) => k === 'Тип / методика' && /32388/.test(v)));
+  assert.throws(() => I.importProfile({ base: 'ru', wall: { pipe: 'din' } }), /wall\.pipe/);
+});
+
+test('ГОСТ 34233.6-2017: allowable cycles ф. (13), threshold B/nσ, Miner sum ф. (3)', () => {
+  const sn = I.snCurve({ type: 'gost34233', steel: 'carbon', Rm: 375, T: 380 });
+  const Ct = (2300 - 380) / 2300, B = 150;
+  // σa = 200 MPa → Δσ = 400
+  close(sn.cycles(400), (1 / 10) * ((0.6e5 * Ct) / (200 - B / 2)) ** 2, 1e-6);
+  assert.equal(sn.cycles(2 * 75), Infinity, 'σa ≤ B/nσ is unlimited');
+  // a point of the inverse ф. (12): [σa] = A·Ct/√(nN·N) + B/nσ
+  const sa = (0.6e5 * Ct) / Math.sqrt(10 * 1e4) + 75;
+  close(sn.cycles(2 * sa), 1e4, 1e-6);
+  const low = I.snCurve({ type: 'gost34233', steel: 'lowalloy', Rm: 425 });
+  close(low.cycles(2 * 185), 0.1 * ((0.45e5 * (2280 / 2300)) / (185 - 85)) ** 2, 1e-6);
+  const series = Array.from({ length: 201 }, (_, i) => (i % 2 ? 400 : 0)); // 100 cycles, Δσ = 400
+  const r = I.fatigueLife(series, { curve: { type: 'gost34233', Rm: 375, T: 380 }, blockHours: 24 });
+  close(r.damagePerBlock, 100 / sn.cycles(400), 1e-12);
+  assert.ok(r.gost && r.curve.includes('ф. (13)'));
+  const sec = I.fatigueSection({ object: 'Штуцер', blockHours: 24 }, r, series, { profile: 'ru' });
+  assert.ok(sec.refs.some((x) => x.startsWith('ГОСТ 34233.6-2017')));
+  assert.equal(I.PROFILES.ru.fatigue.curve, 'gost34233');
+  assert.throws(() => I.importProfile({ base: 'ru', fatigue: { curve: 'asme' } }), /fatigue\.curve/);
+  const exp = I.exportProfile('ru');
+  assert.equal(exp.fatigue.curve, 'gost34233');
+  assert.equal(exp.wall.pipe, 'gost32388');
+});

@@ -3,7 +3,7 @@
 // Shared by the web app (preview + sealed report) and the CLI.
 
 import { lineChart, barChart, heatmap } from './charts.js';
-import { SHELLS, coneDk, flatHeadK0 } from './thickness.js';
+import { SHELLS, coneDk, flatHeadK0, pipeCode } from './thickness.js';
 import { DEFECTS } from './vibration.js';
 import { NOZZLE_SHELLS, assessNozzle } from './nozzle.js';
 import { resolveProfile } from './profiles.js';
@@ -37,6 +37,7 @@ export function wallSection(input, r, { theme = 'light', grid = null, profile } 
   const rd = r.method === 'rd';
   const g = r.geometry ?? input.geometry;
   const lifeC = r.lifeCalc ?? r.life;
+  const formulaRef = g ? (g.kind === 'pipe' ? (pipeCode(g) === 'gost32388' ? PR.refs.pipeGost : PR.refs.pipe) : SHELLS[g.kind]?.ref) : null;
   const horizon = Math.max(10, Math.min(60, Number.isFinite(lifeC) ? Math.ceil(lifeC * 1.25) : 20));
   const tx = [], ty = [];
   for (let i = 0; i <= 60; i++) { const t = (-input.years || 0) + ((horizon + (input.years || 0)) * i) / 60; tx.push(t); ty.push(r.forecast(t)); }
@@ -58,7 +59,7 @@ export function wallSection(input, r, { theme = 'light', grid = null, profile } 
   const table = [
     ['Элемент', input.object || '—'],
     ...(g ? [
-      ['Тип / методика', `${SHELLS[g.kind]?.label} · ${SHELLS[g.kind]?.ref}`],
+      ['Тип / методика', `${SHELLS[g.kind]?.label} · ${formulaRef}`],
       [g.kind === 'pipe' ? 'Наружный диаметр D' : 'Внутренний диаметр D', `${num(g.D, 0)} мм`],
       ...(g.kind === 'ellipticalHead' ? [['Высота днища H', `${num(g.H ?? g.D / 4, 0)} мм`]] : []),
       ...(g.kind === 'cone' ? [['Половина угла раствора α₁', `${num(g.alpha ?? 0, 1)}°`], ['Расчётный диаметр Dк', `${num(coneDk(g, r.sActual - (r.allowance || 0)), 0)} мм${Number.isFinite(g.Dk) ? ' (задан)' : ' (п. 8.1.2)'}`]] : []),
@@ -110,7 +111,7 @@ export function wallSection(input, r, { theme = 'light', grid = null, profile } 
     module: 'wall', title: 'Толщинометрия и остаточный ресурс', object: input.object || '', status: r.status,
     verdict, kpis, table, findings: r.warnings.map((text) => ({ level: 'warn', text })), charts,
     life: fin(r.life), lifeLabel: 'по коррозионному износу',
-    refs: [g ? (g.kind === 'pipe' ? PR.refs.pipe : SHELLS[g.kind]?.ref) : 'расчётная толщина задана в исходных данных', g?.mat?.ref, rd ? PR.refs.residual : PR.refs.residualStat].filter(Boolean),
+    refs: [g ? formulaRef : 'расчётная толщина задана в исходных данных', g?.mat?.ref, rd ? PR.refs.residual : PR.refs.residualStat].filter(Boolean),
     work: `Ультразвуковая толщинометрия (${r.stats.n} замеров), расчёт отбраковочной толщины и остаточного ресурса`,
     actions,
   };
@@ -338,12 +339,15 @@ export function fatigueSection(input, r, series, { theme = 'light', profile } = 
     { label: 'Повреждение за блок D', value: r.damagePerBlock ? r.damagePerBlock.toExponential(2).replace('.', ',') : '0', unit: '' },
     { label: 'Расчётный срок службы', value: years(r.lifeYears), unit: yearsUnit(r.lifeYears) },
     { label: 'Остаточный ресурс', value: years(r.remainingYears), unit: yearsUnit(r.remainingYears), status: r.status },
-    { label: 'Эквивалентный размах Δσ_E,2', value: num(r.equivalentRange2e6, 1), unit: 'МПа' },
+    r.gost
+      ? { label: 'Не учитываются σa до', value: num(r.gost.sigmaAmin, 1), unit: 'МПа' }
+      : { label: 'Эквивалентный размах Δσ_E,2', value: num(r.equivalentRange2e6, 1), unit: 'МПа' },
   ];
   const top = [...r.cycles].sort((a, b) => b.range - a.range).slice(0, 6);
   const table = [
     ['Элемент / узел', input.object || '—'],
-    ['Кривая усталости', r.curve],
+    [r.gost ? 'Допускаемое число циклов' : 'Кривая усталости', r.curve],
+    ...(r.gost ? [['Условие прочности', 'Σ N_j/[N_j] ≤ 1 — ГОСТ 34233.6-2017, ф. (3); число циклов N_j по схематизации методом «дождя»']] : []),
     ['Блок нагружения', `${num(series.length, 0)} отсчётов = ${num(input.blockHours ?? 24, 1)} ч`],
     ['Коэффициент к напряжениям', num(input.scale ?? 1, 2)],
     ['Наработка', `${num(r.servedYears, 1)} года (израсходовано ${num(r.consumed * 100, 1)} %)`],
@@ -354,16 +358,24 @@ export function fatigueSection(input, r, series, { theme = 'light', profile } = 
     ? `Накопленное усталостное повреждение превысило допустимое (${num(r.damageLimit, 2)}): расчётный срок службы ${yearsText(r.lifeYears)} меньше фактической наработки ${num(r.servedYears, 1)} лет. Необходим контроль узла неразрушающими методами на трещины.`
     : `Расчётный срок службы по усталости ${yearsText(r.lifeYears)}; израсходовано ${num(r.consumed * 100, 1)} % ресурса; остаточный ресурс ${yearsText(r.remainingYears)}.`;
   const findings = [];
-  if (r.cutoff && r.maxRange < r.cutoff) findings.push({ level: 'ok', text: 'Все размахи ниже предела отсечки Δσ_L — повреждение не накапливается' });
+  if (r.gost) {
+    const g = r.gost;
+    if (r.maxRange <= r.cutoff) findings.push({ level: 'ok', text: `Все амплитуды σa ≤ B/n_σ = ${num(g.sigmaAmin, 1)} МПа — число циклов не ограничивается (ГОСТ 34233.6, п. 8.2)` });
+    if (g.T > g.T0) findings.push({ level: 'warn', text: `t = ${num(g.T, 0)} °C выше ${g.T0} °C (${g.label}): возможна ползучесть, формулы ГОСТ 34233.6 неприменимы (раздел 1)` });
+    if (r.damageBeyond1e6 > 0.01) findings.push({ level: 'warn', text: `${num(r.damageBeyond1e6 * 100, 0)} % повреждения дают циклы с [N] > 10⁶ — вне области ГОСТ 34233.6 (раздел 1, кривые до 10⁶ циклов); их вклад оценён продолжением ф. (13), многоцикловую усталость при необходимости оцените отдельно` });
+    const perYear = (8760 / (input.blockHours ?? 24)) * r.damagingCycles;
+    const lifeTotal = (r.servedYears || 0) + r.remainingYears;
+    if (r.damagingCycles > 0 && Number.isFinite(lifeTotal) && perYear * lifeTotal <= 1e3) findings.push({ level: 'ok', text: `Циклов с σa > B/n_σ за срок службы ≈ ${num(perYear * lifeTotal, 0)} (не более 10³) — по п. 5.2 ГОСТ 34233.6 расчёт на малоцикловую прочность допускается не проводить при выполнении остальных условий` });
+  } else if (r.cutoff && r.maxRange < r.cutoff) findings.push({ level: 'ok', text: 'Все размахи ниже предела отсечки Δσ_L — повреждение не накапливается' });
   if (r.knee && r.maxRange > r.knee) findings.push({ level: 'warn', text: `Есть циклы выше предела выносливости Δσ_D = ${num(r.knee, 1)} МПа — основной вклад в повреждение` });
   const actions = r.status === 'fail'
     ? [`Неразрушающий контроль узла ${q(input.object)} на наличие трещин (ВИК, МПД/ПВК, УЗК) до возобновления эксплуатации`.replace('  ', ' ')]
     : r.status === 'warn' ? [`Неразрушающий контроль узла ${q(input.object)} на трещины при каждом техническом диагностировании`.replace('  ', ' ')] : [];
   return {
-    module: 'fatigue', title: 'Усталость: Rainflow и правило Майнера', object: input.object || '', status: r.status, verdict, kpis, table, findings, charts,
+    module: 'fatigue', title: r.gost ? 'Малоцикловая прочность: Rainflow и ГОСТ 34233.6' : 'Усталость: Rainflow и правило Майнера', object: input.object || '', status: r.status, verdict, kpis, table, findings, charts,
     life: fin(r.remainingYears), lifeLabel: 'по усталости',
-    refs: [PR.refs.rainflow, r.curve && !/EN 1993/.test(r.curve) ? 'кривая усталости задана экспертом (Баскин), правило Пальмгрена — Майнера' : PR.refs.fatigueCurve],
-    work: 'Расчёт усталостной долговечности по истории нагружения (Rainflow, правило Майнера)',
+    refs: [PR.refs.rainflow, r.gost ? PR.refs.fatigueGost : r.curve && !/EN 1993/.test(r.curve) ? 'кривая усталости задана экспертом (Баскин), правило Пальмгрена — Майнера' : PR.refs.fatigueCurve],
+    work: r.gost ? 'Расчёт на малоцикловую прочность по истории нагружения (схематизация методом «дождя», ГОСТ 34233.6-2017)' : 'Расчёт усталостной долговечности по истории нагружения (Rainflow, правило Майнера)',
     actions,
   };
 }

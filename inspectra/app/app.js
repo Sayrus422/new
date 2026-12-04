@@ -62,7 +62,7 @@ const MODULES = [
   {
     id: 'wall', n: '01', title: 'Толщинометрия и ресурс', short: 'Толщина и ресурс',
     sub: 'Отбраковочная толщина, допускаемое давление, скорость коррозии и остаточный ресурс по замерам УЗТ',
-    chip: () => (PROFILE.wall.method === 'rd' ? 'ГОСТ 34233.2 · РД 03-421-01' : 'ГОСТ 34233.2 · ASME B31.3'),
+    chip: () => (PROFILE.wall.method === 'rd' ? 'ГОСТ 34233.2 · 32388 · РД 03-421-01' : 'ГОСТ 34233.2 · ASME B31.3'),
     defaults: { object: 'Обечайка корпуса сосуда В-1', kind: 'cylinder', D: '1600', H: '400', alpha: '30', K: '0.45', Dp: '', holes: '0', p: '1,6', sigma: '147', steel: '20', T: '20', product: 'sheet', resource: '200000', phi: '1', mode: 'formula', sR: '', s0: '14', years: '18', c: '0', conf: '0.95', lifeMethod: '', history: '', plusTol: '0', K1: '', K2: '', cDesign: '2', readings: DEMO_GRID },
     form: (v) => `
       <label class="f"><span>Элемент</span><input name="object" value="${esc(v.object)}"></label>
@@ -71,6 +71,7 @@ const MODULES = [
         <label class="f"><span>Тип элемента</span><select name="kind">${Object.entries(I.SHELLS).map(([k, s]) => `<option value="${k}" ${v.kind === k ? 'selected' : ''}>${s.label}</option>`).join('')}</select></label>
         <div class="row2"><label class="f"><span><span><i class="nt">D</i>, мм</span> <em data-dlabel>${v.kind === 'pipe' ? 'наружный' : 'внутренний'}</em></span><input name="D" class="num" value="${esc(v.D)}"></label>
         <label class="f"><span><span><i class="nt">p</i>, МПа</span></span><input name="p" class="num" value="${esc(v.p)}"></label></div>
+        <div data-show="kind=pipe"><p class="hint">Труба: ${PROFILE.wall.pipe === 'gost32388' ? 'ГОСТ 32388-2013, ф. (7.1) t<sub>R</sub> = pD/(2φ[σ] + p) и ф. (7.2) для [p]' : 'ASME B31.3, ф. (3a) t = pD/(2(SEW + pY)), Y = 0,4'}. Формула задаётся профилем норм.</p></div>
         <div data-show="kind=ellipticalHead"><label class="f"><span><span><i class="nt">H</i>, мм</span> <em>высота выпуклой части</em></span><input name="H" class="num" value="${esc(v.H)}"></label></div>
         <div data-show="kind=cone"><label class="f"><span><span><i class="nt">α₁</i>, °</span> <em>половина угла раствора</em></span><input name="alpha" class="num" value="${esc(v.alpha)}"></label></div>
         <div data-show="kind=flatHead">
@@ -107,6 +108,7 @@ ${steelFields(v)}
       if (v.mode === 'formula') {
         geometry = { kind: v.kind, p: numIn(v.p), D: numIn(v.D), sigma: numIn(v.sigma), phi: numIn(v.phi) ?? 1 };
         if (v.kind === 'ellipticalHead') geometry.H = numIn(v.H);
+        if (v.kind === 'pipe') geometry.code = PROFILE.wall.pipe ?? 'b31.3';
         if (v.kind === 'cone') geometry.alpha = numIn(v.alpha) ?? 0;
         if (v.kind === 'flatHead') Object.assign(geometry, { K: Number(v.K) || 0.53, Dp: numIn(v.Dp), holes: numIn(v.holes) ?? 0 });
         const { sigma, mat } = materialFor(v, geometry.sigma);
@@ -203,12 +205,18 @@ ${steelFields(v)}
   },
   {
     id: 'fatigue', n: '04', title: 'Усталость: Rainflow + Майнер', short: 'Усталость',
-    sub: 'Схематизация нагружения методом «дождя», повреждаемость по кривым EN 1993-1-9 и остаточный ресурс',
-    chip: () => (PROFILE.id === 'ru' ? 'ГОСТ 25.101 · EN 1993-1-9' : 'ASTM E1049 · EN 1993-1-9'),
-    defaults: { object: 'Узел врезки штуцера Ду150', curve: 'ec3', category: '71', gamma: '1', C: '2e12', m: '3', limit: '0', scale: '1,25', blockHours: '24', served: '15', dlim: '1', gate: '0', series: '' },
+    sub: 'Схематизация нагружения методом «дождя», допускаемое число циклов по ГОСТ 34233.6 или кривым EN 1993-1-9, остаточный ресурс',
+    chip: () => (PROFILE.id === 'ru' ? `ГОСТ 25.101 · ${PROFILE.fatigue?.curve === 'gost34233' ? 'ГОСТ 34233.6' : 'EN 1993-1-9'}` : 'ASTM E1049 · EN 1993-1-9'),
+    defaults: { object: 'Узел врезки штуцера Ду150', curve: '', lcfSteel: 'carbon', Rm: '410', lcfT: '20', category: '71', gamma: '1', C: '2e12', m: '3', limit: '0', scale: '1,25', blockHours: '24', served: '15', dlim: '1', gate: '0', series: '' },
     form: (v) => `
       <label class="f"><span>Элемент / узел</span><input name="object" value="${esc(v.object)}"></label>
-      <div class="seg" data-seg="curve"><button data-v="ec3" class="${v.curve === 'ec3' ? 'on' : ''}">EN 1993-1-9</button><button data-v="basquin" class="${v.curve === 'basquin' ? 'on' : ''}">Своя кривая</button></div>
+      <div class="seg" data-seg="curve"><button data-v="gost34233" class="${v.curve === 'gost34233' ? 'on' : ''}">ГОСТ 34233.6</button><button data-v="ec3" class="${v.curve === 'ec3' ? 'on' : ''}">EN 1993-1-9</button><button data-v="basquin" class="${v.curve === 'basquin' ? 'on' : ''}">Своя кривая</button></div>
+      <div data-show="curve=gost34233">
+        <label class="f"><span>Материал <em>табл. 3</em></span><select name="lcfSteel">${Object.entries(I.GOST_LCF_STEELS).map(([k, st]) => `<option value="${k}" ${v.lcfSteel === k ? 'selected' : ''}>${st.label[0].toUpperCase() + st.label.slice(1)} (до ${st.T} °C)</option>`).join('')}</select></label>
+        <div class="row2"><label class="f"><span><span><i class="nt">R<sub>m/t</sub></i>, МПа</span> <em>при t</em></span><input name="Rm" class="num" value="${esc(v.Rm)}"></label>
+        <label class="f"><span><span><i class="nt">t</i>, °C</span> <em>расчётная</em></span><input name="lcfT" class="num" value="${esc(v.lcfT)}"></label></div>
+        <p class="hint">[N] = (1/n<sub>N</sub>)·(A·C<sub>t</sub>/(σ<sub>a</sub> − B/n<sub>σ</sub>))², σ<sub>a</sub> = Δσ/2, B = 0,4·R<sub>m/t</sub>, C<sub>t</sub> = (2300 − t)/2300, n<sub>N</sub> = 10, n<sub>σ</sub> = 2 — ф. (13); повреждения суммируются по ф. (3). Подставляйте условные упругие напряжения с учётом концентрации (Kσ).</p>
+      </div>
       <div data-show="curve=ec3" class="row2"><label class="f"><span>Категория, МПа</span><select name="category">${I.EC3_CATEGORIES.map((c) => `<option ${String(c) === v.category ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
       <label class="f"><span>γMf</span><select name="gamma">${['1', '1.15', '1.35'].map((g) => `<option ${g === v.gamma ? 'selected' : ''}>${g}</option>`).join('')}</select></label></div>
       <div data-show="curve=basquin" class="row3"><label class="f"><span>C</span><input name="C" class="num" value="${esc(v.C)}"></label><label class="f"><span>m</span><input name="m" class="num" value="${esc(v.m)}"></label><label class="f"><span>Δσ_lim</span><input name="limit" class="num" value="${esc(v.limit)}"></label></div>
@@ -222,7 +230,10 @@ ${steelFields(v)}
       let series = I.parseNumbers(v.series);
       if (!series.length) series = I.demoStress();
       if (series.length < 3) throw new Error('Нужно хотя бы 3 значения напряжений');
-      const curve = v.curve === 'basquin' ? { type: 'basquin', C: numIn(v.C), m: numIn(v.m), limit: numIn(v.limit) ?? 0 } : { type: 'ec3', category: Number(v.category), gammaMf: Number(v.gamma) };
+      const kind = v.curve || PROFILE.fatigue?.curve || 'ec3';
+      const curve = kind === 'basquin' ? { type: 'basquin', C: numIn(v.C), m: numIn(v.m), limit: numIn(v.limit) ?? 0 }
+        : kind === 'gost34233' ? { type: 'gost34233', steel: v.lcfSteel || 'carbon', Rm: numIn(v.Rm), T: numIn(v.lcfT) ?? 20 }
+        : { type: 'ec3', category: Number(v.category), gammaMf: Number(v.gamma) };
       const input = { object: v.object, curve, scale: numIn(v.scale) ?? 1, blockHours: numIn(v.blockHours) ?? 24, servedYears: numIn(v.served) ?? 0, damageLimit: numIn(v.dlim) ?? 1, gate: numIn(v.gate) ?? 0 };
       const r = I.fatigueLife(series, input);
       const scaled = input.scale !== 1 ? series.map((x) => x * input.scale) : series;
@@ -397,7 +408,10 @@ export function mountInspectra(root, opts = {}) {
     </nav>
     <div class="ix-main" data-main></div>`;
   const main = root.querySelector('[data-main]');
+  const fv = LS.get('v.fatigue');
+  if (fv && !('lcfSteel' in fv)) state.values.fatigue.curve = ''; // saved before 1.4: follow the profile
   if (!state.values.wall.lifeMethod) state.values.wall.lifeMethod = PROFILE.wall.method;
+  if (!state.values.fatigue.curve) state.values.fatigue.curve = PROFILE.fatigue?.curve ?? 'ec3';
   const profSel = root.querySelector('[data-profile]');
   const fillProfiles = () => {
     let org = null;
@@ -410,7 +424,8 @@ export function mountInspectra(root, opts = {}) {
     LS.set('profile', key);
     state.values.wall.lifeMethod = PROFILE.wall.method;
     state.values.pitting.growth = '';
-    LS.set('v.wall', state.values.wall); LS.set('v.pitting', state.values.pitting);
+    state.values.fatigue.curve = PROFILE.fatigue?.curve ?? 'ec3';
+    LS.set('v.wall', state.values.wall); LS.set('v.pitting', state.values.pitting); LS.set('v.fatigue', state.values.fatigue);
     fillProfiles();
     if (!quiet) toast(`Нормы: ${PROFILE.label}. Добавленные разделы не меняются — пересчитайте их при необходимости`);
     setTab(state.tab);
@@ -534,6 +549,8 @@ export function mountInspectra(root, opts = {}) {
     }
     main.querySelector('[data-reset]').onclick = () => {
       state.values[mod.id] = { ...mod.defaults };
+      if (mod.id === 'wall') state.values.wall.lifeMethod = PROFILE.wall.method;
+      if (mod.id === 'fatigue') state.values.fatigue.curve = PROFILE.fatigue?.curve ?? 'ec3';
       LS.set(`v.${mod.id}`, state.values[mod.id]);
       renderModule(mod);
     };
@@ -575,11 +592,13 @@ export function mountInspectra(root, opts = {}) {
             ['Предел ресурса', PROFILE.wall.lifeCap ? `${PROFILE.wall.lifeCap} лет` : 'нет'],
             ['Контроль не реже', `${PROFILE.wall.maxInterval ?? 8} лет`],
             ['Вибрация', PROFILE.refs.vibrationShort],
+            ['Трубы', PROFILE.wall.pipe === 'gost32388' ? 'ГОСТ 32388-2013' : 'ASME B31.3'],
             ['Счёт циклов', PROFILE.refs.rainflow.split(' (')[0]],
+            ['Кривая усталости', PROFILE.fatigue?.curve === 'gost34233' ? 'ГОСТ 34233.6-2017' : 'EN 1993-1-9'],
             ['Питтинг', PROFILE.pitting?.growth === 'power' ? 'степенной рост' : 'линейный рост'],
             ['Отпечаток', I.profileDigest(PROFILE)],
           ].map(([a, b]) => `<tr><th>${esc(a)}</th><td>${esc(b)}</td></tr>`).join('')}</table>
-          <p class="hint">Профиль организации — JSON с отличиями от базового профиля: название, K₁/K₂, ограничение прогноза (lifeCap), максимальный интервал контроля (maxInterval), модель питтинга, формулировки ссылок (refs). Его название и отпечаток попадают в опечатанное заключение.</p>
+          <p class="hint">Профиль организации — JSON с отличиями от базового профиля: название, K₁/K₂, ограничение прогноза (lifeCap), максимальный интервал контроля (maxInterval), формула трубы (wall.pipe), модель питтинга, кривая усталости (fatigue.curve), формулировки ссылок (refs). Его название и отпечаток попадают в опечатанное заключение.</p>
           <label class="f"><span>Профиль (JSON)</span><textarea data-profjson rows="9" class="prose" spellcheck="false" style="font-family:var(--mono);font-size:12px">${esc(JSON.stringify(I.exportProfile(PROFILE), null, 2))}</textarea></label>
           <div class="btns"><button class="btn pri" data-profapply>Применить</button><button class="btn gh" data-profexport>Скачать .json</button><button class="btn gh" data-profimport>Загрузить .json</button>${LS.get('profileOrg', null) ? '<button class="btn gh" data-profdel>Удалить профиль организации</button>' : ''}</div>
           <input type="file" accept=".json,application/json" data-proffile hidden>

@@ -15,7 +15,7 @@ import { toBase64Url, fromBase64Url, utf8 } from './keysmith/encoding.js';
 import { USDT_MASTER, usdtUnits, formatUsdt, findUsdtPayment } from './usdt.js';
 
 export const PRODUCT = 'inspectra';
-export const VERSION = '1.3.0';
+export const VERSION = '1.4.0';
 export const PACKAGE_FILE = `inspectra-${VERSION}.tgz`;
 
 export const TIERS = {

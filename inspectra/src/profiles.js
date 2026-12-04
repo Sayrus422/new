@@ -16,8 +16,10 @@ export const PROFILES = {
       K1: 'auto', K2: 'auto',
       lifeCap: 10, // РД 03-421-01, раздел 6: ресурс свыше 10 лет принимается равным 10 годам
       maxInterval: 8,
+      pipe: 'gost32388', // трубопроводы — ГОСТ 32388-2013
     },
     pitting: { growth: 'linear' },
+    fatigue: { curve: 'gost34233' }, // малоцикловая прочность — ГОСТ 34233.6-2017
     refs: {
       residual: 'РД 03-421-01, п. 6.1 (применяется как справочный документ — письмо Ростехнадзора от 22.08.2023 № 09-00-06/5938)',
       residualStat: 'нижняя доверительная граница толщины по выборке замеров (t-распределение Стьюдента), линейная модель износа (РД 03-421-01, п. 4.3.2)',
@@ -29,15 +31,18 @@ export const PROFILES = {
       envelope: 'метод огибающей (диагностика подшипников качения, ГОСТ Р ИСО 13373-3-2016)',
       rainflow: 'ГОСТ 25.101-83 (схематизация случайных процессов нагружения; метод «дождя», равноценный методу полных циклов)',
       fatigueCurve: 'EN 1993-1-9 (кривые усталости), правило линейного суммирования повреждений Пальмгрена — Майнера',
+      fatigueGost: 'ГОСТ 34233.6-2017, разделы 6 и 8: допускаемое число циклов по ф. (13) и табл. 3, условие Σ N_j/[N_j] ≤ 1 по ф. (3)',
       pipe: 'ASME B31.3, ф. (3a)',
+      pipeGost: 'ГОСТ 32388-2013, п. 7.1, ф. (7.1), (7.2)',
     },
   },
   intl: {
     id: 'intl',
     label: 'Международный — ISO, ASTM, EN, ASME',
     short: 'INT',
-    wall: { method: 'stat', K1: 1, K2: 1, lifeCap: null, maxInterval: 8 },
+    wall: { method: 'stat', K1: 1, K2: 1, lifeCap: null, maxInterval: 8, pipe: 'b31.3' },
     pitting: { growth: 'linear' },
+    fatigue: { curve: 'ec3' },
     refs: {
       residual: 'линейная модель коррозионного износа',
       residualStat: 'нижняя доверительная граница толщины по выборке замеров (t-распределение Стьюдента), линейная модель износа',
@@ -49,7 +54,9 @@ export const PROFILES = {
       envelope: 'метод огибающей (диагностика подшипников качения, ISO 13373-3:2015)',
       rainflow: 'ASTM E1049 (схематизация методом «дождя»)',
       fatigueCurve: 'EN 1993-1-9 (кривые усталости, правило Пальмгрена — Майнера)',
+      fatigueGost: 'ГОСТ 34233.6-2017, ф. (13), табл. 3; Σ N_j/[N_j] ≤ 1',
       pipe: 'ASME B31.3, ф. (3a)',
+      pipeGost: 'ГОСТ 32388-2013, ф. (7.1), (7.2)',
     },
   },
 };
@@ -88,8 +95,9 @@ export function profileSummary(p) {
     ['Профиль норм', P.label + (P.custom && P.label === PROFILES[P.id]?.label ? ' (с изменениями организации)' : P.custom ? ` (на базе профиля «${PROFILES[P.id]?.short ?? P.id}»)` : '')],
     ['Остаточный ресурс по коррозии', life],
     ...(w.lifeCap ? [['Ограничение прогноза', `не более ${w.lifeCap} лет (${P.refs.lifeCap})`]] : []),
+    ['Трубопроводы', w.pipe === 'gost32388' ? P.refs.pipeGost : P.refs.pipe],
     ['Вибрация', P.refs.vibration],
-    ['Усталость', `${P.refs.rainflow}; ${P.refs.fatigueCurve}`],
+    ['Усталость', `${P.refs.rainflow}; ${P.fatigue?.curve === 'gost34233' ? P.refs.fatigueGost : P.refs.fatigueCurve}`],
     ['Питтинг', P.pitting?.growth === 'power' ? `${P.refs.pitting}; ${P.refs.pittingPower}` : P.refs.pitting],
   ];
 }
@@ -97,7 +105,7 @@ export function profileSummary(p) {
 /** Compact, JSON-safe record of the profile stored in the report (so it is covered by the seal). */
 export function profileRecord(p) {
   const P = resolveProfile(p);
-  return { id: P.id, label: P.label, custom: Boolean(P.custom), digest: profileDigest(P), wall: P.wall, pitting: P.pitting, summary: profileSummary(P) };
+  return { id: P.id, label: P.label, custom: Boolean(P.custom), digest: profileDigest(P), wall: P.wall, pitting: P.pitting, fatigue: P.fatigue, summary: profileSummary(P) };
 }
 
 /** Short SHA-256 digest of the resolved profile: two reports with the same digest used identical settings. */
@@ -121,8 +129,8 @@ export function exportProfile(p) {
   };
   const { id: _i, label: _l, short: _s, custom: _c, resolved: _r, ...rest } = P;
   const { id: _bi, label: _bl, short: _bs, ...baseRest } = base;
-  // wall and pitting are always written in full so the file doubles as an editable template
-  return { format: 'inspectra-profile/1', base: P.id, label: P.label, wall: { ...P.wall }, pitting: { ...P.pitting }, ...diff({ refs: rest.refs }, { refs: baseRest.refs }) };
+  // wall, pitting and fatigue are always written in full so the file doubles as an editable template
+  return { format: 'inspectra-profile/1', base: P.id, label: P.label, wall: { ...P.wall }, pitting: { ...P.pitting }, fatigue: { ...P.fatigue }, ...diff({ refs: rest.refs }, { refs: baseRest.refs }) };
 }
 
 /** Validate and resolve a profile JSON loaded from a file. Throws a readable error. */
@@ -134,7 +142,9 @@ export function importProfile(json) {
   if (w.method && !['rd', 'stat'].includes(w.method)) throw new Error('wall.method: допустимо «rd» или «stat»');
   for (const k of ['K1', 'K2']) if (w[k] != null && w[k] !== 'auto' && !(Number(w[k]) > 0 && Number(w[k]) <= 1)) throw new Error(`wall.${k}: число от 0 до 1 или «auto»`);
   for (const k of ['lifeCap', 'maxInterval']) if (w[k] != null && !(Number(w[k]) > 0)) throw new Error(`wall.${k}: положительное число или null`);
+  if (w.pipe && !['gost32388', 'b31.3'].includes(w.pipe)) throw new Error('wall.pipe: «gost32388» или «b31.3»');
   if (o.pitting?.growth && !['linear', 'power'].includes(o.pitting.growth)) throw new Error('pitting.growth: «linear» или «power»');
+  if (o.fatigue?.curve && !['gost34233', 'ec3'].includes(o.fatigue.curve)) throw new Error('fatigue.curve: «gost34233» или «ec3»');
   if (o.refs && !isObj(o.refs)) throw new Error('refs: объект «ключ → ссылка на документ»');
   const { format: _f, ...rest } = o;
   return resolveProfile({ base: o.base ?? DEFAULT_PROFILE, ...rest });

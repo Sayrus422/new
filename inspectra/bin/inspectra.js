@@ -11,6 +11,7 @@ const HELP = `Inspectra ${I.VERSION} — инструменты эксперти
                       --phi 1 --H 400 --alpha 30 --K 0.45 --Dp 600 --holes 100 | --sR 9.2] [--c 0] [--object "Обечайка"]
                       [--method rd|stat] [--history "6:13.1;12:12.0"] [--plus-tol 0] [--c-design 2] [--K1 0.75 --K2 1]
                       ресурс по РД 03-421-01, п. 6.1 (профиль ru) или статистический (intl)
+                      [--pipe-code gost32388|b31.3]   формула трубы (--kind pipe): ru — ГОСТ 32388-2013, intl — ASME B31.3
   inspectra nozzle    --p 1.6 --D 1600 --s 11.2 (--sigma 147 | --steel 20 --T 150) --d 250 --s1 8 --l1 200 [--l3 0] [--cs 0]
                       [--kind cylinder|cone|ellipticalHead|sphere --H 400 --x 0 --alpha 30] [--c 0] [--sigma1 …]
                       [--s2 10 --l2 100 [--sigma2 …]] [--rate 0.15 --rate1 0.1] [--Lk …]   укрепление отверстия, ГОСТ 34233.3
@@ -18,7 +19,8 @@ const HELP = `Inspectra ${I.VERSION} — инструменты эксперти
   inspectra pitting   --maxima <файл|список> --sample-area 0.01 --total-area 24 --wall 11.2 [--reject 8.8] [--years 18] [--power]
   inspectra vibration <запись.wav|.csv> [--fs 25600] [--unit g|ms2|mms] [--scale 1] [--channel 0] [--column 0]
                       [--rpm 1797] [--bearing 6205 | --n 9 --d 7.94 --pitch 39.04 --angle 0] [--group 1|2] [--flexible]
-  inspectra fatigue   <история.csv> (--category 71 [--gamma 1.15] | --C 2e12 --m 3 [--limit 40]) [--scale 1]
+  inspectra fatigue   <история.csv> (--gost --Rm 410 [--T 20] [--steel carbon|lowalloy|austenitic] | --category 71 [--gamma 1.15]
+                      | --C 2e12 --m 3 [--limit 40]) [--scale 1]   без флагов кривой — по профилю (ru: ГОСТ 34233.6)
                       [--block-hours 24] [--served 15] [--dlim 1] [--column 0]
   inspectra report    <раздел.json …> [--meta заключение.json] [--number …] [--object …] [--expert …] [--expert-id …]
                       [--organization …] [--license …] [--head …] [--customer …] [--opo …] [--term 8]
@@ -90,9 +92,10 @@ function finish(section, flags) {
   process.exitCode = section.status === 'fail' ? 2 : 0;
 }
 
-function geometryFrom(flags) {
+function geometryFrom(flags, P) {
   if (flags.p === undefined) return null;
   const g = { kind: flags.kind ?? 'cylinder', p: numF(flags, 'p'), D: numF(flags, 'D'), sigma: numF(flags, 'sigma'), phi: numF(flags, 'phi', 1), H: numF(flags, 'H') };
+  if (g.kind === 'pipe') g.code = flags['pipe-code'] ?? P?.wall?.pipe ?? 'b31.3';
   if (g.kind === 'cone') g.alpha = numF(flags, 'alpha', 0);
   if (g.kind === 'flatHead') Object.assign(g, { K: numF(flags, 'K', 0.53), Dp: numF(flags, 'Dp'), holes: numF(flags, 'holes', 0) });
   if (flags.steel) g.material = materialFrom(flags);
@@ -112,7 +115,7 @@ async function main() {
     case 'wall': {
       if (!flags.readings) throw new Error('--readings обязателен');
       const readings = I.parseNumbers(listOrFile(flags.readings));
-      const input = { object: flags.object ?? '', readings, sInitial: numF(flags, 's0'), years: numF(flags, 'years'), geometry: geometryFrom(flags), sRequired: numF(flags, 'sR'), c: numF(flags, 'c', 0), confidence: numF(flags, 'confidence', 0.95), minRate: numF(flags, 'min-rate'),
+      const input = { object: flags.object ?? '', readings, sInitial: numF(flags, 's0'), years: numF(flags, 'years'), geometry: geometryFrom(flags, P), sRequired: numF(flags, 'sR'), c: numF(flags, 'c', 0), confidence: numF(flags, 'confidence', 0.95), minRate: numF(flags, 'min-rate'),
         method: flags.method ?? P.wall.method, history: parseHistory(flags.history), plusTol: numF(flags, 'plus-tol', 0), cDesign: numF(flags, 'c-design', 2),
         K1: optK(flags, 'K1', P.wall.K1), K2: optK(flags, 'K2', P.wall.K2), lifeCap: P.wall.lifeCap ?? undefined, maxInterval: P.wall.maxInterval ?? 8 };
       const r = I.assessWall(input);
@@ -177,7 +180,10 @@ async function main() {
       const file = pos[0];
       if (!file) throw new Error('укажите файл истории напряжений');
       const series = I.parseNumbers(fs.readFileSync(file, 'utf8'), numF(flags, 'column', 0));
-      const curve = flags.C ? { type: 'basquin', C: numF(flags, 'C'), m: numF(flags, 'm', 3), limit: numF(flags, 'limit', 0) } : { type: 'ec3', category: numF(flags, 'category', 71), gammaMf: numF(flags, 'gamma', 1) };
+      const useGost = flags.gost || flags.Rm !== undefined || (!flags.C && flags.category === undefined && P.fatigue?.curve === 'gost34233');
+      const curve = flags.C ? { type: 'basquin', C: numF(flags, 'C'), m: numF(flags, 'm', 3), limit: numF(flags, 'limit', 0) }
+        : useGost ? { type: 'gost34233', steel: flags.steel ?? 'carbon', Rm: numF(flags, 'Rm', 410), T: numF(flags, 'T', 20) }
+        : { type: 'ec3', category: numF(flags, 'category', 71), gammaMf: numF(flags, 'gamma', 1) };
       const input = { object: flags.object ?? '', curve, scale: numF(flags, 'scale', 1), blockHours: numF(flags, 'block-hours', 24), servedYears: numF(flags, 'served', 0), damageLimit: numF(flags, 'dlim', 1) };
       const r = I.fatigueLife(series, input);
       return finish(I.fatigueSection(input, r, input.scale !== 1 ? series.map((v) => v * input.scale) : series, prof), flags);

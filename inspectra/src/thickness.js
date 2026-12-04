@@ -2,7 +2,9 @@
 //
 //  • Required thickness / allowable pressure — ГОСТ 34233.2-2017 under internal pressure:
 //    cylindrical shells (5.3.1), elliptical and hemispherical heads (6.3.1), flat round heads
-//    (7.2, K/K₀/Kp), smooth conical shells (8.3.1, Dк by 8.1.2); ASME B31.3 eq. (3a) for pipes.
+//    (7.2, K/K₀/Kp), smooth conical shells (8.3.1, Dк by 8.1.2).
+//  • Pipes (outer diameter D) — ГОСТ 32388-2013 ф. (7.1), (7.2): t_R = pD/(2φ[σ] + p),
+//    [p] = 2φ[σ](t − c)/(D − (t − c)); or ASME B31.3 eq. (3a) with g.code = 'b31.3'.
 //  • Residual life — linear corrosion-wear model  T = (s_f − s_R) / a,  a = (s_0 − s_f) / τ,
 //    as used in Russian industrial-safety expertise practice (РД 03-421-01 and similar).
 //  • Statistical lower bound of the actual thickness — one-sided prediction limit
@@ -20,6 +22,15 @@ export const SHELLS = {
   flatHead: { label: 'Плоское круглое днище (крышка)', ref: 'ГОСТ 34233.2-2017, п. 7.2' },
   pipe: { label: 'Трубопровод (по наружному D)', ref: 'ASME B31.3, ф. (3a)' },
 };
+
+/** Pipe design codes: g.code of a 'pipe' geometry. */
+export const PIPE_CODES = {
+  gost32388: { label: 'ГОСТ 32388-2013', ref: 'ГОСТ 32388-2013, п. 7.1, ф. (7.1), (7.2)', limit: 'отношение (t − c)/D не более 0,25 (раздел 7 ГОСТ 32388)' },
+  'b31.3': { label: 'ASME B31.3', ref: 'ASME B31.3, ф. (3a)' },
+};
+export const pipeCode = (g) => (g?.code === 'gost32388' ? 'gost32388' : 'b31.3');
+/** Normative reference of the thickness formula for a geometry. */
+export const shellRef = (g) => (g?.kind === 'pipe' ? PIPE_CODES[pipeCode(g)].ref : SHELLS[g?.kind]?.ref);
 
 /**
  * Coefficient K of flat heads, ГОСТ 34233.2-2017 табл. 4 (by joint type). Where the table gives
@@ -61,9 +72,10 @@ function need(o, ...keys) {
 
 /**
  * Design (required) thickness without allowances, mm.
- * @param {{kind:'cylinder'|'sphere'|'ellipticalHead'|'pipe', p:number, D:number, sigma:number, phi?:number, H?:number, Y?:number, W?:number}} g
+ * @param {{kind:'cylinder'|'sphere'|'ellipticalHead'|'pipe', p:number, D:number, sigma:number, phi?:number, H?:number, Y?:number, W?:number, code?:'gost32388'|'b31.3'}} g
  *   p — design pressure, MPa; D — inner diameter (outer for 'pipe'), mm; sigma — allowable stress [σ] (S for pipe), MPa;
- *   phi — weld joint strength factor φ (E for pipe); H — head height of the convex part, mm (default D/4); Y — B31.3 coefficient (0.4); W — weld strength reduction (1).
+ *   phi — weld joint strength factor φ (E for pipe); H — head height of the convex part, mm (default D/4); Y — B31.3 coefficient (0.4); W — weld strength reduction (1);
+ *   code — pipe formula: 'gost32388' (ГОСТ 32388-2013) or 'b31.3' (default).
  */
 export function requiredThickness(g) {
   const { kind = 'cylinder', p, D, sigma } = g;
@@ -88,6 +100,7 @@ export function requiredThickness(g) {
       return (p * R) / den;
     }
     case 'pipe': {
+      if (pipeCode(g) === 'gost32388') return (p * D) / (2 * phi * sigma + p); // ф. (7.1)
       const Y = g.Y ?? 0.4, W = g.W ?? 1;
       return (p * D) / (2 * (sigma * phi * W + p * Y));
     }
@@ -129,6 +142,7 @@ export function allowablePressure(g, sEff) {
       return (2 * sigma * phi * sEff) / (R + 0.5 * sEff);
     }
     case 'pipe': {
+      if (pipeCode(g) === 'gost32388') return sEff < D ? (2 * phi * sigma * sEff) / (D - sEff) : 0; // ф. (7.2)
       const Y = g.Y ?? 0.4, W = g.W ?? 1;
       return (2 * sigma * phi * W * sEff) / (D - 2 * Y * sEff);
     }
@@ -156,7 +170,9 @@ export function applicability(g, sEff) {
     if (r < 0.002 || r > 0.1) w.push(`(s−c)/D = ${r.toFixed(4)} вне диапазона 0.002…0.1`);
     if (H / D < 0.2 || H / D > 0.5) w.push(`H/D = ${(H / D).toFixed(2)} вне диапазона 0.2…0.5`);
   }
-  if (kind === 'pipe' && sEff >= D / 6) w.push('t ≥ D/6: требуется расчёт толстостенной трубы (ASME B31.3 304.1.2(b))');
+  if (kind === 'pipe' && pipeCode(g) === 'gost32388' && r > 0.25) w.push(`(t−c)/D = ${r.toFixed(3)} > 0,25: формулы ГОСТ 32388 неприменимы`);
+  if (kind === 'pipe' && pipeCode(g) === 'gost32388' && g.p > 10) w.push('p > 10 МПа: трубопровод высокого давления — расчёт по разделу 10 ГОСТ 32388');
+  if (kind === 'pipe' && pipeCode(g) !== 'gost32388' && sEff >= D / 6) w.push('t ≥ D/6: требуется расчёт толстостенной трубы (ASME B31.3 304.1.2(b))');
   if (kind === 'cone') {
     const a = g.alpha ?? 0, k = (sEff * Math.cos(rad(a))) / D;
     if (a > 70) w.push(`α₁ = ${a}° > 70°: пологое коническое днище — расчёт по п. 8.3.7–8.3.9 ГОСТ 34233.2`);
