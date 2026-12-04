@@ -177,3 +177,6 @@
 .ix details.mgrp > label.f { margin: 0 12px 11px; }
 .ix details.mgrp > label.f > span { text-transform: none; letter-spacing: 0; font: 500 11.5px/1.3 var(--sans); }
 .ix textarea.prose { font: 13px/1.45 var(--sans); min-height: 64px; white-space: pre-wrap; }
+.ix .hint b { color: var(--fg, inherit); font-weight: 600; }
+.ix .hint .bad { color: #fb7185; }
+.ix .nt { font-style: normal; text-transform: none; letter-spacing: 0; }

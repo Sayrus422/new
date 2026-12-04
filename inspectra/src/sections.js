@@ -3,8 +3,9 @@
 // Shared by the web app (preview + sealed report) and the CLI.
 
 import { lineChart, barChart, heatmap } from './charts.js';
-import { SHELLS } from './thickness.js';
+import { SHELLS, coneDk, flatHeadK0 } from './thickness.js';
 import { DEFECTS } from './vibration.js';
+import { NOZZLE_SHELLS, assessNozzle } from './nozzle.js';
 
 export const PALETTE = {
   dark: { a: '#ffb020', b: '#22d3ee', bad: '#fb7185', ok: '#34d399', warn: '#fbbf24', mute: '#64748b', fillA: 'rgba(255,176,32,.12)', fillB: 'rgba(34,211,238,.10)', zA: 'rgba(52,211,153,.07)', zB: 'rgba(52,211,153,.03)', zC: 'rgba(251,191,36,.07)', zD: 'rgba(251,113,133,.08)' },
@@ -28,7 +29,7 @@ export const STATUS_TEXT = { ok: 'Соответствует', warn: 'Требу
 // --- wall thickness / residual life -----------------------------------------
 export function wallSection(input, r, { theme = 'light', grid = null } = {}) {
   const P = PALETTE[theme];
-  const g = input.geometry;
+  const g = r.geometry ?? input.geometry;
   const horizon = Math.max(10, Math.min(60, Number.isFinite(r.life) ? Math.ceil(r.life * 1.25) : 20));
   const tx = [], ty = [];
   for (let i = 0; i <= 60; i++) { const t = (-input.years || 0) + ((horizon + (input.years || 0)) * i) / 60; tx.push(t); ty.push(r.forecast(t)); }
@@ -53,8 +54,18 @@ export function wallSection(input, r, { theme = 'light', grid = null } = {}) {
       ['Тип / методика', `${SHELLS[g.kind]?.label} · ${SHELLS[g.kind]?.ref}`],
       [g.kind === 'pipe' ? 'Наружный диаметр D' : 'Внутренний диаметр D', `${num(g.D, 0)} мм`],
       ...(g.kind === 'ellipticalHead' ? [['Высота днища H', `${num(g.H ?? g.D / 4, 0)} мм`]] : []),
+      ...(g.kind === 'cone' ? [['Половина угла раствора α₁', `${num(g.alpha ?? 0, 1)}°`], ['Расчётный диаметр Dк', `${num(coneDk(g, r.sActual - (r.allowance || 0)), 0)} мм${Number.isFinite(g.Dk) ? ' (задан)' : ' (п. 8.1.2)'}`]] : []),
+      ...(g.kind === 'flatHead' ? [
+        ['Коэффициент конструкции K', `${num(g.K ?? 0.53, 2)} (табл. 4)`],
+        ['Расчётный диаметр Dp', `${num(g.Dp ?? g.D, 0)} мм`],
+        ['Коэффициент ослабления K₀', `${num(flatHeadK0(g.holes ?? 0, g.Dp ?? g.D), 3)}${g.holes ? ` (Σd = ${num(g.holes, 0)} мм)` : ' (без отверстий)'}`],
+      ] : []),
       ['Расчётное давление p', `${num(g.p, 3)} МПа`],
-      ['Допускаемое напряжение [σ]', `${num(g.sigma, 1)} МПа`],
+      ...(g.mat ? [
+        ['Материал', `${g.mat.steel}${g.mat.column ? ` (${g.mat.column})` : ''}${g.mat.product === 'pipe' ? ', трубы' : g.mat.product === 'forging' ? ', поковки' : ''}`],
+        ['Расчётная температура стенки t', `${num(g.mat.T, 0)} °C`],
+      ] : []),
+      ['Допускаемое напряжение [σ]', `${num(g.sigma, 1)} МПа${g.mat ? ` — ${g.mat.ref}${g.mat.notes?.length ? `; ${g.mat.notes.join('; ')}` : ''}` : ''}`],
       ['Коэффициент прочности шва φ', num(g.phi ?? 1, 2)],
     ] : []),
     ['Исходная толщина s₀', input.sInitial ? `${num(input.sInitial)} мм` : '—'],
@@ -83,8 +94,95 @@ export function wallSection(input, r, { theme = 'light', grid = null } = {}) {
     module: 'wall', title: 'Толщинометрия и остаточный ресурс', object: input.object || '', status: r.status,
     verdict, kpis, table, findings: r.warnings.map((text) => ({ level: 'warn', text })), charts,
     life: fin(r.life), lifeLabel: 'по коррозионному износу',
-    refs: [g ? SHELLS[g.kind]?.ref : 'расчётная толщина задана в исходных данных', 'линейная модель коррозионного износа'].filter(Boolean),
+    refs: [g ? SHELLS[g.kind]?.ref : 'расчётная толщина задана в исходных данных', g?.mat?.ref, 'линейная модель коррозионного износа'].filter(Boolean),
     work: `Ультразвуковая толщинометрия (${r.stats.n} замеров), расчёт отбраковочной толщины и остаточного ресурса`,
+    actions,
+  };
+}
+
+// --- nozzle reinforcement (ГОСТ 34233.3) ------------------------------------------------
+export function nozzleSection(input, r, { theme = 'light' } = {}) {
+  const P = PALETTE[theme];
+  const sh = input.shell, nz = input.nozzle, pad = r.A2 > 0 ? input.pad : null;
+  const charts = [{
+    title: 'Баланс площадей укрепления, мм² (ф. 35)',
+    svg: barChart({
+      theme, h: 220, yLabel: 'мм²',
+      bars: [
+        { label: 'A₁ штуцер', value: fin(r.A1), color: P.b },
+        ...(pad ? [{ label: 'A₂ кольцо', value: fin(r.A2), color: P.b }] : []),
+        ...(r.A3 > 0 ? [{ label: 'A₃ внутр.', value: fin(r.A3), color: P.b }] : []),
+        { label: 'Aс стенка', value: fin(r.As), color: P.b },
+        { label: 'Σ имеется', value: fin(r.Aprov), color: r.areaOk ? P.ok : P.bad },
+        { label: 'A требуется', value: fin(r.Areq), color: P.a },
+      ],
+    }),
+  }];
+  if (input.rate > 0 || input.rate1 > 0) {
+    const H = Math.max(10, Math.min(60, Number.isFinite(r.life) ? Math.ceil(r.life * 1.3) : 20));
+    const tx = [], ty = [];
+    for (let i = 0; i <= 60; i++) {
+      const t = (H * i) / 60;
+      try {
+        const x = assessNozzle({ ...input, rate: undefined, rate1: undefined, shell: { ...sh, s: sh.s - (input.rate ?? 0) * t }, nozzle: { ...nz, s1: nz.s1 - (input.rate1 ?? input.rate ?? 0) * t, s3: (nz.s3 ?? nz.s1) - (input.rate1 ?? input.rate ?? 0) * t } });
+        tx.push(t); ty.push(x.pAllowed);
+      } catch { break; }
+    }
+    if (tx.length > 1) {
+      charts.push({
+        title: 'Допускаемое давление узла врезки во времени',
+        svg: lineChart({
+          theme, h: 220, xLabel: 'годы от текущего контроля', yLabel: '[p], МПа',
+          series: [{ x: tx, y: ty, color: P.a, width: 2 }],
+          hlines: [{ y: r.p, label: `p = ${num(r.p, 3)} МПа`, color: P.bad }],
+          markers: Number.isFinite(r.life) && r.life <= H ? [{ x: r.life, label: `предел: ${num(r.life, 1)} г.`, color: P.bad }] : [],
+        }),
+      });
+    }
+  }
+  const table = [
+    ['Узел', input.object || '—'],
+    ['Укрепляемый элемент', `${NOZZLE_SHELLS[sh.kind] ?? sh.kind}, D = ${num(sh.D, 0)} мм${sh.kind === 'ellipticalHead' ? `, H = ${num(sh.H ?? sh.D / 4, 0)} мм, x = ${num(sh.x ?? 0, 0)} мм` : ''}${sh.kind === 'cone' ? `, α = ${num(sh.alpha ?? 0, 1)}°` : ''}`],
+    ['Расчётное давление p', `${num(r.p, 3)} МПа`],
+    ['Стенка: s факт / c / [σ] / φ', `${num(sh.s)} мм / ${num(sh.c ?? 0)} мм / ${num(sh.sigma, 1)} МПа / ${num(sh.phi ?? 1, 2)}`],
+    ['Штуцер: d / s₁ / cs / l₁ / l₃', `${num(nz.d, 0)} / ${num(nz.s1)} / ${num(nz.cs ?? 0)} / ${nz.l1 != null ? num(nz.l1, 0) : '—'} / ${num(nz.l3 ?? 0, 0)} мм`],
+    ['[σ]₁ штуцера, χ₁', `${num(nz.sigma1 ?? sh.sigma, 1)} МПа, χ₁ = ${num(r.chi1, 3)}`],
+    ...(pad ? [['Накладное кольцо: s₂ × l₂, χ₂', `${num(pad.s2)} × ${num(pad.l2, 0)} мм, χ₂ = ${num(r.chi2, 3)}`]] : []),
+    ['Расчётный диаметр элемента Dp (ф. 3–7)', `${num(r.Dp, 1)} мм`],
+    ['Расчётный диаметр отверстия dp (ф. 8)', `${num(r.dp, 1)} мм`],
+    ['Расчётные толщины sp / s₁p (ф. 15, 16)', `${num(r.sp, 3)} / ${num(r.s1p, 3)} мм`],
+    ['Длины l₁p / l₃p (ф. 17, 18)', `${num(r.l1p, 1)} / ${num(r.l3p, 1)} мм`],
+    ['Зона укрепления L₀ / lp (ф. 19, 20)', `${num(r.L0, 1)} / ${num(r.lp, 1)} мм`],
+    ...(pad ? [['Расчётная ширина кольца l₂p (ф. 22)', `${num(r.l2p, 1)} мм`]] : []),
+    ['d₀p (ф. 24) / d₀ (ф. 26)', `${num(r.d0p, 1)} / ${num(r.d0, 1)} мм`],
+    ['Укрепление требуется (dp > d₀)', r.noReinforcement ? 'нет' : 'да'],
+    ['Площади: имеется / требуется (ф. 35)', `${num(r.Aprov, 0)} / ${num(r.Areq, 0)} мм²`],
+    ...(!r.areaOk && !r.noReinforcement ? [['Требуемая площадь кольца A₂ (ф. 36)', `${num(r.A2need, 0)} мм²`]] : []),
+    ['Коэффициент снижения прочности V (ф. 32)', num(r.V, 3)],
+  ];
+  const kpis = [
+    { label: 'Наибольший диаметр без укрепления', value: num(r.d0, 1), unit: 'мм' },
+    { label: 'Расчётный диаметр отверстия', value: num(r.dp, 1), unit: 'мм', status: r.noReinforcement ? 'ok' : undefined },
+    { label: 'Площадь укрепления: есть / нужно', value: `${num(r.Aprov, 0)} / ${num(r.Areq, 0)}`, unit: 'мм²', status: r.noReinforcement ? undefined : r.areaOk ? 'ok' : 'fail' },
+    { label: 'Допускаемое давление [p]', value: num(r.pAllowed, 3), unit: 'МПа', status: r.pAllowed >= r.p ? 'ok' : 'fail' },
+    ...(r.life !== undefined ? [{ label: 'Остаточный ресурс', value: years(r.life), unit: 'лет', status: r.status }] : []),
+  ];
+  const obj = q(input.object);
+  const verdict = r.noReinforcement
+    ? `Расчётный диаметр отверстия ${num(r.dp, 1)} мм не превышает d₀ = ${num(r.d0, 1)} мм: дополнительного укрепления не требуется (ГОСТ 34233.3, ф. 30). Допускаемое давление с учётом отверстия ${num(r.pAllowed, 3)} МПа.`
+    : r.ok
+      ? `Отверстие требует укрепления (dp = ${num(r.dp, 1)} мм > d₀ = ${num(r.d0, 1)} мм). Условие укрепления выполнено: площадь укрепляющих элементов ${num(r.Aprov, 0)} мм² ≥ ${num(r.Areq, 0)} мм², допускаемое давление ${num(r.pAllowed, 3)} МПа ≥ p = ${num(r.p, 3)} МПа.`
+      : `Условие укрепления отверстия не выполнено: ${!r.areaOk ? `площадь укрепляющих элементов ${num(r.Aprov, 0)} мм² < ${num(r.Areq, 0)} мм²` : ''}${!r.areaOk && r.pAllowed < r.p ? '; ' : ''}${r.pAllowed < r.p ? `допускаемое давление ${num(r.pAllowed, 3)} МПа < p = ${num(r.p, 3)} МПа` : ''}. Эксплуатация узла при давлении ${num(r.p, 3)} МПа недопустима без дополнительного укрепления или снижения давления.`;
+  const lifeTxt = Number.isFinite(r.life) && r.life > 0 && r.ok ? ` При заданных скоростях коррозии условие укрепления выполняется ещё ${years(r.life)} лет.` : '';
+  const actions = r.ok
+    ? (Number.isFinite(r.life) ? [`Контроль толщины стенки в зоне узла врезки ${obj} — не позднее чем через ${years(Math.min(8, r.life / 2))} лет`.replace('  ', ' ')] : [])
+    : [`Дополнительное укрепление отверстия узла ${obj}${r.A2need > 0 ? ` (накладное кольцо площадью сечения не менее ${num(r.A2need, 0)} мм²)` : ''} либо снижение рабочего давления до ${num(r.pAllowed, 3)} МПа`.replace('  ', ' ')];
+  return {
+    module: 'nozzle', title: 'Укрепление отверстия (штуцер)', object: input.object || '', status: r.status,
+    verdict: verdict + lifeTxt, kpis, table, findings: r.warnings.map((text) => ({ level: 'warn', text })), charts,
+    ...(r.life !== undefined ? { life: fin(r.life), lifeLabel: 'по условию укрепления отверстия' } : {}),
+    refs: ['ГОСТ 34233.3-2017, раздел 5 (одиночное отверстие, внутреннее давление)', input.sigmaRef].filter(Boolean),
+    work: `Поверочный расчёт укрепления отверстия ${obj} по ГОСТ 34233.3-2017 по фактическим толщинам`.replace('  ', ' '),
     actions,
   };
 }

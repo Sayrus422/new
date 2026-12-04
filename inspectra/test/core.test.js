@@ -209,3 +209,91 @@ test('legacy inspectra-report/1 documents still render and verify', async () => 
   assert.equal((await I.verifyDocument(I.extractSealed(html))).ok, true);
   assert.ok((await I.buildDocx(sealed)).length > 1000);
 });
+
+test('ГОСТ 34233.1 [σ]: table values, interpolation ↓0,5, thickness/product columns, creep resource', () => {
+  const S = (id, T, o) => I.allowableStress(id, T, o).sigma;
+  assert.equal(S('20', 20), 147);
+  assert.equal(S('20', 10), 147, 'below 20 °C → 20 °C value');
+  assert.equal(S('09g2s', 200, { thickness: 20 }), 165);
+  assert.equal(S('09g2s', 200, { thickness: 40 }), 148);
+  assert.equal(S('09g2s', 200), 148, 'unknown thickness → conservative column');
+  assert.equal(S('09g2s', 120, { thickness: 20 }), 174.5, '177 − 6·20/50 = 174,6 → 174,5');
+  assert.equal(S('09g2s', 20, { product: 'pipe', thickness: 10 }), 183, 'pipes use the > 32 mm column');
+  assert.equal(S('20', 400, { resource: 1e5 }), 92);
+  assert.equal(S('20', 400, { resource: 2e5 }), 74);
+  assert.equal(S('20', 400), 74, 'default resource 2·10⁵ h');
+  assert.equal(S('st3', 425, { thickness: 10, resource: 1e5 }), 71);
+  assert.throws(() => S('st3', 430), /425/);
+  assert.equal(S('12x18h10t', 20, { product: 'forging' }), 152.7, '184 × 0,83');
+  assert.equal(S('20', 300, { yield20: 200 }), Math.floor(119 * 200 / 220 * 10) / 10);
+  assert.equal(S('15xm', 20), 155);
+  assert.equal(S('08x18h10t', 100), 156);
+  const hot = I.allowableStress('20', 400);
+  assert.ok(hot.warnings.some((w) => /380/.test(w)), 'creep warning for carbon steel above 380 °C');
+  assert.equal(I.allowableStress('12x18h10t', 500).warnings.length, 0, 'austenitic below 525 °C');
+  assert.ok(I.steelGroups().flatMap((g) => g.items).length >= 16);
+  // wall assessment picks [σ] from the table and reports the reference
+  const r = I.assessWall({ readings: [11, 11.2, 11.1, 11.3, 11.15], sInitial: 14, years: 18, geometry: { kind: 'cylinder', p: 1.6, D: 1600, phi: 1, material: { steel: '09g2s', T: 150 } } });
+  assert.equal(r.geometry.sigma, 171);
+  const sec = I.wallSection({ readings: [], geometry: r.geometry }, r);
+  assert.ok(sec.refs.some((x) => /34233\.1/.test(x)) && sec.table.some(([k]) => k === 'Материал'));
+});
+
+test('ГОСТ 34233.2: cone (8.3.1) and flat head (7.2) — inverse relations and hand values', () => {
+  const g = { kind: 'cylinder', p: 1.6, D: 1600, sigma: 147, phi: 1 };
+  close(I.requiredThickness({ ...g, kind: 'cone', alpha: 0 }), I.requiredThickness(g), 1e-9, 'α = 0 → cylinder');
+  const cone = { ...g, kind: 'cone', alpha: 30 };
+  const sc = I.requiredThickness(cone);
+  close(I.allowablePressure(cone, sc), 1.6, 1e-6, 'cone inverse');
+  const a1 = 0.7 * Math.sqrt((1600 * sc) / Math.cos(Math.PI / 6));
+  close(I.coneDk(cone, sc), 1600 - 1.4 * a1 * 0.5, 1e-9, 'Dк = D − 1,4 a₁ sin α');
+  close(sc, (1.6 * I.coneDk(cone, sc)) / (2 * 147 - 1.6) / Math.cos(Math.PI / 6), 1e-6, 'fixed point');
+  assert.ok(I.applicability({ ...cone, alpha: 75 }, 10).some((w) => /70°/.test(w)));
+  const flat = { kind: 'flatHead', p: 1, D: 600, sigma: 147, phi: 1, K: 0.45 };
+  close(I.requiredThickness(flat), 0.45 * 600 * Math.sqrt(1 / 147), 1e-9, 'K·Dp·√(p/φ[σ])');
+  close(I.flatHeadK0(0, 600), 1, 0);
+  close(I.flatHeadK0(120, 600), Math.sqrt((1 - 0.2 ** 3) / (1 - 0.2)), 1e-12, 'K₀ (74)');
+  const holed = { ...flat, holes: 120 };
+  close(I.allowablePressure(holed, I.requiredThickness(holed)), 1, 1e-9);
+  const thick = { kind: 'flatHead', p: 20, D: 300, sigma: 147, phi: 1, K: 0.53 };
+  const st = I.requiredThickness(thick);
+  assert.ok(st / 300 > 0.11);
+  close(I.allowablePressure(thick, st), 20, 1e-6, 'Kp branch inverse');
+  assert.ok(I.flatHeadKp(st, 300) < 1, 'thick head: [p] reduced');
+  close(I.flatHeadKp(0.1101 * 300, 300), 1, 2e-3, 'Kp continuous at 0,11');
+});
+
+test('ГОСТ 34233.3: single nozzle — d₀, area balance, [p] with opening, pad and corrosion life', () => {
+  const base = { p: 1.6, shell: { kind: 'cylinder', D: 1600, s: 11.2, c: 0, sigma: 147 }, nozzle: { d: 250, s1: 8, cs: 0, l1: 200, l3: 0 } };
+  const r = I.assessNozzle(base);
+  const sp = (1.6 * 1600) / (2 * 147 - 1.6), L0 = Math.sqrt(1600 * 11.2);
+  close(r.sp, sp, 1e-12);
+  close(r.d0p, 0.4 * L0, 1e-9, '(24)');
+  close(r.d0, 2 * (11.2 / sp - 0.8) * L0, 1e-9, '(26)');
+  close(r.l1p, 1.25 * Math.sqrt(250 * 8), 1e-9, '(17)');
+  close(r.Areq, 0.5 * (250 - 0.4 * L0) * sp, 1e-9, '(34)');
+  assert.equal(r.noReinforcement, false);
+  assert.equal(r.ok, false, 'Ду250 without pad fails');
+  assert.ok(r.A2need > 0);
+  // area method and V-method agree on the verdict
+  assert.equal(r.areaOk, r.pAllowed >= 1.6);
+  const withPad = I.assessNozzle({ ...base, pad: { s2: 10, l2: 100 } });
+  assert.ok(withPad.ok && withPad.pAllowed > r.pAllowed && withPad.A2 === 1000);
+  const small = I.assessNozzle({ ...base, nozzle: { ...base.nozzle, d: 80 } });
+  assert.ok(small.noReinforcement && small.ok);
+  // head: K1 = 2, central nozzle Dp = D²/(2H)
+  const head = I.assessNozzle({ ...base, shell: { ...base.shell, kind: 'ellipticalHead', H: 400 } });
+  close(head.Dp, 3200, 1e-9);
+  close(head.sp, (1.6 * 3200) / (4 * 147 - 1.6), 1e-9, '(15)');
+  // corrosion life: monotone, and the joint fails right after it
+  const lifeIn = { ...base, pad: { s2: 10, l2: 100 }, rate: 0.15, rate1: 0.1 };
+  const L = I.assessNozzle(lifeIn).life;
+  assert.ok(L > 1 && L < 100);
+  const at = (t) => I.assessNozzle({ ...lifeIn, rate: undefined, rate1: undefined, shell: { ...lifeIn.shell, s: 11.2 - 0.15 * t }, nozzle: { ...lifeIn.nozzle, s1: 8 - 0.1 * t } }).ok;
+  assert.ok(at(L - 0.01) && !at(L + 0.05));
+  const sec = I.nozzleSection(lifeIn, I.assessNozzle(lifeIn));
+  assert.equal(sec.module, 'nozzle');
+  assert.equal(sec.charts.length, 2);
+  assert.ok(sec.charts.every((c) => c.svg.startsWith('<svg')));
+  assert.equal(typeof sec.life, 'number');
+});

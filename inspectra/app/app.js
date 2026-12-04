@@ -11,13 +11,35 @@ const ICON_BAD = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" st
 const ST = { ok: 'НОРМА', warn: 'ВНИМАНИЕ', fail: 'НЕ НОРМА' };
 const numIn = (v) => { const x = Number(String(v ?? '').trim().replace(',', '.')); return String(v ?? '').trim() === '' ? undefined : x; };
 
-const MATERIALS = [
-  ['', 'вручную'],
-  ['147', 'Сталь 20 — 147 МПа (20 °C)'],
-  ['154', 'Ст3 — 154 МПа (20 °C)'],
-  ['196', '09Г2С — 196 МПа (20 °C)'],
-  ['184', '12Х18Н10Т — 184 МПа (20 °C)'],
-];
+const PRODUCTS = [['sheet', 'лист'], ['pipe', 'трубы'], ['forging', 'поковки']];
+const steelOptions = (sel) => `<option value="" ${!sel ? 'selected' : ''}>вручную — [σ] задаю сам</option>${I.steelGroups().map((g) => `<optgroup label="${esc(g.group)}">${g.items.map(([id, l]) => `<option value="${id}" ${sel === id ? 'selected' : ''}>${esc(l)}</option>`).join('')}</optgroup>`).join('')}`;
+/** [σ] by ГОСТ 34233.1 for the wall form values; returns null for manual input, throws outside the table. */
+function tableStress(v) {
+  if (!v.steel || !I.STEELS[v.steel]) return null;
+  return I.allowableStress(v.steel, numIn(v.T) ?? 20, { product: v.product || 'sheet', thickness: numIn(v.s0 ?? v.s), resource: Number(v.resource) || 2e5 });
+}
+const steelFields = (v) => `
+        <label class="f"><span>Материал <em>ГОСТ 34233.1</em></span><select name="steel">${steelOptions(v.steel)}</select></label>
+        <div data-show-not="steel=">
+          <div class="row3"><label class="f"><span><span><i class="nt">t</i>, °C</span> <em>стенки</em></span><input name="T" class="num" value="${esc(v.T)}"></label>
+          <label class="f"><span>Прокат</span><select name="product">${PRODUCTS.map(([k, l]) => `<option value="${k}" ${v.product === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+          <label class="f"><span>Ресурс, ч</span><select name="resource"><option value="200000" ${v.resource !== '100000' ? 'selected' : ''}>2·10⁵</option><option value="100000" ${v.resource === '100000' ? 'selected' : ''}>10⁵</option></select></label></div>
+        </div>`;
+/** Table lookup + manual override note, for the report. */
+function materialFor(v, sigma) {
+  const mat = tableStress(v);
+  if (!mat) return { sigma, mat: null };
+  if (!Number.isFinite(sigma)) return { sigma: mat.sigma, mat };
+  if (Math.abs(sigma - mat.sigma) > 1e-9) mat.notes.push(`принято вручную ${String(sigma).replace('.', ',')} МПа (табличное ${String(mat.sigma).replace('.', ',')} МПа)`);
+  return { sigma, mat };
+}
+function sigmaHint(v) {
+  if (!v.steel) return '[σ] при расчётной температуре — по ГОСТ 34233.1 (или выберите марку стали для автоподбора).';
+  try {
+    const m = tableStress(v);
+    return `По ${m.ref.replace('ГОСТ 34233.1-2017, ', 'ГОСТ 34233.1, ')}: <b>${String(m.sigma).replace('.', ',')} МПа</b> при ${numIn(v.T) ?? 20} °C${m.column ? ` · ${m.column}` : ''}. Значение можно исправить вручную.`;
+  } catch (e) { return `<span class="bad">${esc(e.message)}</span>`; }
+}
 
 const DEMO_GRID = `# пояса (строки) × образующие (столбцы), мм
 11,62	11,58	11,64	11,55	11,60	11,66	11,59	11,63
@@ -32,31 +54,46 @@ const MODULES = [
     id: 'wall', n: '01', title: 'Толщинометрия и ресурс', short: 'Толщина и ресурс',
     sub: 'Отбраковочная толщина, допускаемое давление, скорость коррозии и остаточный ресурс по замерам УЗТ',
     chip: 'ГОСТ 34233.2 · ASME B31.3',
-    defaults: { object: 'Обечайка корпуса сосуда В-1', kind: 'cylinder', D: '1600', H: '400', p: '1,6', sigma: '147', mat: '147', phi: '1', mode: 'formula', sR: '', s0: '14', years: '18', c: '0', conf: '0.95', readings: DEMO_GRID },
+    defaults: { object: 'Обечайка корпуса сосуда В-1', kind: 'cylinder', D: '1600', H: '400', alpha: '30', K: '0.45', Dp: '', holes: '0', p: '1,6', sigma: '147', steel: '20', T: '20', product: 'sheet', resource: '200000', phi: '1', mode: 'formula', sR: '', s0: '14', years: '18', c: '0', conf: '0.95', readings: DEMO_GRID },
     form: (v) => `
       <label class="f"><span>Элемент</span><input name="object" value="${esc(v.object)}"></label>
       <div class="seg" data-seg="mode"><button data-v="formula" class="${v.mode === 'formula' ? 'on' : ''}">s_R по формуле</button><button data-v="given" class="${v.mode === 'given' ? 'on' : ''}">s_R задана</button></div>
       <div data-show="mode=formula">
         <label class="f"><span>Тип элемента</span><select name="kind">${Object.entries(I.SHELLS).map(([k, s]) => `<option value="${k}" ${v.kind === k ? 'selected' : ''}>${s.label}</option>`).join('')}</select></label>
-        <div class="row2"><label class="f"><span>D, мм <em data-dlabel>${v.kind === 'pipe' ? 'наружный' : 'внутренний'}</em></span><input name="D" class="num" value="${esc(v.D)}"></label>
-        <label class="f"><span>p, МПа</span><input name="p" class="num" value="${esc(v.p)}"></label></div>
-        <div data-show="kind=ellipticalHead"><label class="f"><span>H, мм <em>высота выпуклой части</em></span><input name="H" class="num" value="${esc(v.H)}"></label></div>
-        <label class="f"><span>Материал</span><select name="mat">${MATERIALS.map(([s, l]) => `<option value="${s}" ${v.mat === s ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-        <div class="row2"><label class="f"><span>[σ], МПа</span><input name="sigma" class="num" value="${esc(v.sigma)}"></label>
-        <label class="f"><span>φ <em>шов</em></span><input name="phi" class="num" value="${esc(v.phi)}"></label></div>
-        <p class="hint">[σ] при расчётной температуре — по ГОСТ 34233.1. Пресеты даны для 20 °C.</p>
+        <div class="row2"><label class="f"><span><span><i class="nt">D</i>, мм</span> <em data-dlabel>${v.kind === 'pipe' ? 'наружный' : 'внутренний'}</em></span><input name="D" class="num" value="${esc(v.D)}"></label>
+        <label class="f"><span><span><i class="nt">p</i>, МПа</span></span><input name="p" class="num" value="${esc(v.p)}"></label></div>
+        <div data-show="kind=ellipticalHead"><label class="f"><span><span><i class="nt">H</i>, мм</span> <em>высота выпуклой части</em></span><input name="H" class="num" value="${esc(v.H)}"></label></div>
+        <div data-show="kind=cone"><label class="f"><span><span><i class="nt">α₁</i>, °</span> <em>половина угла раствора</em></span><input name="alpha" class="num" value="${esc(v.alpha)}"></label></div>
+        <div data-show="kind=flatHead">
+          <label class="f"><span><span><i class="nt">K</i></span> <em>тип соединения, табл. 4</em></span><select name="K">${I.FLAT_HEAD_K.map(([k, l]) => `<option value="${k}" ${v.K === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+          <div class="row2"><label class="f"><span><span><i class="nt">Dp</i>, мм</span> <em>пусто = D</em></span><input name="Dp" class="num" value="${esc(v.Dp)}"></label>
+          <label class="f"><span><span><i class="nt">Σd</i>, мм</span> <em>отверстия</em></span><input name="holes" class="num" value="${esc(v.holes)}"></label></div>
+        </div>
+${steelFields(v)}
+        <div class="row2"><label class="f"><span><span><i class="nt">[σ]</i>, МПа</span></span><input name="sigma" class="num" value="${esc(v.sigma)}"></label>
+        <label class="f"><span><span><i class="nt">φ</i></span> <em>шов</em></span><input name="phi" class="num" value="${esc(v.phi)}"></label></div>
+        <p class="hint" data-sigmahint>${sigmaHint(v)}</p>
       </div>
       <div data-show="mode=given"><label class="f"><span>Расчётная толщина s_R, мм</span><input name="sR" class="num" value="${esc(v.sR)}"></label></div>
-      <div class="row3"><label class="f"><span>s₀, мм</span><input name="s0" class="num" value="${esc(v.s0)}"></label>
-      <label class="f"><span>τ, лет</span><input name="years" class="num" value="${esc(v.years)}"></label>
-      <label class="f"><span>c, мм</span><input name="c" class="num" value="${esc(v.c)}"></label></div>
+      <div class="row3"><label class="f"><span><span><i class="nt">s₀</i>, мм</span></span><input name="s0" class="num" value="${esc(v.s0)}"></label>
+      <label class="f"><span><span><i class="nt">τ</i>, лет</span></span><input name="years" class="num" value="${esc(v.years)}"></label>
+      <label class="f"><span><span><i class="nt">c</i>, мм</span></span><input name="c" class="num" value="${esc(v.c)}"></label></div>
       <label class="f"><span>Доверительная вероятность</span><select name="conf">${['0.9', '0.95', '0.99'].map((c) => `<option ${v.conf === c ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
       <label class="f"><span>Замеры толщины, мм <em>вставьте из Excel</em></span><textarea name="readings" rows="8">${esc(v.readings)}</textarea></label>
       <p class="hint">Один столбец — список замеров. Таблица (строки × столбцы) — строится карта толщин.</p>`,
     run(v) {
       const rows = I.parseTable(v.readings);
       const readings = rows.flat().filter(Number.isFinite);
-      const geometry = v.mode === 'formula' ? { kind: v.kind, p: numIn(v.p), D: numIn(v.D), sigma: numIn(v.sigma), phi: numIn(v.phi) ?? 1, H: v.kind === 'ellipticalHead' ? numIn(v.H) : undefined } : null;
+      let geometry = null;
+      if (v.mode === 'formula') {
+        geometry = { kind: v.kind, p: numIn(v.p), D: numIn(v.D), sigma: numIn(v.sigma), phi: numIn(v.phi) ?? 1 };
+        if (v.kind === 'ellipticalHead') geometry.H = numIn(v.H);
+        if (v.kind === 'cone') geometry.alpha = numIn(v.alpha) ?? 0;
+        if (v.kind === 'flatHead') Object.assign(geometry, { K: Number(v.K) || 0.53, Dp: numIn(v.Dp), holes: numIn(v.holes) ?? 0 });
+        const { sigma, mat } = materialFor(v, geometry.sigma);
+        geometry.sigma = sigma;
+        if (mat) geometry.mat = mat;
+      }
       const input = { object: v.object, readings, sInitial: numIn(v.s0), years: numIn(v.years), geometry, sRequired: v.mode === 'given' ? numIn(v.sR) : undefined, c: numIn(v.c) ?? 0, confidence: Number(v.conf) };
       const r = I.assessWall(input);
       const grid = rows.length >= 2 && Math.max(...rows.map((x) => x.length)) >= 2 ? rows : null;
@@ -162,6 +199,53 @@ const MODULES = [
       const r = I.fatigueLife(series, input);
       const scaled = input.scale !== 1 ? series.map((x) => x * input.scale) : series;
       return { dark: I.fatigueSection(input, r, scaled, { theme: 'dark' }), light: () => I.fatigueSection(input, r, scaled, { theme: 'light' }) };
+    },
+  },
+  {
+    id: 'nozzle', n: '05', title: 'Укрепление отверстий', short: 'Штуцеры',
+    sub: 'Поверочный расчёт узла врезки штуцера по фактическим толщинам: d₀, баланс площадей, [p] с отверстием и ресурс по коррозии',
+    chip: 'ГОСТ 34233.3',
+    defaults: { object: 'Штуцер N3 Ду250 (вход продукта)', p: '1,6', kind: 'cylinder', D: '1600', H: '400', x: '0', alpha: '30', s: '11,2', c: '0', steel: '20', T: '20', product: 'sheet', resource: '200000', sigma: '147', phi: '1', d: '250', s1: '8', cs: '0', l1: '200', l3: '0', sigma1: '', pad: 'yes', s2: '10', l2: '100', sigma2: '', Lk: '', rate: '0,15', rate1: '0,1' },
+    form: (v) => `
+      <label class="f"><span>Узел врезки</span><input name="object" value="${esc(v.object)}"></label>
+      <label class="f"><span>Укрепляемый элемент</span><select name="kind">${Object.entries(I.NOZZLE_SHELLS).map(([k, l]) => `<option value="${k}" ${v.kind === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <div class="row2"><label class="f"><span><span><i class="nt">D</i>, мм</span> <em>внутр.</em></span><input name="D" class="num" value="${esc(v.D)}"></label>
+      <label class="f"><span><span><i class="nt">p</i>, МПа</span></span><input name="p" class="num" value="${esc(v.p)}"></label></div>
+      <div class="row2">
+      <label class="f"><span><span><i class="nt">s</i>, мм</span> <em>факт</em></span><input name="s" class="num" value="${esc(v.s)}"></label>
+      <label class="f"><span><span><i class="nt">c</i>, мм</span></span><input name="c" class="num" value="${esc(v.c)}"></label></div>
+      <div data-show="kind=ellipticalHead" class="row2"><label class="f"><span><span><i class="nt">H</i>, мм</span></span><input name="H" class="num" value="${esc(v.H)}"></label><label class="f"><span><span><i class="nt">x</i>, мм</span> <em>от оси</em></span><input name="x" class="num" value="${esc(v.x)}"></label></div>
+      <div data-show="kind=cone"><label class="f"><span><span><i class="nt">α</i>, °</span> <em>половина угла</em></span><input name="alpha" class="num" value="${esc(v.alpha)}"></label></div>
+${steelFields(v)}
+      <div class="row2"><label class="f"><span><span><i class="nt">[σ]</i>, МПа</span> <em>стенка</em></span><input name="sigma" class="num" value="${esc(v.sigma)}"></label>
+      <label class="f"><span><span><i class="nt">φ</i></span> <em>шов в зоне</em></span><input name="phi" class="num" value="${esc(v.phi)}"></label></div>
+      <p class="hint" data-sigmahint>${sigmaHint(v)}</p>
+      <div class="sep"></div>
+      <div class="row3"><label class="f"><span><span><i class="nt">d</i>, мм</span> <em>внутр.</em></span><input name="d" class="num" value="${esc(v.d)}"></label>
+      <label class="f"><span><span><i class="nt">s₁</i>, мм</span> <em>факт</em></span><input name="s1" class="num" value="${esc(v.s1)}"></label>
+      <label class="f"><span><span><i class="nt">cs</i>, мм</span></span><input name="cs" class="num" value="${esc(v.cs)}"></label></div>
+      <div class="row3"><label class="f"><span><span><i class="nt">l₁</i>, мм</span> <em>наруж.</em></span><input name="l1" class="num" value="${esc(v.l1)}"></label>
+      <label class="f"><span><span><i class="nt">l₃</i>, мм</span> <em>внутр.</em></span><input name="l3" class="num" value="${esc(v.l3)}"></label>
+      <label class="f"><span><span><i class="nt">[σ]₁</i>, МПа</span></span><input name="sigma1" class="num" placeholder="как стенка" value="${esc(v.sigma1)}"></label></div>
+      <div class="seg" data-seg="pad"><button data-v="no" class="${v.pad !== 'yes' ? 'on' : ''}">Без кольца</button><button data-v="yes" class="${v.pad === 'yes' ? 'on' : ''}">Накладное кольцо</button></div>
+      <div data-show="pad=yes" class="row3"><label class="f"><span><span><i class="nt">s₂</i>, мм</span></span><input name="s2" class="num" value="${esc(v.s2)}"></label>
+      <label class="f"><span><span><i class="nt">l₂</i>, мм</span> <em>ширина</em></span><input name="l2" class="num" value="${esc(v.l2)}"></label>
+      <label class="f"><span><span><i class="nt">[σ]₂</i>, МПа</span></span><input name="sigma2" class="num" placeholder="как стенка" value="${esc(v.sigma2)}"></label></div>
+      <div class="row3"><label class="f"><span><span><i class="nt">v</i> стенки</span></span><input name="rate" class="num" value="${esc(v.rate)}"></label>
+      <label class="f"><span><span><i class="nt">v₁</i> штуцера</span></span><input name="rate1" class="num" value="${esc(v.rate1)}"></label>
+      <label class="f"><span><span><i class="nt">Lк</i>, мм</span></span><input name="Lk" class="num" value="${esc(v.Lk)}"></label></div>
+      <p class="hint">Толщины — фактические (по УЗТ); прибавку c задайте только на будущий износ. Скорости коррозии v, v₁ — в мм/год (из модуля 01). Lк — расстояние до ближайшего узла (днище, кольцо жёсткости, опора). Отверстие одиночное, штуцер радиальный.</p>`,
+    run(v) {
+      const { sigma, mat } = materialFor(v, numIn(v.sigma));
+      const shell = { kind: v.kind, D: numIn(v.D), s: numIn(v.s), c: numIn(v.c) ?? 0, sigma, phi: numIn(v.phi) ?? 1 };
+      if (v.kind === 'ellipticalHead') Object.assign(shell, { H: numIn(v.H), x: numIn(v.x) ?? 0 });
+      if (v.kind === 'cone') shell.alpha = numIn(v.alpha) ?? 0;
+      const nozzle = { d: numIn(v.d), s1: numIn(v.s1), cs: numIn(v.cs) ?? 0, l1: numIn(v.l1), l3: numIn(v.l3) ?? 0, sigma1: numIn(v.sigma1) };
+      const pad = v.pad === 'yes' ? { s2: numIn(v.s2), l2: numIn(v.l2), sigma2: numIn(v.sigma2) } : null;
+      const input = { object: v.object, p: numIn(v.p), shell, nozzle, pad, Lk: numIn(v.Lk), rate: numIn(v.rate), rate1: numIn(v.rate1) };
+      if (mat) input.sigmaRef = `[σ] = ${String(mat.sigma).replace('.', ',')} МПа: ${mat.steel}, ${numIn(v.T) ?? 20} °C — ${mat.ref}`;
+      const r = I.assessNozzle(input);
+      return { dark: I.nozzleSection(input, r, { theme: 'dark' }), light: () => I.nozzleSection(input, r, { theme: 'light' }) };
     },
   },
 ];
@@ -278,8 +362,8 @@ export function mountInspectra(root, opts = {}) {
       <div class="ix-grp">Расчёты</div>
       ${MODULES.map((m) => `<button class="ix-tab" data-tab="${m.id}"><b>${m.n}</b><span>${m.short}</span><span class="ix-dot" data-dot="${m.id}"></span></button>`).join('')}
       <div class="ix-grp">Документ</div>
-      <button class="ix-tab" data-tab="report"><b>05</b><span>Заключение</span><span class="ix-count" data-count>${state.sections.length}</span></button>
-      <button class="ix-tab" data-tab="verify"><b>06</b><span>Проверка печати</span><span></span></button>
+      <button class="ix-tab" data-tab="report"><b>${String(MODULES.length + 1).padStart(2, '0')}</b><span>Заключение</span><span class="ix-count" data-count>${state.sections.length}</span></button>
+      <button class="ix-tab" data-tab="verify"><b>${String(MODULES.length + 2).padStart(2, '0')}</b><span>Проверка печати</span><span></span></button>
       <div class="ix-navfoot">v${I.VERSION} · офлайн<br>данные не покидают устройство</div>
     </nav>
     <div class="ix-main" data-main></div>`;
@@ -315,6 +399,10 @@ export function mountInspectra(root, opts = {}) {
       const [k, val] = el.dataset.show.split('=');
       el.style.display = String(v[k]) === val ? '' : 'none';
     });
+    scope.querySelectorAll('[data-show-not]').forEach((el) => {
+      const [k, val] = el.dataset.showNot.split('=');
+      el.style.display = String(v[k] ?? '') !== val ? '' : 'none';
+    });
   }
 
   function renderModule(mod) {
@@ -349,8 +437,10 @@ export function mountInspectra(root, opts = {}) {
     const onField = (el) => {
       if (!el.name) return;
       v[el.name] = el.value;
-      if (el.name === 'mat' && el.value) { v.sigma = el.value; form.querySelector('[name=sigma]').value = el.value; }
-      if (el.name === 'sigma') { v.mat = MATERIALS.some(([s]) => s === el.value) ? el.value : ''; form.querySelector('[name=mat]').value = v.mat; }
+      if ((mod.id === 'wall' || mod.id === 'nozzle') && ['steel', 'T', 'product', 'resource', 's0', 's'].includes(el.name)) {
+        try { const m = tableStress(v); if (m) { v.sigma = String(m.sigma).replace('.', ','); form.querySelector('[name=sigma]').value = v.sigma; } } catch { /* shown in hint */ }
+      }
+      if (mod.id === 'wall' || mod.id === 'nozzle') { const h = form.querySelector('[data-sigmahint]'); if (h) h.innerHTML = sigmaHint(v); }
       if (el.name === 'kind') { const d = form.querySelector('[data-dlabel]'); if (d) d.textContent = el.value === 'pipe' ? 'наружный' : 'внутренний'; }
       LS.set(`v.${mod.id}`, v);
       applyShow(form, v);

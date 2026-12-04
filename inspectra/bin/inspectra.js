@@ -6,8 +6,13 @@ import * as I from '../src/index.js';
 const HELP = `Inspectra ${I.VERSION} — инструменты экспертизы промышленной безопасности
 
 Использование:
-  inspectra wall      --readings <файл|"11,2;11,4;…"> --s0 14 --years 18 [--kind cylinder|sphere|ellipticalHead|pipe
-                      --p 1.6 --D 1600 --sigma 147 --phi 1 --H 400 | --sR 9.2] [--c 0] [--object "Обечайка"]
+  inspectra wall      --readings <файл|"11,2;11,4;…"> --s0 14 --years 18 [--kind cylinder|sphere|ellipticalHead|cone|flatHead|pipe
+                      --p 1.6 --D 1600 (--sigma 147 | --steel 09g2s --T 150 [--product sheet|pipe|forging] [--resource 2e5])
+                      --phi 1 --H 400 --alpha 30 --K 0.45 --Dp 600 --holes 100 | --sR 9.2] [--c 0] [--object "Обечайка"]
+  inspectra nozzle    --p 1.6 --D 1600 --s 11.2 (--sigma 147 | --steel 20 --T 150) --d 250 --s1 8 --l1 200 [--l3 0] [--cs 0]
+                      [--kind cylinder|cone|ellipticalHead|sphere --H 400 --x 0 --alpha 30] [--c 0] [--sigma1 …]
+                      [--s2 10 --l2 100 [--sigma2 …]] [--rate 0.15 --rate1 0.1] [--Lk …]   укрепление отверстия, ГОСТ 34233.3
+  inspectra sigma     [--steel 09g2s --T 150 [--thickness 40] [--product …] [--resource 1e5]]  [σ] по ГОСТ 34233.1
   inspectra pitting   --maxima <файл|список> --sample-area 0.01 --total-area 24 --wall 11.2 [--reject 8.8] [--years 18]
   inspectra vibration <запись.wav|.csv> [--fs 25600] [--unit g|ms2|mms] [--scale 1] [--channel 0] [--column 0]
                       [--rpm 1797] [--bearing 6205 | --n 9 --d 7.94 --pitch 39.04 --angle 0] [--group 1|2] [--flexible]
@@ -69,7 +74,15 @@ function finish(section, flags) {
 
 function geometryFrom(flags) {
   if (flags.p === undefined) return null;
-  return { kind: flags.kind ?? 'cylinder', p: numF(flags, 'p'), D: numF(flags, 'D'), sigma: numF(flags, 'sigma'), phi: numF(flags, 'phi', 1), H: numF(flags, 'H') };
+  const g = { kind: flags.kind ?? 'cylinder', p: numF(flags, 'p'), D: numF(flags, 'D'), sigma: numF(flags, 'sigma'), phi: numF(flags, 'phi', 1), H: numF(flags, 'H') };
+  if (g.kind === 'cone') g.alpha = numF(flags, 'alpha', 0);
+  if (g.kind === 'flatHead') Object.assign(g, { K: numF(flags, 'K', 0.53), Dp: numF(flags, 'Dp'), holes: numF(flags, 'holes', 0) });
+  if (flags.steel) g.material = materialFrom(flags);
+  return g;
+}
+
+function materialFrom(flags) {
+  return { steel: String(flags.steel).toLowerCase(), T: numF(flags, 'T', 20), product: flags.product, resource: numF(flags, 'resource'), thickness: numF(flags, 'thickness'), yield20: numF(flags, 'yield20') };
 }
 
 async function main() {
@@ -82,6 +95,33 @@ async function main() {
       const input = { object: flags.object ?? '', readings, sInitial: numF(flags, 's0'), years: numF(flags, 'years'), geometry: geometryFrom(flags), sRequired: numF(flags, 'sR'), c: numF(flags, 'c', 0), confidence: numF(flags, 'confidence', 0.95), minRate: numF(flags, 'min-rate') };
       const r = I.assessWall(input);
       return finish(I.wallSection(input, r), flags);
+    }
+    case 'nozzle': {
+      const shell = { kind: flags.kind ?? 'cylinder', D: numF(flags, 'D'), H: numF(flags, 'H'), x: numF(flags, 'x', 0), alpha: numF(flags, 'alpha', 0), s: numF(flags, 's'), c: numF(flags, 'c', 0), sigma: numF(flags, 'sigma'), phi: numF(flags, 'phi', 1) };
+      let sigmaRef;
+      if (flags.steel) {
+        const m = materialFrom({ thickness: shell.s, ...flags });
+        const r = I.allowableStress(m.steel, m.T, { ...m, thickness: m.thickness ?? shell.s });
+        if (!Number.isFinite(shell.sigma)) shell.sigma = r.sigma;
+        sigmaRef = `[σ] = ${r.sigma} МПа: ${r.steel}, ${r.T} °C — ${r.ref}`;
+      }
+      const nozzle = { d: numF(flags, 'd'), s1: numF(flags, 's1'), cs: numF(flags, 'cs', 0), cs1: numF(flags, 'cs1', 0), l1: numF(flags, 'l1'), l3: numF(flags, 'l3', 0), sigma1: numF(flags, 'sigma1') };
+      const pad = flags.s2 !== undefined ? { s2: numF(flags, 's2'), l2: numF(flags, 'l2'), sigma2: numF(flags, 'sigma2') } : null;
+      const input = { object: flags.object ?? '', p: numF(flags, 'p'), shell, nozzle, pad, Lk: numF(flags, 'Lk'), rate: numF(flags, 'rate'), rate1: numF(flags, 'rate1'), sigmaRef };
+      return finish(I.nozzleSection(input, I.assessNozzle(input)), flags);
+    }
+    case 'sigma': {
+      if (!flags.steel) {
+        for (const g of I.steelGroups()) { console.log(`${g.group}:`); for (const [id, l] of g.items) console.log(`  ${id.padEnd(14)} ${l}`); }
+        return;
+      }
+      const m = materialFrom(flags);
+      const r = I.allowableStress(m.steel, m.T, m);
+      if (flags.json) { console.log(JSON.stringify(r, null, 2)); return; }
+      console.log(`[σ] = ${r.sigma} МПа · ${r.steel}${r.column ? ` (${r.column})` : ''} · t = ${r.T} °C · ${r.ref}`);
+      for (const n of r.notes) console.log(`  · ${n}`);
+      for (const w of r.warnings) console.log(`  ! ${w}`);
+      return;
     }
     case 'pitting': {
       const maxima = I.parseNumbers(listOrFile(flags.maxima ?? ''));

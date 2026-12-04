@@ -9,17 +9,17 @@
   html, body { margin: 0; background: #05070a; }
   body { padding: 20px; min-height: 100vh; box-sizing: border-box; }
   #app { max-width: 1480px; margin: 0 auto; }
-  .warn { max-width: 720px; margin: 60px auto; color: #e6eaf2; font: 15px/1.6 system-ui; background: #10141c; border: 1px solid #263042; border-radius: 14px; padding: 22px; }
-  .warn code { background: #0b0e14; padding: 2px 6px; border-radius: 6px; }
+  .boot-warn { max-width: 720px; margin: 60px auto; color: #e6eaf2; font: 15px/1.6 system-ui; background: #10141c; border: 1px solid #263042; border-radius: 14px; padding: 22px; }
+  .boot-warn code { background: #0b0e14; padding: 2px 6px; border-radius: 6px; }
   @media (max-width: 600px) { body { padding: 8px; } }
 </style>
 </head>
 <body>
 <div id="app"></div>
-<noscript><div class="warn">Для работы Inspectra нужен JavaScript.</div></noscript>
+<noscript><div class="boot-warn">Для работы Inspectra нужен JavaScript.</div></noscript>
 <script type="module">
   if (location.protocol === 'file:') {
-    document.getElementById('app').innerHTML = '<div class="warn"><b>Откройте приложение через локальный сервер.</b><br>Браузеры не загружают модули с file://. В папке пакета выполните:<br><br><code>npx serve .</code> или <code>python -m http.server 8080</code><br><br>и откройте <code>http://localhost:8080/app/</code>. Всё работает без интернета.</div>';
+    document.getElementById('app').innerHTML = '<div class="boot-warn"><b>Откройте приложение через локальный сервер.</b><br>Браузеры не загружают модули с file://. В папке пакета выполните:<br><br><code>npx serve .</code> или <code>python -m http.server 8080</code><br><br>и откройте <code>http://localhost:8080/app/</code>. Всё работает без интернета.</div>';
   } else {
     const { mountInspectra } = await import('./app.js');
     mountInspectra(document.getElementById('app'), { demo: false });

@@ -1,7 +1,8 @@
 // Wall thickness, allowable pressure and residual life of pressure equipment.
 //
-//  • Required thickness / allowable pressure — ГОСТ 34233.2-2017 (cylindrical & spherical
-//    shells, elliptical heads under internal pressure) and ASME B31.3 eq. (3a) for pipes.
+//  • Required thickness / allowable pressure — ГОСТ 34233.2-2017 under internal pressure:
+//    cylindrical shells (5.3.1), elliptical and hemispherical heads (6.3.1), flat round heads
+//    (7.2, K/K₀/Kp), smooth conical shells (8.3.1, Dк by 8.1.2); ASME B31.3 eq. (3a) for pipes.
 //  • Residual life — linear corrosion-wear model  T = (s_f − s_R) / a,  a = (s_0 − s_f) / τ,
 //    as used in Russian industrial-safety expertise practice (РД 03-421-01 and similar).
 //  • Statistical lower bound of the actual thickness — one-sided prediction limit
@@ -9,12 +10,48 @@
 
 import { mean, std, minMax, tQuantile, linearFit } from './stats.js';
 
+import { allowableStress } from './materials.js';
+
 export const SHELLS = {
-  cylinder: { label: 'Цилиндрическая обечайка', ref: 'ГОСТ 34233.2-2017, п. 5.3' },
-  sphere: { label: 'Сферическая оболочка', ref: 'ГОСТ 34233.2-2017, п. 5.3' },
-  ellipticalHead: { label: 'Эллиптическое днище', ref: 'ГОСТ 34233.2-2017, п. 6.2' },
+  cylinder: { label: 'Цилиндрическая обечайка', ref: 'ГОСТ 34233.2-2017, п. 5.3.1' },
+  sphere: { label: 'Сферическая оболочка / полусферическое днище', ref: 'ГОСТ 34233.2-2017, п. 6.3.1 (R = 0,5D)' },
+  ellipticalHead: { label: 'Эллиптическое днище', ref: 'ГОСТ 34233.2-2017, п. 6.3.1' },
+  cone: { label: 'Коническая обечайка (гладкая часть)', ref: 'ГОСТ 34233.2-2017, п. 8.3.1' },
+  flatHead: { label: 'Плоское круглое днище (крышка)', ref: 'ГОСТ 34233.2-2017, п. 7.2' },
   pipe: { label: 'Трубопровод (по наружному D)', ref: 'ASME B31.3, ф. (3a)' },
 };
+
+/**
+ * Coefficient K of flat heads, ГОСТ 34233.2-2017 табл. 4 (by joint type). Where the table gives
+ * two values the larger one applies at small ratios (s − c)/(s₁ − c) — pick per the table.
+ */
+export const FLAT_HEAD_K = [
+  ['0.53', 'тип 1 — 0,53'],
+  ['0.50', 'типы 2, 6 — 0,50'],
+  ['0.45', 'типы 3, 5 — 0,45'],
+  ['0.41', 'типы 3, 5 — 0,41 · типы 4, 7, 8, 10 — 0,41 · тип 12 — 0,41'],
+  ['0.38', 'типы 4, 7, 8, 10 — 0,38'],
+  ['0.40', 'тип 11 — 0,40 (Dp = D₃)'],
+  ['0.30', 'тип 9 — 0,30 (Dp = D − 2r)'],
+];
+
+const rad = (deg) => (deg * Math.PI) / 180;
+/** Weakening factor K₀ of a flat head: x = Σd/Dp, sum of hole chords in the weakest diametral section (ф. 73, 74). */
+export function flatHeadK0(sumD = 0, Dp) {
+  const x = sumD > 0 ? sumD / Dp : 0;
+  if (x >= 1) throw new RangeError('Сумма диаметров отверстий не меньше расчётного диаметра днища');
+  return Math.sqrt(1 + x + x * x); // = √((1 − x³)/(1 − x))
+}
+/** Correction Kp for thick flat heads, (s₁ − c)/Dp > 0,11 (ф. 70). */
+export const flatHeadKp = (sEff, Dp) => (sEff / Dp > 0.11 ? 2.2 / (1 + Math.sqrt(1 + (6 * sEff / Dp) ** 2)) : 1);
+/** Design diameter of a smooth cone Dк = D − 1,4·a₁·sin α₁, a₁ = 0,7·√(D(s − c)/cos α₁) (п. 8.1.2). */
+export function coneDk(g, sEff) {
+  if (Number.isFinite(g.Dk) && g.Dk > 0) return g.Dk;
+  const a = rad(g.alpha ?? 0);
+  if (!(sEff > 0) || a === 0) return g.D;
+  const a1 = 0.7 * Math.sqrt((g.D * sEff) / Math.cos(a));
+  return g.D - 1.4 * a1 * Math.sin(a);
+}
 
 function need(o, ...keys) {
   for (const k of keys) {
@@ -54,6 +91,25 @@ export function requiredThickness(g) {
       const Y = g.Y ?? 0.4, W = g.W ?? 1;
       return (p * D) / (2 * (sigma * phi * W + p * Y));
     }
+    case 'cone': {
+      const a = rad(g.alpha ?? 0);
+      if (!(a >= 0 && a < Math.PI / 2)) throw new RangeError('Half apex angle α must be within 0…90°');
+      const den = 2 * sigma * phi - p;
+      if (den <= 0) throw new RangeError('Pressure too high for this material');
+      let s = (p * D) / den / Math.cos(a); // Dк = D as a first guess, then iterate Dк(s)
+      for (let i = 0; i < 30; i++) s = (p * coneDk(g, s)) / den / Math.cos(a);
+      return s;
+    }
+    case 'flatHead': {
+      const Dp = g.Dp ?? D, K = g.K ?? 0.53, K0 = flatHeadK0(g.holes ?? 0, Dp);
+      let s = K * K0 * Dp * Math.sqrt(p / (phi * sigma));
+      if (s / Dp > 0.11) { // thick head: find s with Kp·[p](s) = p
+        let lo = s, hi = s * 3;
+        for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; if (allowablePressure(g, m) >= p) hi = m; else lo = m; }
+        s = hi;
+      }
+      return s;
+    }
     default:
       throw new RangeError(`Unknown shell kind "${kind}"`);
   }
@@ -76,6 +132,14 @@ export function allowablePressure(g, sEff) {
       const Y = g.Y ?? 0.4, W = g.W ?? 1;
       return (2 * sigma * phi * W * sEff) / (D - 2 * Y * sEff);
     }
+    case 'cone': {
+      const a = rad(g.alpha ?? 0);
+      return (2 * sigma * phi * sEff) / (coneDk(g, sEff) / Math.cos(a) + sEff);
+    }
+    case 'flatHead': {
+      const Dp = g.Dp ?? D, K = g.K ?? 0.53, K0 = flatHeadK0(g.holes ?? 0, Dp);
+      return ((sEff / (K * K0 * Dp)) ** 2) * phi * sigma * flatHeadKp(sEff, Dp);
+    }
     default: throw new RangeError(`Unknown shell kind "${kind}"`);
   }
 }
@@ -93,6 +157,17 @@ export function applicability(g, sEff) {
     if (H / D < 0.2 || H / D > 0.5) w.push(`H/D = ${(H / D).toFixed(2)} вне диапазона 0.2…0.5`);
   }
   if (kind === 'pipe' && sEff >= D / 6) w.push('t ≥ D/6: требуется расчёт толстостенной трубы (ASME B31.3 304.1.2(b))');
+  if (kind === 'cone') {
+    const a = g.alpha ?? 0, k = (sEff * Math.cos(rad(a))) / D;
+    if (a > 70) w.push(`α₁ = ${a}° > 70°: пологое коническое днище — расчёт по п. 8.3.7–8.3.9 ГОСТ 34233.2`);
+    else if (k < 0.001 || k > 0.05) w.push(`(s−c)·cos α₁/D = ${k.toFixed(4)} вне диапазона 0,001…0,050 (п. 8.2.1)`);
+    w.push('Рассчитана гладкая часть конуса; узлы сопряжения с обечайками проверяются отдельно (п. 8.3.2–8.3.5 ГОСТ 34233.2)');
+  }
+  if (kind === 'flatHead') {
+    const Dp = g.Dp ?? D;
+    if (sEff / Dp > 0.11) w.push(`(s₁−c)/Dp = ${(sEff / Dp).toFixed(3)} > 0,11: допускаемое давление умножено на Kp = ${flatHeadKp(sEff, Dp).toFixed(3)} (ф. 70)`);
+    w.push('Толщина плоского днища должна быть не менее расчётной толщины обечайки (п. 7.2.6 ГОСТ 34233.2)');
+  }
   return w;
 }
 
@@ -133,6 +208,8 @@ export function assessWall(o) {
   const st = thicknessStats(o.readings, o.confidence ?? 0.95);
   const c = o.c ?? 0;
   let sR = o.sRequired, formula = null;
+  const geometry = o.geometry ? resolveGeometry(o.geometry, o.sInitial) : null;
+  if (geometry) o = { ...o, geometry };
   if (o.geometry) {
     formula = requiredThickness(o.geometry);
     sR = formula;
@@ -165,7 +242,7 @@ export function assessWall(o) {
   let pAllowed = null, warnings = [];
   if (o.geometry) {
     pAllowed = allowablePressure(o.geometry, sF - c);
-    warnings = applicability(o.geometry, sF - c);
+    warnings = [...(o.geometry.mat?.warnings ?? []), ...applicability(o.geometry, sF - c)];
   }
   if (st.n < 5) warnings.push(`Мало замеров (n = ${st.n}); рекомендуется не менее 5 на элемент`);
   if (st.cov > 0.08) warnings.push(`Большой разброс толщин (V = ${(st.cov * 100).toFixed(1)}%): возможна локальная коррозия, проверьте питтинг`);
@@ -185,11 +262,27 @@ export function assessWall(o) {
     nextInspection,
     pAllowed,
     pDesign: o.geometry?.p ?? null,
+    geometry: o.geometry ?? null,
     status,
     warnings,
     /** thickness forecast s(t) for charts, t in years from now */
     forecast: (t) => sF - rate * t,
   };
+}
+
+/**
+ * Fill [σ] from ГОСТ 34233.1 when the geometry names a material:
+ * `material: { steel: '09g2s', T: 150, product?, resource?, thickness? }` (thickness defaults to s₀).
+ * An explicit `sigma` wins; the table lookup is still kept in `mat` for the report.
+ */
+export function resolveGeometry(g, s0) {
+  if (!g || g.mat || !g.material) return g;
+  const m = g.material;
+  const mat = allowableStress(m.steel, m.T ?? 20, { product: m.product, resource: m.resource, thickness: m.thickness ?? s0, yield20: m.yield20, eta: m.eta });
+  const out = { ...g, mat };
+  if (!Number.isFinite(g.sigma)) out.sigma = mat.sigma;
+  else if (g.sigma !== mat.sigma) mat.notes.push(`принято ${g.sigma} МПа (табличное ${mat.sigma} МПа)`);
+  return out;
 }
 
 /**

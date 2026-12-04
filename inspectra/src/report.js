@@ -13,7 +13,7 @@
 import { STATUS_TEXT, num } from './sections.js';
 
 export const REPORT_FORMAT = 'inspectra-report/2';
-export const VERSION = '1.1.0';
+export const VERSION = '1.2.0';
 
 export const DEFAULT_TITLE = 'на техническое устройство, применяемое на опасном производственном объекте';
 export const DEFAULT_PURPOSE = 'Оценка соответствия технического устройства требованиям промышленной безопасности, определение остаточного ресурса и возможности его дальнейшей безопасной эксплуатации.';
