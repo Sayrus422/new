@@ -148,3 +148,64 @@ test('pure-JS SHA-256 and Ed25519 match FIPS / RFC 8032 vectors', async () => {
   assert.equal(I.ed25519.verify(sig, new Uint8Array(0), I.ed25519.getPublicKey(seed)), true);
   assert.equal(I.ed25519.verify(sig, new Uint8Array([1]), I.ed25519.getPublicKey(seed)), false);
 });
+
+// ---------------------------------------------------------------- conclusion per ФНП № 420
+const GEOM = { kind: 'cylinder', p: 1.6, D: 1600, sigma: 147 };
+const wallSec = (readings = [11.6, 11.4, 11.2, 11.5, 11.3], object = 'Обечайка') => {
+  const input = { object, readings, sInitial: 14, years: 18, geometry: GEOM };
+  return I.wallSection(input, I.assessWall(input));
+};
+
+test('report outline follows п. 34 ФНП № 420 (sections 1–10)', () => {
+  const doc = I.buildReport({ object: 'Сосуд В-1', organization: 'ООО «Э»', license: 'ДЭ-00-1', head: 'Директор Петров', expert: 'Иванов И. И.', expertId: 'АЭ.21.00001.001', customer: 'АО «З»', documents: 'Паспорт\nРЭ' }, [wallSec()]);
+  assert.equal(doc.format, 'inspectra-report/2');
+  const h1 = I.reportOutline(doc).filter((b) => b.type === 'h1').map((b) => b.text);
+  assert.equal(h1.length, 10);
+  h1.forEach((t, i) => assert.ok(t.startsWith(`${i + 1}. `), t));
+  assert.match(h1.join('|'), /Вводная[\s\S]*объекта экспертизы[\s\S]*заказчик[\s\S]*Цель[\s\S]*документ[\s\S]*характеристика[\s\S]*мероприятиях[\s\S]*Результаты[\s\S]*Выводы[\s\S]*Приложения/i);
+  const html = I.renderReportHtml(doc);
+  for (const s of ['АЭ.21.00001.001', 'ДЭ-00-1', 'АО «З»', 'Паспорт', '116-ФЗ', 'УТВЕРЖДАЮ']) assert.ok(html.includes(s), s);
+});
+
+test('conclusion: term = floor(min residual life), п. 35 wording by status', () => {
+  const s = wallSec();
+  assert.equal(typeof s.life, 'number');
+  const ok = I.assessConclusion([s], { date: '2026-12-04', object: 'Сосуд' });
+  assert.equal(ok.status, 'ok');
+  assert.equal(ok.term, Math.floor(s.life));
+  assert.equal(ok.until, `${2026 + ok.term}-12-04`);
+  assert.match(ok.verdict, /соответствует требованиям промышленной безопасности и может быть применён/);
+  assert.match(ok.termText, /срок дальнейшей безопасной эксплуатации/);
+  assert.equal(I.assessConclusion([s], { date: '2026-12-04', term: '4' }).term, 4);
+  const warn = I.assessConclusion([{ ...s, status: 'warn' }], {});
+  assert.match(warn.verdict, /не в полной мере соответствует[\s\S]*при условии выполнения мероприятий/);
+  const fail = I.assessConclusion([s, { ...s, status: 'fail', title: 'Вибродиагностика', life: null }], {});
+  assert.match(fail.verdict, /не соответствует[\s\S]*Вибродиагностика[\s\S]*не допускается/);
+  assert.equal(fail.term, null);
+});
+
+test('DOCX export: valid zip, CRC, Word parts, charts, seal', async () => {
+  const doc = I.buildReport({ object: 'Сосуд <В-1> & Ко', number: '42-ТУ-1', date: '2026-12-04' }, [wallSec()]);
+  const sealed = await I.sealDocument(doc);
+  const bytes = await I.buildDocx(sealed, { rasterize: async () => new Uint8Array([137, 80, 78, 71]) });
+  assert.deepEqual([...bytes.subarray(0, 4)], [0x50, 0x4b, 0x03, 0x04]);
+  const files = I.unzip(bytes); // throws on CRC mismatch
+  for (const f of ['[Content_Types].xml', '_rels/.rels', 'word/document.xml', 'word/styles.xml', 'word/_rels/document.xml.rels', 'docProps/core.xml']) assert.ok(files[f], f);
+  const xml = new TextDecoder().decode(files['word/document.xml']);
+  assert.ok(xml.includes('Сосуд &lt;В-1&gt; &amp; Ко'));
+  assert.ok(xml.includes(sealed.seal.code));
+  assert.ok(xml.includes('9. Выводы'));
+  assert.ok(Object.keys(files).some((f) => /^word\/media\/chart\d+\.svg$/.test(f)));
+  assert.deepEqual([...files['word/media/chart1.png']], [137, 80, 78, 71]);
+  assert.equal(I.crc32(new TextEncoder().encode('123456789')), 0xcbf43926);
+});
+
+test('legacy inspectra-report/1 documents still render and verify', async () => {
+  const doc = I.buildReport({ object: 'Сосуд' }, [wallSec()]);
+  const legacy = { ...doc, format: 'inspectra-report/1', verdict: undefined };
+  const sealed = await I.sealDocument(legacy);
+  const html = I.renderReportHtml(sealed);
+  assert.ok(html.includes('Сосуд'));
+  assert.equal((await I.verifyDocument(I.extractSealed(html))).ok, true);
+  assert.ok((await I.buildDocx(sealed)).length > 1000);
+});

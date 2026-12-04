@@ -11,5 +11,6 @@ export * from './charts.js';
 export * from './sections.js';
 export * from './seal.js';
 export * from './report.js';
+export * from './docx.js';
 export { sha256 } from './sha256.js';
 export * as ed25519 from './ed25519.js';

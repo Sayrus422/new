@@ -221,6 +221,41 @@ function renderResult(mod, res, ctx) {
 }
 
 // ---------------------------------------------------------------------------- app
+const OLD_BASIS = 'ФНП «Правила проведения экспертизы промышленной безопасности» (приказ Ростехнадзора № 420 от 20.10.2020)';
+function loadMeta() {
+  const base = { number: 'ЭПБ-0001/2026', date: new Date().toISOString().slice(0, 10), city: '', title: I.DEFAULT_TITLE, organization: 'ООО «Экспертная организация»', license: '', head: '', expert: '', expertId: '', experts: '', customer: '', opo: '', object: 'Сосуд В-1, рег. № 12345', objectInfo: '', purpose: I.DEFAULT_PURPOSE, basis: I.DEFAULT_BASIS, documents: '', works: '', term: '', appendices: '' };
+  const saved = LS.get('meta', null) ?? {};
+  if (saved.basis === OLD_BASIS) delete saved.basis; // v1.0 default → full list of NPA
+  for (const k of Object.keys(saved)) if (saved[k] == null) delete saved[k];
+  return { ...base, ...saved };
+}
+const META_GROUPS = [
+  ['Реквизиты заключения', ['number', 'date', 'city', 'title']],
+  ['Экспертная организация и эксперты', ['organization', 'license', 'head', 'expert', 'expertId', 'experts']],
+  ['Объект и заказчик', ['customer', 'opo', 'object', 'objectInfo', 'purpose']],
+  ['НПА, документы, мероприятия', ['basis', 'documents', 'works', 'appendices']],
+  ['Срок эксплуатации', ['term']],
+];
+
+/** SVG → PNG (2×) through a canvas, for the Word fallback image. */
+function rasterizeSvg(svg, w, h) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    img.onload = () => {
+      const k = 2, c = document.createElement('canvas');
+      c.width = Math.round(w * k); c.height = Math.round(h * k);
+      const g = c.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      c.toBlob(async (b) => resolve(b ? new Uint8Array(await b.arrayBuffer()) : null), 'image/png');
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+    img.src = url;
+  });
+}
+
 export function mountInspectra(root, opts = {}) {
   const demo = Boolean(opts.demo);
   const verifyUrl = opts.verifyUrl ?? (typeof location !== 'undefined' && /^https?:/.test(location.protocol) && !/localhost|127\.0\.0\.1/.test(location.host) ? `${location.origin}/#verify` : 'https://inspectra-ivory.vercel.app/#verify');
@@ -230,7 +265,7 @@ export function mountInspectra(root, opts = {}) {
     extra: Object.fromEntries(MODULES.map((m) => [m.id, {}])),
     last: {}, status: {},
     sections: LS.get('sections', []),
-    meta: LS.get('meta', null) ?? { number: 'ЭПБ-0001/2026', date: new Date().toISOString().slice(0, 10), organization: 'ООО «Экспертная организация»', object: 'Сосуд В-1, рег. № 12345', customer: '', expert: '', basis: 'ФНП «Правила проведения экспертизы промышленной безопасности» (приказ Ростехнадзора № 420 от 20.10.2020)' },
+    meta: loadMeta(),
     conclusion: LS.get('conclusion', ''),
     key: LS.get('expertKey', null),
     sign: LS.get('sign', true),
@@ -384,20 +419,19 @@ export function mountInspectra(root, opts = {}) {
       <div class="ix-head"><div class="grow"><h3>Заключение и печать</h3><p>Соберите разделы в документ, опечатайте хешем SHA-256 и подпишите ключом эксперта Ed25519</p></div><span class="ix-chip">SHA-256 · Ed25519</span></div>
       <div class="ix-body ix-wide"><form class="ix-form" data-meta autocomplete="off">
         ${demo ? '<div class="note">Онлайн-демо: в документ добавляется водяной знак «ДЕМО». Полная версия печатает без него.</div>' : ''}
-        <div class="row2"><label class="f"><span>Номер</span><input name="number" value="${esc(m.number)}"></label><label class="f"><span>Дата</span><input name="date" type="date" value="${esc(m.date)}"></label></div>
-        <label class="f"><span>Экспертная организация</span><input name="organization" value="${esc(m.organization)}"></label>
-        <label class="f"><span>Объект экспертизы</span><input name="object" value="${esc(m.object)}"></label>
-        <label class="f"><span>Заказчик</span><input name="customer" value="${esc(m.customer)}"></label>
-        <label class="f"><span>Эксперт (Ф.И.О., № аттестата)</span><input name="expert" value="${esc(m.expert)}"></label>
-        <label class="f"><span>Основание</span><input name="basis" value="${esc(m.basis)}"></label>
+        ${META_GROUPS.map(([g, keys], gi) => `<details class="mgrp"${gi === 0 ? ' open' : ''}><summary>${g}</summary>${keys.map((k) => {
+          const [, label, kind] = I.META_FIELDS.find((f) => f[0] === k);
+          const v = esc(m[k] ?? '');
+          return `<label class="f"><span>${esc(label)}</span>${kind === 'text' ? `<textarea name="${k}" rows="${k === 'basis' ? 5 : 3}" class="prose">${v}</textarea>` : `<input name="${k}" ${kind === 'date' ? 'type="date"' : ''} value="${v}">`}</label>`;
+        }).join('')}</details>`).join('')}
         <div class="sep"></div>
         <label class="f"><span>Разделы <em>${state.sections.length ? 'порядок можно менять' : ''}</em></span></label>
         <div class="secs" data-secs>${state.sections.length ? state.sections.map((s, i) => `<div class="secrow"><b>${String(i + 1).padStart(2, '0')}</b><div><div class="t">${esc(s.title)}</div><div class="s">${esc(s.object)} · <span class="lv ${s.status}">${ST[s.status]}</span></div></div><div class="ops"><button data-up="${i}" title="Выше">↑</button><button data-down="${i}" title="Ниже">↓</button><button data-del="${i}" title="Удалить">✕</button></div></div>`).join('') : '<p class="hint" style="margin:0">Пока пусто. Выполните расчёт в модулях 01–04 и нажмите «＋ В заключение».</p>'}</div>
-        <label class="f"><span>Выводы <em>пусто — сформируются автоматически</em></span><textarea name="conclusion" rows="6" placeholder="Автоматические выводы по результатам разделов">${esc(state.conclusion)}</textarea></label>
+        <label class="f"><span>Выводы <em>пусто — по п. 35 ФНП № 420 автоматически</em></span><textarea name="conclusion" rows="6" placeholder="Автоматические выводы по результатам разделов">${esc(state.conclusion)}</textarea></label>
         <div class="sep"></div>
         <label class="f"><span>Электронная подпись эксперта</span></label>
         <div data-keyui></div>
-        <div class="btns" style="margin-top:12px"><button class="btn pri" data-seal ${state.sections.length ? '' : 'disabled'}>Опечатать и скачать</button><button class="btn gh" data-print ${state.sections.length ? '' : 'disabled'}>Печать / PDF</button><button class="btn gh sm" data-json ${state.sections.length ? '' : 'disabled'}>JSON</button></div>
+        <div class="btns" style="margin-top:12px"><button class="btn pri" data-seal ${state.sections.length ? '' : 'disabled'}>Опечатать и скачать</button><button class="btn gh" data-docx ${state.sections.length ? '' : 'disabled'}>Word (.docx)</button><button class="btn gh" data-print ${state.sections.length ? '' : 'disabled'}>Печать / PDF</button><button class="btn gh sm" data-json ${state.sections.length ? '' : 'disabled'}>JSON</button></div>
         <div data-sealres></div>
       </form>
       <div class="ix-out"><div class="paper"><iframe data-preview sandbox="allow-same-origin" title="Предпросмотр заключения"></iframe></div></div></div>`;
@@ -437,6 +471,16 @@ export function mountInspectra(root, opts = {}) {
     main.querySelector('[data-seal]').onclick = async (e) => {
       e.preventDefault();
       try { const { sealed, html } = await sealNow(); download(`${fname()}.html`, html, 'text/html'); showSeal(sealed); toast(`Опечатано: ${sealed.seal.code}`); } catch (err) { toast(err.message); }
+    };
+    main.querySelector('[data-docx]').onclick = async (e) => {
+      e.preventDefault();
+      const btn = e.currentTarget; btn.disabled = true;
+      try {
+        const { sealed } = await sealNow();
+        const bytes = await I.buildDocx(sealed, { demo, verifyUrl, rasterize: rasterizeSvg });
+        download(`${fname()}.docx`, bytes, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+        showSeal(sealed); toast(`Word-документ готов · печать ${sealed.seal.code}`);
+      } catch (err) { toast(err.message); } finally { btn.disabled = false; }
     };
     main.querySelector('[data-print]').onclick = async (e) => {
       e.preventDefault();

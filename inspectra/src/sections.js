@@ -19,6 +19,8 @@ export function num(v, d = 2) {
   const [i, f] = s.split('.');
   return i.replace(/\B(?=(\d{3})+(?!\d))/g, '\u2009') + (f ? `,${f}` : '');
 }
+const fin = (v) => (Number.isFinite(v) ? Math.round(v * 100) / 100 : null);
+const q = (o) => (o ? `«${o}»` : '');
 export const years = (v) => (v === Infinity || v > 100 ? '> 100' : num(v, 1));
 
 export const STATUS_TEXT = { ok: 'Соответствует', warn: 'Требует внимания', fail: 'Не соответствует' };
@@ -74,9 +76,16 @@ export function wallSection(input, r, { theme = 'light', grid = null } = {}) {
   const verdict = r.margin < 0
     ? `Фактическая толщина ${num(r.sActual)} мм меньше отбраковочной ${num(r.sReject)} мм. Элемент не соответствует требованиям прочности; эксплуатация при давлении ${num(r.pDesign ?? 0, 3)} МПа недопустима без ремонта или снижения параметров${r.pAllowed != null ? ` (допускаемое давление ${num(r.pAllowed, 3)} МПа)` : ''}.`
     : `Фактическая толщина ${num(r.sActual)} мм превышает отбраковочную ${num(r.sReject)} мм на ${num(r.margin)} мм. При скорости коррозии ${num(r.rate, 3)} мм/год остаточный ресурс составляет ${years(r.life)} лет; следующий контроль толщины — не позднее чем через ${years(r.nextInspection)} лет.`;
+  const actions = r.margin < 0
+    ? [`Ремонт (замена) элемента ${q(input.object)} либо снижение рабочего давления${r.pAllowed != null ? ` до ${num(r.pAllowed, 3)} МПа` : ''} до выполнения ремонта`.replace('  ', ' ')]
+    : [`Контроль толщины стенки элемента ${q(input.object)} — не позднее чем через ${years(r.nextInspection)} лет`.replace('  ', ' ')];
   return {
     module: 'wall', title: 'Толщинометрия и остаточный ресурс', object: input.object || '', status: r.status,
     verdict, kpis, table, findings: r.warnings.map((text) => ({ level: 'warn', text })), charts,
+    life: fin(r.life), lifeLabel: 'по коррозионному износу',
+    refs: [g ? SHELLS[g.kind]?.ref : 'расчётная толщина задана в исходных данных', 'линейная модель коррозионного износа'].filter(Boolean),
+    work: `Ультразвуковая толщинометрия (${r.stats.n} замеров), расчёт отбраковочной толщины и остаточного ресурса`,
+    actions,
   };
 }
 
@@ -116,7 +125,16 @@ export function pittingSection(input, r, { theme = 'light' } = {}) {
   const findings = [];
   if (r.r2 != null && r.r2 < 0.85) findings.push({ level: 'warn', text: `Слабое соответствие распределению Гумбеля (R² = ${num(r.r2, 2)}): возможно несколько механизмов коррозии, увеличьте число участков` });
   if (r.n < 6) findings.push({ level: 'warn', text: `Мало участков (k = ${r.n}); для надёжной экстраполяции рекомендуется не менее 6–10` });
-  return { module: 'pitting', title: 'Питтинговая коррозия: экстремальная статистика', object: input.object || '', status: r.status, verdict, kpis, table, findings, charts: [{ title: 'График Гумбеля', svg }] };
+  const actions = r.status === 'fail'
+    ? [`Ремонт участков с питтинговой коррозией ${q(input.object)} (наплавка, вварка заплат или замена) с последующим контролем`.replace('  ', ' ')]
+    : r.status === 'warn' ? [`Дополнительный контроль глубины питтинга ${q(input.object)} при следующем техническом диагностировании`.replace('  ', ' ')] : [];
+  return {
+    module: 'pitting', title: 'Питтинговая коррозия: экстремальная статистика', object: input.object || '', status: r.status, verdict, kpis, table, findings, charts: [{ title: 'График Гумбеля', svg }],
+    life: r.life != null ? fin(r.life) : null, lifeLabel: 'по питтинговой коррозии',
+    refs: ['ASTM G46 (оценка питтинговой коррозии)', 'распределение экстремальных значений Гумбеля'],
+    work: `Измерение максимальной глубины питтинга на ${r.n} участках, статистическая экстраполяция на всю поверхность`,
+    actions,
+  };
 }
 
 // --- vibration ----------------------------------------------------------------
@@ -170,7 +188,15 @@ export function vibrationSection(input, r, { theme = 'light' } = {}) {
   const findings = [{ level: r.iso.status, text: r.iso.text }, ...r.findings];
   const bad = r.findings.filter((f) => f.level === 'fail').map((f) => f.text.split(':')[0]);
   const verdict = `Общий уровень вибрации ${num(r.vrms)} мм/с СКЗ — ${r.iso.text.replace(/^Зона/, 'зона')}.` + (bad.length ? ` По спектру огибающей выявлены признаки дефекта: ${bad.join(', ').toLowerCase()}. Рекомендуется замена подшипника / повторное измерение через 2–4 недели.` : r.findings.length ? ' Есть отдельные признаки развивающихся дефектов — рекомендуется сократить интервал контроля.' : ' Признаков дефектов подшипников и вала не выявлено.');
-  return { module: 'vibration', title: 'Вибродиагностика', object: input.object || '', status: r.status, verdict, kpis, table, findings, charts };
+  const actions = r.status === 'fail'
+    ? [`Устранение выявленных дефектов ${q(input.object)}${bad.length ? ` (${bad.join(', ').toLowerCase()})` : ''} и повторный вибродиагностический контроль после ремонта`.replace('  ', ' ')]
+    : r.status === 'warn' ? [`Сократить интервал вибродиагностического контроля ${q(input.object)} до 2–4 недель`.replace('  ', ' ')] : [];
+  return {
+    module: 'vibration', title: 'Вибродиагностика', object: input.object || '', status: r.status, verdict, kpis, table, findings, charts,
+    life: null, refs: ['ISO 10816-3 / ISO 20816-3 (оценка вибрации по СКЗ виброскорости)', 'метод огибающей (диагностика подшипников качения)'],
+    work: 'Вибродиагностический контроль: СКЗ виброскорости 10–1000 Гц, спектр огибающей',
+    actions,
+  };
 }
 
 // --- fatigue ------------------------------------------------------------------
@@ -212,5 +238,14 @@ export function fatigueSection(input, r, series, { theme = 'light' } = {}) {
   const findings = [];
   if (r.cutoff && r.maxRange < r.cutoff) findings.push({ level: 'ok', text: 'Все размахи ниже предела отсечки Δσ_L — повреждение не накапливается' });
   if (r.knee && r.maxRange > r.knee) findings.push({ level: 'warn', text: `Есть циклы выше предела выносливости Δσ_D = ${num(r.knee, 1)} МПа — основной вклад в повреждение` });
-  return { module: 'fatigue', title: 'Усталость: Rainflow и правило Майнера', object: input.object || '', status: r.status, verdict, kpis, table, findings, charts };
+  const actions = r.status === 'fail'
+    ? [`Неразрушающий контроль узла ${q(input.object)} на наличие трещин (ВИК, МПД/ПВК, УЗК) до возобновления эксплуатации`.replace('  ', ' ')]
+    : r.status === 'warn' ? [`Неразрушающий контроль узла ${q(input.object)} на трещины при каждом техническом диагностировании`.replace('  ', ' ')] : [];
+  return {
+    module: 'fatigue', title: 'Усталость: Rainflow и правило Майнера', object: input.object || '', status: r.status, verdict, kpis, table, findings, charts,
+    life: fin(r.remainingYears), lifeLabel: 'по усталости',
+    refs: ['ASTM E1049 (схематизация методом «дождя»)', 'EN 1993-1-9 (кривые усталости, правило Пальмгрена — Майнера)'],
+    work: 'Расчёт усталостной долговечности по истории нагружения (Rainflow, правило Майнера)',
+    actions,
+  };
 }

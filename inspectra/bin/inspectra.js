@@ -13,8 +13,11 @@ const HELP = `Inspectra ${I.VERSION} — инструменты эксперти
                       [--rpm 1797] [--bearing 6205 | --n 9 --d 7.94 --pitch 39.04 --angle 0] [--group 1|2] [--flexible]
   inspectra fatigue   <история.csv> (--category 71 [--gamma 1.15] | --C 2e12 --m 3 [--limit 40]) [--scale 1]
                       [--block-hours 24] [--served 15] [--dlim 1] [--column 0]
-  inspectra report    <раздел.json …> [--object …] [--expert …] [--number …] [--organization …] [--customer …]
-                      [--key expert.key] [--signer "Ф.И.О."] [-o report.html]
+  inspectra report    <раздел.json …> [--meta заключение.json] [--number …] [--object …] [--expert …] [--expert-id …]
+                      [--organization …] [--license …] [--head …] [--customer …] [--opo …] [--term 8]
+                      [--key expert.key] [--signer "Ф.И.О."] [-o report.html] [--docx [report.docx]]
+                      поля --meta: number, date, city, title, organization, license, head, expert, expertId,
+                      experts, customer, opo, object, objectInfo, purpose, basis, documents, works, term, appendices
   inspectra keygen    [-o expert.key]            ключ электронной подписи эксперта (Ed25519)
   inspectra verify    <report.html|report.json> [--pub <ключ>]
   inspectra demo-wav  [-o demo.wav] [--defect outer|inner|ball|none]
@@ -120,12 +123,23 @@ async function main() {
     case 'report': {
       if (!pos.length) throw new Error('укажите файлы разделов (*.json, см. --json у команд)');
       const sections = pos.map((f) => JSON.parse(fs.readFileSync(f, 'utf8')));
-      const doc = I.buildReport({ object: flags.object, expert: flags.expert, number: flags.number, organization: flags.organization, customer: flags.customer, basis: flags.basis }, sections, flags.conclusion);
+      const meta = flags.meta ? JSON.parse(fs.readFileSync(flags.meta, 'utf8')) : {};
+      for (const [k] of I.META_FIELDS) {
+        const flag = k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+        if (flags[flag] !== undefined && flags[flag] !== true) meta[k] = String(flags[flag]).replace(/\\n/g, '\n');
+      }
+      const doc = I.buildReport(meta, sections, flags.conclusion);
       const privateKey = flags.key ? fs.readFileSync(flags.key, 'utf8').trim().split(/\s+/)[0] : undefined;
-      const sealed = await I.sealDocument(doc, { privateKey, signer: flags.signer ?? flags.expert });
+      const sealed = await I.sealDocument(doc, { privateKey, signer: flags.signer ?? meta.expert });
       const out = flags.o ?? 'inspectra-report.html';
       fs.writeFileSync(out, I.renderReportHtml(sealed));
       console.log(`${C.g}✔${C.x} ${out} · печать ${C.b}${sealed.seal.code}${C.x}${sealed.seal.sig ? ` · ЭП ${sealed.seal.sig.fingerprint}` : ''}`);
+      if (flags.docx) {
+        const docxOut = flags.docx === true ? out.replace(/\.html?$/i, '') + '.docx' : flags.docx;
+        fs.writeFileSync(docxOut, await I.buildDocx(sealed));
+        console.log(`${C.g}✔${C.x} ${docxOut} · Word (графики — SVG, Word 2016+/365)`);
+      }
+      console.log(`  ${sealed.verdict.status === 'fail' ? C.r : ''}${sealed.verdict.text}${C.x}${sealed.verdict.term != null ? `\n  срок дальнейшей безопасной эксплуатации: ${sealed.verdict.term} лет${sealed.verdict.until ? ` (до ${I.ruDate(sealed.verdict.until)})` : ''}` : ''}`);
       return;
     }
     case 'keygen': {
