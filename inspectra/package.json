@@ -1,0 +1,52 @@
+{
+  "name": "inspectra",
+  "version": "1.0.0",
+  "description": "Инструменты экспертизы промышленной безопасности: толщинометрия и остаточный ресурс (ГОСТ 34233.2), питтинг (Gumbel), вибродиагностика (ISO 20816, огибающая), усталость (Rainflow + Miner), опечатанные заключения (SHA-256 + Ed25519). Zero dependencies.",
+  "type": "module",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "inspectra": "./bin/inspectra.js"
+  },
+  "files": [
+    "src",
+    "bin",
+    "app",
+    "examples",
+    "scripts/serve-app.js",
+    "README.md",
+    "LICENSE.md"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "pack:store": "npm pack --pack-destination downloads",
+    "store": "node scripts/dev-store.js",
+    "app": "node scripts/serve-app.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "industrial-safety",
+    "inspection",
+    "remaining-life",
+    "wall-thickness",
+    "corrosion",
+    "gumbel",
+    "pitting",
+    "vibration",
+    "bearing",
+    "envelope-analysis",
+    "iso-10816",
+    "rainflow",
+    "fatigue",
+    "miner",
+    "eurocode",
+    "ndt"
+  ],
+  "license": "SEE LICENSE IN LICENSE.md",
+  "sideEffects": false
+}

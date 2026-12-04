@@ -1,0 +1,150 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as I from '../src/index.js';
+
+const close = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg ?? ''} ${a} ≉ ${b} (±${tol})`);
+
+test('ГОСТ 34233.2: cylinder, sphere, elliptical head — thickness ↔ allowable pressure are inverse', () => {
+  const g = { kind: 'cylinder', p: 1.6, D: 1600, sigma: 147, phi: 1 };
+  close(I.requiredThickness(g), (1.6 * 1600) / (2 * 147 - 1.6), 1e-12);
+  for (const kind of ['cylinder', 'sphere', 'ellipticalHead', 'pipe']) {
+    const gg = { ...g, kind, phi: 0.9 };
+    const s = I.requiredThickness(gg);
+    close(I.allowablePressure(gg, s), gg.p, 1e-9, kind);
+  }
+  // standard 2:1 head equals R = D
+  close(I.requiredThickness({ ...g, kind: 'ellipticalHead' }), (1.6 * 1600) / (2 * 147 - 0.8), 1e-12);
+  assert.throws(() => I.requiredThickness({ ...g, p: 400 }));
+  assert.ok(I.applicability({ ...g }, 200).length > 0, 'thick wall flagged');
+});
+
+test('Student-t quantiles match tables', () => {
+  close(I.tQuantile(0.95, 10), 1.8125, 1e-3);
+  close(I.tQuantile(0.975, 5), 2.5706, 1e-3);
+  close(I.tQuantile(0.99, 30), 2.4573, 1e-3);
+  close(I.normQuantile(0.975), 1.95996, 1e-4);
+});
+
+test('residual life: linear corrosion model and statistical lower bound', () => {
+  const r = I.assessWall({ readings: [12, 12, 12, 12, 12], sInitial: 14, years: 10, sRequired: 9 });
+  close(r.rate, 0.2, 1e-12);
+  close(r.life, 15, 1e-9);
+  close(r.nextInspection, 7.5, 1e-9);
+  assert.equal(r.status, 'ok');
+  const bad = I.assessWall({ readings: [8.5, 8.7, 8.6], sInitial: 12, years: 20, sRequired: 9 });
+  assert.equal(bad.status, 'fail');
+  assert.equal(bad.life, 0);
+  const st = I.thicknessStats([11, 11.2, 11.4, 11.6, 11.8]);
+  assert.ok(st.lowerBound < st.min, 'prediction bound is below the measured minimum for a wide scatter');
+  const parsed = I.parseTable('# header\n11,2;11,4\n11,0\t10,9\n');
+  assert.deepEqual(parsed, [[11.2, 11.4], [11, 10.9]]);
+});
+
+test('Gumbel pitting extrapolation', () => {
+  const maxima = [0.62, 0.85, 0.74, 1.02, 0.55, 0.81, 0.93, 0.7, 0.78, 1.08];
+  const r = I.assessPitting({ maxima, sampleArea: 0.01, totalArea: 6, wall: 11.1, sReject: 8.76, years: 18 });
+  close(r.T, 600, 1e-9);
+  assert.ok(r.predicted > Math.max(...maxima), 'extrapolated depth exceeds the sample maximum');
+  close(r.depthForReturn(r.T), r.lambda + r.alpha * -Math.log(-Math.log(1 - 1 / 600)), 1e-12);
+  assert.ok(r.r2 > 0.9);
+  assert.ok(r.pExceed > 0 && r.pExceed < 1);
+  close(r.exceedance(r.p99, r.T), 0.01, 1e-9);
+});
+
+test('rainflow — ASTM E1049 worked example', () => {
+  const c = I.rainflow([-2, 1, -3, 5, -1, 3, -4, 4, -2]);
+  const byRange = {};
+  for (const x of c) byRange[x.range] = (byRange[x.range] ?? 0) + x.count;
+  assert.deepEqual(byRange, { 3: 0.5, 4: 1.5, 6: 0.5, 8: 1, 9: 0.5 });
+});
+
+test('EN 1993-1-9 S-N curve knee points and Miner damage', () => {
+  const sn = I.snCurve({ type: 'ec3', category: 80 });
+  close(sn.cycles(80), 2e6, 1e-3);
+  close(sn.cycles(0.737 * 80), 5e6, 5e3);
+  assert.equal(sn.cycles(0.549 * 0.737 * 80 - 0.01), Infinity);
+  const series = Array.from({ length: 201 }, (_, i) => (i % 2 ? 100 : 0)); // 100 cycles of 100 MPa
+  const r = I.fatigueLife(series, { curve: { type: 'ec3', category: 80 }, blockHours: 1 });
+  close(r.totalCycles, 100, 1e-9);
+  close(r.damagePerBlock, 100 / (2e6 * (80 / 100) ** 3), 1e-12);
+});
+
+test('bearing frequencies (SKF 6205, 1797 rpm — CWRU reference values)', () => {
+  const f = I.bearingFrequencies({ rpm: 1797, ...I.BEARINGS['6205-2RS (SKF)'] });
+  close(f.BPFO, 107.36, 0.05);
+  close(f.BPFI, 162.19, 0.05);
+  close(f.BSF, 70.58, 0.05);
+  close(f.FTF, 11.93, 0.02);
+});
+
+test('vibration: ISO velocity of a pure sine is exact, defects are found, healthy bearing is clean', () => {
+  const fs = 8192, n = fs * 4, f0 = 50, vrms = 4; // mm/s RMS
+  const a = new Float64Array(n);
+  const A = ((vrms * Math.SQRT2) / 1000) * 2 * Math.PI * f0; // m/s² peak
+  for (let i = 0; i < n; i++) a[i] = A * Math.sin((2 * Math.PI * f0 * i) / fs);
+  const r = I.analyzeVibration(a, { fs, unit: 'ms2' });
+  close(r.vrms, vrms, 0.04);
+  assert.equal(r.iso.zone, 'C');
+  for (const [defect, key] of [['outer', 'BPFO'], ['inner', 'BPFI'], ['ball', 'BSF']]) {
+    const d = I.demoSignal({ defect, seconds: 3 });
+    const v = I.analyzeVibration(d.samples, { fs: d.fs, rpm: d.rpm, bearing: d.bearing });
+    assert.equal(v.bearing[key].level, 'fail', `${defect} detected`);
+  }
+  for (let seed = 1; seed <= 6; seed++) {
+    const d = I.demoSignal({ defect: 'none', seed, seconds: 3 });
+    const v = I.analyzeVibration(d.samples, { fs: d.fs, rpm: d.rpm, bearing: d.bearing });
+    for (const [k, b] of Object.entries(v.bearing)) assert.equal(b.level, 'ok', `no false alarm on ${k} (seed ${seed})`);
+  }
+});
+
+test('WAV encode/decode round trip', () => {
+  const x = Float64Array.from({ length: 1000 }, (_, i) => Math.sin(i / 10) * 0.8);
+  const w = I.decodeWav(I.encodeWav(x, 12000));
+  assert.equal(w.fs, 12000);
+  assert.equal(w.channels[0].length, 1000);
+  close(w.channels[0][123], x[123], 1e-4);
+});
+
+test('report seal: intact, tamper-evident, signed', async () => {
+  const wall = I.assessWall({ readings: [11.6, 11.4, 11.2, 11.5, 11.3], sInitial: 14, years: 18, geometry: { kind: 'cylinder', p: 1.6, D: 1600, sigma: 147 } });
+  const doc = I.buildReport({ object: 'Сосуд', expert: 'Иванов' }, [I.wallSection({ object: 'Обечайка', sInitial: 14, years: 18, geometry: { kind: 'cylinder', p: 1.6, D: 1600, sigma: 147 } }, wall)]);
+  const key = await I.generateExpertKey();
+  const sealed = await I.sealDocument(doc, { privateKey: key.privateKey, signer: 'Иванов' });
+  assert.match(sealed.seal.code, /^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+  const ok = await I.verifyDocument(I.extractSealed(I.renderReportHtml(sealed)), { publicKey: key.publicKey });
+  assert.equal(ok.ok, true);
+  assert.equal(ok.signatureValid, true);
+  assert.equal(ok.keyMatches, true);
+  const tampered = structuredClone(sealed);
+  tampered.sections[0].kpis[3].value = '99,9';
+  const bad = await I.verifyDocument(tampered);
+  assert.equal(bad.intact, false);
+  assert.equal(bad.ok, false);
+  const other = await I.generateExpertKey();
+  assert.equal((await I.verifyDocument(sealed, { publicKey: other.publicKey })).ok, false);
+  const forged = structuredClone(sealed);
+  forged.seal.sig.value = forged.seal.sig.value.replace(/^./, (c) => (c === 'A' ? 'B' : 'A'));
+  assert.equal((await I.verifyDocument(forged)).signatureValid, false);
+});
+
+test('charts produce valid SVG', () => {
+  const svg = I.lineChart({ series: [{ x: [0, 1, 2], y: [1, 3, 2] }], hlines: [{ y: 2, label: 'a<b' }] });
+  assert.match(svg, /^<svg[\s\S]*<\/svg>$/);
+  assert.ok(svg.includes('a&lt;b'));
+  assert.match(I.barChart({ bars: [{ label: '1', value: 2 }] }), /<rect/);
+  assert.match(I.heatmap({ grid: [[1, 2], [3, NaN]], lo: 0, hi: 3 }), /<svg/);
+});
+
+test('pure-JS SHA-256 and Ed25519 match FIPS / RFC 8032 vectors', async () => {
+  const hex = (b) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+  const { createHash } = await import('node:crypto');
+  for (const s of ['', 'abc', 'a'.repeat(55), 'a'.repeat(64), 'Экспертиза'.repeat(50)]) {
+    assert.equal(hex(I.sha256(new TextEncoder().encode(s))), createHash('sha256').update(s).digest('hex'));
+  }
+  const seed = Uint8Array.from('9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60'.match(/../g), (h) => parseInt(h, 16));
+  assert.equal(hex(I.ed25519.getPublicKey(seed)), 'd75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a');
+  const sig = I.ed25519.sign(new Uint8Array(0), seed);
+  assert.equal(hex(sig), 'e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b');
+  assert.equal(I.ed25519.verify(sig, new Uint8Array(0), I.ed25519.getPublicKey(seed)), true);
+  assert.equal(I.ed25519.verify(sig, new Uint8Array([1]), I.ed25519.getPublicKey(seed)), false);
+});

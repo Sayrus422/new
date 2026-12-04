@@ -1,0 +1,5 @@
+node_modules
+public/src/
+public/app/
+.vercel/
+.env*.local

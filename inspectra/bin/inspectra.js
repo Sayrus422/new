@@ -1,0 +1,168 @@
+#!/usr/bin/env node
+// Inspectra CLI — industrial-safety expertise calculations from the command line.
+import fs from 'node:fs';
+import * as I from '../src/index.js';
+
+const HELP = `Inspectra ${I.VERSION} — инструменты экспертизы промышленной безопасности
+
+Использование:
+  inspectra wall      --readings <файл|"11,2;11,4;…"> --s0 14 --years 18 [--kind cylinder|sphere|ellipticalHead|pipe
+                      --p 1.6 --D 1600 --sigma 147 --phi 1 --H 400 | --sR 9.2] [--c 0] [--object "Обечайка"]
+  inspectra pitting   --maxima <файл|список> --sample-area 0.01 --total-area 24 --wall 11.2 [--reject 8.8] [--years 18]
+  inspectra vibration <запись.wav|.csv> [--fs 25600] [--unit g|ms2|mms] [--scale 1] [--channel 0] [--column 0]
+                      [--rpm 1797] [--bearing 6205 | --n 9 --d 7.94 --pitch 39.04 --angle 0] [--group 1|2] [--flexible]
+  inspectra fatigue   <история.csv> (--category 71 [--gamma 1.15] | --C 2e12 --m 3 [--limit 40]) [--scale 1]
+                      [--block-hours 24] [--served 15] [--dlim 1] [--column 0]
+  inspectra report    <раздел.json …> [--object …] [--expert …] [--number …] [--organization …] [--customer …]
+                      [--key expert.key] [--signer "Ф.И.О."] [-o report.html]
+  inspectra keygen    [-o expert.key]            ключ электронной подписи эксперта (Ed25519)
+  inspectra verify    <report.html|report.json> [--pub <ключ>]
+  inspectra demo-wav  [-o demo.wav] [--defect outer|inner|ball|none]
+
+Общие флаги: --json <файл> сохранить раздел для отчёта · --quiet
+`;
+
+function parseArgs(argv) {
+  const pos = [], flags = {};
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '-o') { flags.o = argv[++i]; continue; }
+    if (a.startsWith('--')) {
+      const [k, v] = a.slice(2).split('=');
+      if (v !== undefined) flags[k] = v;
+      else if (i + 1 < argv.length && !argv[i + 1].startsWith('--')) flags[k] = argv[++i];
+      else flags[k] = true;
+    } else pos.push(a);
+  }
+  return { pos, flags };
+}
+
+const numF = (flags, k, def) => {
+  if (flags[k] === undefined) return def;
+  const v = Number(String(flags[k]).replace(',', '.'));
+  if (!Number.isFinite(v)) throw new Error(`--${k}: ожидается число`);
+  return v;
+};
+const listOrFile = (v) => (fs.existsSync(String(v)) ? fs.readFileSync(String(v), 'utf8') : String(v));
+
+const C = process.stdout.isTTY ? { r: '\x1b[31m', g: '\x1b[32m', y: '\x1b[33m', b: '\x1b[1m', d: '\x1b[2m', x: '\x1b[0m' } : { r: '', g: '', y: '', b: '', d: '', x: '' };
+const stColor = (s) => (s === 'fail' ? C.r : s === 'warn' ? C.y : C.g);
+
+function printSection(s) {
+  console.log(`\n${C.b}${s.title}${C.x}${s.object ? ` — ${s.object}` : ''}  ${stColor(s.status)}[${I.STATUS_TEXT[s.status]}]${C.x}`);
+  for (const k of s.kpis) console.log(`  ${k.label.padEnd(42)} ${k.status ? stColor(k.status) : ''}${k.value} ${k.unit}${C.x}`);
+  for (const f of s.findings) console.log(`  ${stColor(f.level)}•${C.x} ${f.text}`);
+  console.log(`\n  ${s.verdict}\n`);
+}
+
+function finish(section, flags) {
+  if (!flags.quiet) printSection(section);
+  if (flags.json) {
+    fs.writeFileSync(flags.json, JSON.stringify(section, null, 1));
+    console.log(`${C.d}раздел сохранён → ${flags.json}${C.x}`);
+  }
+  process.exitCode = section.status === 'fail' ? 2 : 0;
+}
+
+function geometryFrom(flags) {
+  if (flags.p === undefined) return null;
+  return { kind: flags.kind ?? 'cylinder', p: numF(flags, 'p'), D: numF(flags, 'D'), sigma: numF(flags, 'sigma'), phi: numF(flags, 'phi', 1), H: numF(flags, 'H') };
+}
+
+async function main() {
+  const [cmd, ...rest] = process.argv.slice(2);
+  const { pos, flags } = parseArgs(rest);
+  switch (cmd) {
+    case 'wall': {
+      if (!flags.readings) throw new Error('--readings обязателен');
+      const readings = I.parseNumbers(listOrFile(flags.readings));
+      const input = { object: flags.object ?? '', readings, sInitial: numF(flags, 's0'), years: numF(flags, 'years'), geometry: geometryFrom(flags), sRequired: numF(flags, 'sR'), c: numF(flags, 'c', 0), confidence: numF(flags, 'confidence', 0.95), minRate: numF(flags, 'min-rate') };
+      const r = I.assessWall(input);
+      return finish(I.wallSection(input, r), flags);
+    }
+    case 'pitting': {
+      const maxima = I.parseNumbers(listOrFile(flags.maxima ?? ''));
+      const input = { object: flags.object ?? '', maxima, sampleArea: numF(flags, 'sample-area'), totalArea: numF(flags, 'total-area'), wall: numF(flags, 'wall'), sReject: numF(flags, 'reject', 0), years: numF(flags, 'years'), method: flags.moments ? 'moments' : 'lsq' };
+      return finish(I.pittingSection(input, I.assessPitting(input)), flags);
+    }
+    case 'vibration': {
+      const file = pos[0];
+      if (!file) throw new Error('укажите файл записи (.wav или .csv)');
+      let samples, fs_ = numF(flags, 'fs');
+      const scale = numF(flags, 'scale', 1);
+      if (/\.wav$/i.test(file)) {
+        const w = I.decodeWav(fs.readFileSync(file));
+        samples = Array.from(w.channels[numF(flags, 'channel', 0)] ?? w.channels[0], (v) => v * scale);
+        fs_ = fs_ ?? w.fs;
+      } else {
+        samples = I.parseNumbers(fs.readFileSync(file, 'utf8'), numF(flags, 'column', 0)).map((v) => v * scale);
+      }
+      if (!fs_) throw new Error('--fs (частота дискретизации) обязательна для CSV');
+      let bearing = null, bearingName = null;
+      if (flags.bearing) {
+        const key = Object.keys(I.BEARINGS).find((k) => k.startsWith(String(flags.bearing)));
+        if (!key) throw new Error(`Нет геометрии подшипника ${flags.bearing}; задайте --n --d --pitch`);
+        bearing = I.BEARINGS[key]; bearingName = key;
+      } else if (flags.n) bearing = { n: numF(flags, 'n'), d: numF(flags, 'd'), D: numF(flags, 'pitch'), angle: numF(flags, 'angle', 0) };
+      const input = { object: flags.object ?? '', fs: fs_, unit: flags.unit ?? 'g', rpm: numF(flags, 'rpm'), bearing, bearingName, group: numF(flags, 'group', 2), foundation: flags.flexible ? 'flexible' : 'rigid' };
+      const r = I.analyzeVibration(samples, input);
+      return finish(I.vibrationSection(input, r), flags);
+    }
+    case 'fatigue': {
+      const file = pos[0];
+      if (!file) throw new Error('укажите файл истории напряжений');
+      const series = I.parseNumbers(fs.readFileSync(file, 'utf8'), numF(flags, 'column', 0));
+      const curve = flags.C ? { type: 'basquin', C: numF(flags, 'C'), m: numF(flags, 'm', 3), limit: numF(flags, 'limit', 0) } : { type: 'ec3', category: numF(flags, 'category', 71), gammaMf: numF(flags, 'gamma', 1) };
+      const input = { object: flags.object ?? '', curve, scale: numF(flags, 'scale', 1), blockHours: numF(flags, 'block-hours', 24), servedYears: numF(flags, 'served', 0), damageLimit: numF(flags, 'dlim', 1) };
+      const r = I.fatigueLife(series, input);
+      return finish(I.fatigueSection(input, r, input.scale !== 1 ? series.map((v) => v * input.scale) : series), flags);
+    }
+    case 'report': {
+      if (!pos.length) throw new Error('укажите файлы разделов (*.json, см. --json у команд)');
+      const sections = pos.map((f) => JSON.parse(fs.readFileSync(f, 'utf8')));
+      const doc = I.buildReport({ object: flags.object, expert: flags.expert, number: flags.number, organization: flags.organization, customer: flags.customer, basis: flags.basis }, sections, flags.conclusion);
+      const privateKey = flags.key ? fs.readFileSync(flags.key, 'utf8').trim().split(/\s+/)[0] : undefined;
+      const sealed = await I.sealDocument(doc, { privateKey, signer: flags.signer ?? flags.expert });
+      const out = flags.o ?? 'inspectra-report.html';
+      fs.writeFileSync(out, I.renderReportHtml(sealed));
+      console.log(`${C.g}✔${C.x} ${out} · печать ${C.b}${sealed.seal.code}${C.x}${sealed.seal.sig ? ` · ЭП ${sealed.seal.sig.fingerprint}` : ''}`);
+      return;
+    }
+    case 'keygen': {
+      const k = await I.generateExpertKey();
+      const out = flags.o ?? 'expert.key';
+      fs.writeFileSync(out, `${k.privateKey}\n`, { mode: 0o600 });
+      console.log(`${C.g}✔${C.x} закрытый ключ → ${out} (храните в секрете)\n  открытый ключ: ${C.b}${k.publicKey}${C.x}\n  отпечаток:     ${await I.keyFingerprint(k.publicKey)}`);
+      return;
+    }
+    case 'verify': {
+      const file = pos[0];
+      if (!file) throw new Error('укажите файл отчёта');
+      const r = await I.verifyDocument(I.extractSealed(fs.readFileSync(file, 'utf8')), { publicKey: flags.pub });
+      if (r.reason === 'no-seal') { console.log(`${C.r}✖ в файле нет печати Inspectra${C.x}`); process.exitCode = 1; return; }
+      console.log(r.intact ? `${C.g}✔ Документ не изменён${C.x} · печать ${r.code} · ${r.at}` : `${C.r}✖ ДОКУМЕНТ ИЗМЕНЁН после опечатывания${C.x} (печать ${r.code})`);
+      if (r.signed) console.log(r.signatureValid ? `${C.g}✔ ЭП эксперта подтверждает печать${C.x}${r.signer ? ` · ${r.signer}` : ''} · отпечаток ${r.fingerprint}` : `${C.r}✖ ЭП эксперта недействительна${C.x}`);
+      if (r.keyMatches === false) console.log(`${C.r}✖ Ключ подписи не совпадает с ожидаемым${C.x}`);
+      process.exitCode = r.ok ? 0 : 1;
+      return;
+    }
+    case 'demo-wav': {
+      const d = I.demoSignal({ defect: flags.defect ?? 'outer' });
+      const out = flags.o ?? 'demo.wav';
+      fs.writeFileSync(out, I.encodeWav(d.samples, d.fs, 4));
+      console.log(`${C.g}✔${C.x} ${out}: ${d.fs} Гц, 4 с, полная шкала = 4 g (используйте --scale 4), ${d.rpm} об/мин, подшипник 6205, дефект: ${d.defect}`);
+      return;
+    }
+    case undefined: case 'help': case '--help': case '-h':
+      console.log(HELP); return;
+    case '--version': case '-v':
+      console.log(I.VERSION); return;
+    default:
+      throw new Error(`неизвестная команда "${cmd}". inspectra --help`);
+  }
+}
+
+main().catch((e) => {
+  console.error(`${C.r}Ошибка:${C.x} ${e.message}`);
+  process.exitCode = 1;
+});

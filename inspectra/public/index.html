@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Inspectra — инструменты экспертизы промышленной безопасности</title>
+<meta name="description" content="Остаточный ресурс по толщинометрии (ГОСТ 34233.2), питтинг (Гумбель), вибродиагностика подшипников (ISO 20816, огибающая), усталость (Rainflow + Майнер) и заключение с криптографической печатью. В браузере, офлайн, без установки." />
+<meta property="og:title" content="Inspectra — экспертиза промышленной безопасности с точностью прибора" />
+<meta property="og:description" content="Шесть расчётных модулей эксперта ЭПБ и заключение, которое невозможно незаметно исправить. Работает офлайн." />
+<meta name="theme-color" content="#07090d" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23ffb020'/><stop offset='1' stop-color='%2322d3ee'/></linearGradient></defs><rect x='4' y='4' width='56' height='56' rx='14' fill='url(%23g)'/><rect x='16' y='16' width='32' height='32' rx='7' fill='%2307090d'/><path d='M20 36l7-9 6 7 4-5 7 7' stroke='%23ffb020' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
+<link rel="stylesheet" href="/app/app.css" />
+<style>
+  :root {
+    --bg: #05070a; --bg2: #0a0d13; --panel: #0e121a; --line: rgba(148,163,184,.12); --line2: rgba(148,163,184,.22);
+    --text: #e8ecf3; --muted: #8b95a8; --dim: #5d6779; --acc: #ffb020; --cy: #22d3ee; --ok: #34d399; --bad: #fb7185; --warn: #fbbf24; --ton: #0098ea;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: Inter, "Segoe UI Variable", "Segoe UI", Roboto, system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+  body::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -1;
+    background:
+      radial-gradient(900px 600px at 85% -10%, rgba(255,176,32,.10), transparent 60%),
+      radial-gradient(800px 600px at -10% 20%, rgba(34,211,238,.07), transparent 60%),
+      linear-gradient(rgba(148,163,184,.045) 1px, transparent 1px) 0 0 / 48px 48px,
+      linear-gradient(90deg, rgba(148,163,184,.045) 1px, transparent 1px) 0 0 / 48px 48px;
+    mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,.55) 60%, rgba(0,0,0,.25) 100%); }
+  a { color: var(--acc); text-decoration: none; }
+  code, pre, .mono { font-family: var(--mono); }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
+
+  nav.top { position: sticky; top: 0; z-index: 30; background: rgba(5,7,10,.72); backdrop-filter: blur(14px) saturate(140%); border-bottom: 1px solid var(--line); }
+  nav.top .wrap { display: flex; align-items: center; height: 64px; gap: 30px; }
+  .logo { display: flex; align-items: center; gap: 11px; font: 800 14px/1 var(--mono); letter-spacing: .24em; color: var(--text); }
+  .logo i { width: 26px; height: 26px; border-radius: 8px; background: conic-gradient(from 210deg, var(--acc), var(--cy), var(--acc)); position: relative; box-shadow: 0 0 22px rgba(255,176,32,.35); }
+  .logo i::after { content: ""; position: absolute; inset: 6px; border-radius: 4px; background: var(--bg); }
+  nav.top .links { display: flex; gap: 24px; font-size: 14px; }
+  nav.top .links a { color: var(--muted); transition: color .15s; } nav.top .links a:hover { color: var(--text); }
+  .spacer { flex: 1; }
+  @media (max-width: 900px) { nav.top .links { display: none; } }
+  @media (max-width: 560px) { nav.top [data-goverify] { display: none; } table.std { min-width: 620px; } }
+
+  .btn { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 12px; padding: 12px 20px; font: 700 15px/1 var(--sans); cursor: pointer; transition: transform .15s, filter .15s, background .15s; color: inherit; }
+  .btn.pri { background: linear-gradient(180deg, #ffc54d, var(--acc)); color: #1a1200; box-shadow: 0 10px 30px rgba(255,176,32,.25), inset 0 1px 0 rgba(255,255,255,.4); }
+  .btn.pri:hover { transform: translateY(-1px); filter: brightness(1.05); }
+  .btn.gh { background: rgba(255,255,255,.03); border: 1px solid var(--line2); color: var(--text); }
+  .btn.gh:hover { background: rgba(255,255,255,.07); }
+  .btn.ton { background: var(--ton); color: #fff; }
+  .btn.sm { padding: 9px 14px; font-size: 14px; }
+  .btn[disabled] { opacity: .55; cursor: wait; transform: none; }
+
+  header.hero { padding: 84px 0 50px; }
+  .hero-grid { display: grid; grid-template-columns: 1.02fr .98fr; gap: 56px; align-items: center; }
+  @media (max-width: 1020px) { .hero-grid { grid-template-columns: 1fr; } }
+  .eyebrow { display: inline-flex; align-items: center; gap: 9px; font: 600 12px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--acc); border: 1px solid rgba(255,176,32,.3); background: rgba(255,176,32,.06); padding: 8px 12px; border-radius: 999px; margin-bottom: 22px; }
+  .eyebrow::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 10px var(--acc); animation: pulse 2s infinite; }
+  @keyframes pulse { 50% { opacity: .35; } }
+  h1 { font-size: clamp(36px, 4.5vw, 58px); line-height: 1.02; margin: 0 0 22px; letter-spacing: -.04em; font-weight: 800; }
+  h1 em { font-style: normal; background: linear-gradient(92deg, var(--acc) 10%, #ffd27a 45%, var(--cy) 95%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lead { font-size: 19px; color: #c2c9d6; margin: 0 0 30px; max-width: 600px; }
+  .hero .btns { display: flex; gap: 12px; flex-wrap: wrap; }
+  .trust { margin-top: 30px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .trust span { font: 600 11.5px/1 var(--mono); color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 8px 11px; background: rgba(255,255,255,.015); }
+
+  .scope { position: relative; border-radius: 24px; border: 1px solid var(--line2); background: linear-gradient(180deg, #0b0f16, #070a0f); padding: 16px; box-shadow: 0 50px 140px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.02) inset; overflow: hidden; }
+  .scope::before { content: ""; position: absolute; inset: -1px; border-radius: 24px; padding: 1px; background: linear-gradient(140deg, rgba(255,176,32,.55), transparent 35%, transparent 65%, rgba(34,211,238,.45)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; }
+  .scope-top { display: flex; justify-content: space-between; align-items: center; font: 600 11px/1 var(--mono); color: var(--muted); letter-spacing: .08em; padding: 2px 4px 12px; }
+  .scope-top .rec { color: var(--bad); display: inline-flex; gap: 6px; align-items: center; } .scope-top .rec::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--bad); animation: pulse 1.2s infinite; }
+  .scope canvas { display: block; width: 100%; border-radius: 14px; background: #05080c; }
+  .readouts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+  .ro { background: rgba(255,255,255,.02); border: 1px solid var(--line); border-radius: 12px; padding: 9px 11px; }
+  .ro .l { font: 600 9.5px/1.2 var(--mono); color: var(--dim); letter-spacing: .08em; text-transform: uppercase; }
+  .ro .v { font: 700 17px/1.2 var(--mono); margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .ro .v small { font-size: 11px; color: var(--muted); font-weight: 500; margin-left: 3px; }
+  .ro.alarm { border-color: rgba(251,113,133,.4); background: rgba(251,113,133,.06); } .ro.alarm .v { color: #ffb3bf; }
+  @media (max-width: 560px) { .readouts { grid-template-columns: 1fr 1fr; } }
+
+  .strip { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: rgba(255,255,255,.012); }
+  .strip .wrap { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .strip div.s { padding: 26px 20px; border-left: 1px solid var(--line); }
+  .strip div.s:first-child { border-left: 0; }
+  .strip b { display: block; font: 800 28px/1.1 var(--mono); letter-spacing: -.02em; color: var(--text); }
+  .strip span { color: var(--muted); font-size: 13.5px; }
+  @media (max-width: 860px) { .strip .wrap { grid-template-columns: 1fr 1fr; } .strip div.s:nth-child(3) { border-left: 0; } .strip div.s { border-top: 1px solid var(--line); } }
+
+  section.block { padding: 96px 0; }
+  .kicker { font: 700 12px/1 var(--mono); color: var(--acc); letter-spacing: .14em; text-transform: uppercase; margin-bottom: 14px; }
+  h2 { font-size: clamp(30px, 3.8vw, 46px); line-height: 1.08; margin: 0 0 14px; letter-spacing: -.03em; }
+  .sub { color: var(--muted); margin: 0 0 40px; max-width: 760px; font-size: 17px; }
+
+  .mods { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  @media (max-width: 980px) { .mods { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 640px) { .mods { grid-template-columns: 1fr; } }
+  .mod { position: relative; background: linear-gradient(180deg, rgba(255,255,255,.025), rgba(255,255,255,.008)); border: 1px solid var(--line); border-radius: 20px; padding: 24px; overflow: hidden; transition: border-color .2s, transform .2s; }
+  .mod:hover { border-color: rgba(255,176,32,.35); transform: translateY(-2px); }
+  .mod .n { font: 700 12px/1 var(--mono); color: var(--acc); letter-spacing: .1em; }
+  .mod h3 { margin: 12px 0 8px; font-size: 19px; letter-spacing: -.01em; }
+  .mod p { margin: 0; color: var(--muted); font-size: 14.5px; }
+  .mod .std { margin-top: 16px; font: 600 11px/1.4 var(--mono); color: var(--cy); }
+  .mod svg.ic { position: absolute; right: 18px; top: 18px; width: 54px; height: 34px; opacity: .8; }
+
+  #tool .ix { min-height: 780px; }
+
+  .seal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; }
+  @media (max-width: 960px) { .seal-grid { grid-template-columns: 1fr; } }
+  .steps3 { display: grid; gap: 12px; }
+  .step { display: grid; grid-template-columns: 42px 1fr; gap: 14px; background: rgba(255,255,255,.02); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; }
+  .step b.k { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: rgba(255,176,32,.1); color: var(--acc); font: 800 14px var(--mono); }
+  .step h4 { margin: 0 0 2px; font-size: 16px; } .step p { margin: 0; color: var(--muted); font-size: 14.5px; }
+  .certificate { position: relative; background: #f7f8fa; color: #111827; border-radius: 18px; padding: 26px; box-shadow: 0 40px 120px rgba(0,0,0,.55); transform: rotate(-1.2deg); }
+  .certificate .hd { display: flex; justify-content: space-between; border-bottom: 3px solid #111827; padding-bottom: 10px; font-size: 13px; }
+  .certificate .hd b { font-size: 15px; }
+  .certificate .line { height: 9px; border-radius: 5px; background: #e3e7ee; margin: 12px 0; }
+  .certificate .stamp { display: grid; grid-template-columns: 84px 1fr; gap: 14px; align-items: center; border: 1px dashed #9aa4b2; border-radius: 12px; padding: 12px; margin-top: 18px; }
+  .certificate .badge { width: 84px; height: 84px; border-radius: 50%; border: 3px double #d9480f; display: grid; place-items: center; text-align: center; color: #d9480f; font: 800 9.5px/1.15 system-ui; letter-spacing: .06em; transform: rotate(-12deg); }
+  .certificate .code { font: 800 18px var(--mono); letter-spacing: .06em; }
+  .certificate .hash { font: 10px var(--mono); color: #5b6472; word-break: break-all; }
+  .tamper { position: absolute; right: -14px; top: -16px; background: var(--ok); color: #04130b; font: 800 12px var(--mono); padding: 8px 12px; border-radius: 10px; transform: rotate(4deg); box-shadow: 0 10px 30px rgba(52,211,153,.35); }
+
+  table.std { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+  table.std th, table.std td { text-align: left; padding: 14px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  table.std th { font: 600 11px/1 var(--mono); color: var(--dim); letter-spacing: .1em; text-transform: uppercase; }
+  table.std td:first-child { font-weight: 600; white-space: nowrap; } table.std td:nth-child(2) { font-family: var(--mono); font-size: 13px; color: var(--cy); } table.std td:last-child { color: var(--muted); }
+  @media (max-width: 760px) { table.std td:first-child { white-space: normal; } }
+
+  .code-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 960px) { .code-grid { grid-template-columns: 1fr; } }
+  pre { margin: 0; background: #070a0f; border: 1px solid var(--line); border-radius: 16px; padding: 20px; overflow: auto; font-size: 13px; line-height: 1.7; color: #cfd6e2; }
+  .c { color: #5d6779; } .k { color: #ff9ec7; } .s { color: #a5e8c3; } .f { color: #8fd3ff; } .o { color: var(--acc); }
+
+  .pricing { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  @media (max-width: 960px) { .pricing { grid-template-columns: 1fr; } }
+  .plan { background: linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.01)); border: 1px solid var(--line); border-radius: 22px; padding: 28px; display: flex; flex-direction: column; position: relative; }
+  .plan.featured { border-color: rgba(255,176,32,.6); box-shadow: 0 0 0 1px rgba(255,176,32,.35), 0 40px 100px rgba(255,176,32,.07); }
+  .plan.featured::before { content: "Выбор лабораторий"; position: absolute; top: -12px; left: 28px; background: var(--acc); color: #1a1200; font: 800 11px/1 var(--mono); padding: 6px 10px; border-radius: 999px; letter-spacing: .04em; }
+  .plan h3 { margin: 0; font-size: 20px; } .plan .who { color: var(--muted); font-size: 14px; margin: 4px 0 20px; }
+  .price { font: 800 46px/1 var(--mono); letter-spacing: -.04em; } .price small { font: 500 14px var(--sans); color: var(--muted); letter-spacing: 0; }
+  .tonprice { color: var(--ton); font: 600 14px var(--mono); margin: 8px 0 22px; min-height: 21px; }
+  .plan ul { list-style: none; padding: 0; margin: 0 0 26px; font-size: 14.5px; flex: 1; }
+  .plan li { padding: 7px 0 7px 26px; position: relative; color: #cdd3de; }
+  .plan li::before { content: ""; position: absolute; left: 2px; top: 13px; width: 12px; height: 6px; border-left: 2px solid var(--ok); border-bottom: 2px solid var(--ok); transform: rotate(-45deg); }
+  .plan .btn { justify-content: center; }
+  .paynote { color: var(--muted); font-size: 13.5px; text-align: center; margin-top: 22px; }
+
+  .card2 { background: rgba(255,255,255,.02); border: 1px solid var(--line); border-radius: 18px; padding: 22px; max-width: 760px; }
+  label.lb { display: block; font: 600 11px/1 var(--mono); color: var(--muted); margin: 14px 0 7px; text-transform: uppercase; letter-spacing: .08em; }
+  .fld, textarea.fld { width: 100%; background: #070a0f; color: var(--text); border: 1px solid var(--line2); border-radius: 10px; padding: 11px 13px; font: 14px var(--sans); outline: none; }
+  .fld:focus { border-color: rgba(255,176,32,.7); box-shadow: 0 0 0 3px rgba(255,176,32,.12); }
+  textarea.fld { font: 12px/1.5 var(--mono); min-height: 110px; resize: vertical; word-break: break-all; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+
+  details { background: rgba(255,255,255,.02); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; margin-bottom: 10px; }
+  summary { cursor: pointer; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+  summary::after { content: "+"; font: 700 18px var(--mono); color: var(--acc); } details[open] summary::after { content: "−"; }
+  details p { color: var(--muted); margin: 12px 0 0; font-size: 15px; }
+
+  footer { border-top: 1px solid var(--line); padding: 34px 0 54px; color: var(--muted); font-size: 13px; }
+  footer .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+
+  .modal { position: fixed; inset: 0; background: rgba(3,5,8,.75); backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; z-index: 80; padding: 16px; }
+  .modal.open { display: flex; }
+  .sheet { background: #0d1118; border: 1px solid var(--line2); border-radius: 20px; width: min(540px, 100%); max-height: 94vh; overflow: auto; padding: 28px; position: relative; box-shadow: 0 40px 120px rgba(0,0,0,.6); }
+  .sheet h3 { margin: 0 0 4px; font-size: 21px; } .sheet .muted { color: var(--muted); font-size: 14px; }
+  .close { position: absolute; top: 14px; right: 16px; background: transparent; border: 0; color: var(--muted); font-size: 24px; cursor: pointer; }
+  .steps { display: flex; gap: 6px; margin: 16px 0 18px; } .steps span { flex: 1; height: 4px; border-radius: 4px; background: var(--line2); } .steps span.on { background: var(--acc); }
+  .paybox { display: grid; grid-template-columns: 150px 1fr; gap: 16px; align-items: center; background: #070a0f; border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin: 14px 0; }
+  @media (max-width: 480px) { .paybox { grid-template-columns: 1fr; justify-items: center; } }
+  .paybox img { width: 150px; height: 150px; border-radius: 10px; background: #fff; padding: 6px; }
+  .amount { font: 800 28px var(--mono); color: var(--ton); letter-spacing: -.02em; }
+  .field { display: flex; align-items: center; gap: 8px; background: #070a0f; border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; margin-top: 6px; font-size: 13px; }
+  .field .mono { flex: 1; word-break: break-all; }
+  .copy { background: transparent; border: 1px solid var(--line2); color: var(--text); border-radius: 7px; padding: 4px 9px; font-size: 12px; cursor: pointer; white-space: nowrap; }
+  .alert { border-radius: 11px; padding: 11px 13px; font-size: 14px; margin-top: 12px; }
+  .alert.warn { background: rgba(251,191,36,.08); color: var(--warn); border: 1px solid rgba(251,191,36,.3); }
+  .alert.bad { background: rgba(251,113,133,.08); color: var(--bad); border: 1px solid rgba(251,113,133,.3); }
+  .alert.ok { background: rgba(52,211,153,.08); color: var(--ok); border: 1px solid rgba(52,211,153,.3); }
+  .spinner { width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; display: inline-block; animation: spin .8s linear infinite; vertical-align: -2px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 9px 16px; border-radius: 999px; font-size: 14px; font-weight: 600; opacity: 0; transition: opacity .2s; z-index: 90; pointer-events: none; }
+  .toast.show { opacity: 1; }
+  .reveal { opacity: 0; transform: translateY(14px); transition: opacity .7s ease, transform .7s ease; }
+  .reveal.in { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } }
+</style>
+</head>
+<body>
+
+<nav class="top">
+  <div class="wrap">
+    <a class="logo" href="#"><i></i>INSPECTRA</a>
+    <div class="links"><a href="#modules">Модули</a><a href="#tool">Демо</a><a href="#seal">Печать</a><a href="#standards">Стандарты</a><a href="#pricing">Тарифы</a><a href="#faq">Вопросы</a></div>
+    <div class="spacer"></div>
+    <a class="btn gh sm" href="#verify" data-goverify>Проверить заключение</a>
+    <a class="btn pri sm" href="#pricing">Купить</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow">Для экспертов ЭПБ, лабораторий НК и главных механиков</div>
+      <h1>Экспертиза промышленной безопасности — <em>с точностью прибора</em></h1>
+      <p class="lead">Inspectra — набор расчётных инструментов эксперта. В нём считаются остаточный ресурс по толщинометрии, питтинг, вибрационное состояние подшипников и усталость металла. Каждый расчёт превращается в готовый раздел заключения с криптографической печатью, поэтому незаметно исправить цифры в документе нельзя.</p>
+      <div class="btns"><a class="btn pri" href="#tool">Открыть инструменты →</a><a class="btn gh" href="#pricing">Тарифы от $49</a></div>
+      <div class="trust"><span>ГОСТ 34233.2</span><span>ISO 10816-3 / 20816-3</span><span>ASTM E1049</span><span>EN 1993-1-9</span><span>ASTM G46</span><span>0 зависимостей · офлайн</span></div>
+    </div>
+    <div class="scope" aria-hidden="true">
+      <div class="scope-top"><span>НАСОС Н-1 · ПОДШ. 6205 · 1797 ОБ/МИН</span><span class="rec">АНАЛИЗ</span></div>
+      <canvas id="scope" width="1120" height="560"></canvas>
+      <div class="readouts">
+        <div class="ro"><div class="l">СКЗ 10–1000 Гц</div><div class="v" id="roV">2,63<small>мм/с</small></div></div>
+        <div class="ro"><div class="l">Зона ISO</div><div class="v" style="color:var(--ok)">B</div></div>
+        <div class="ro"><div class="l">Эксцесс</div><div class="v" id="roK">12,3</div></div>
+        <div class="ro alarm"><div class="l">BPFO 107,4 Гц</div><div class="v">ДЕФЕКТ</div></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="strip">
+  <div class="wrap">
+    <div class="s"><b>&lt; 0,3 с</b><span>анализ вибрационной записи длиной 4 с: спектр, огибающая, диагноз</span></div>
+    <div class="s"><b>6 модулей</b><span>от расчёта толщины до проверки подлинности заключения</span></div>
+    <div class="s"><b>0 байт</b><span>ваших данных уходит на сервер: все расчёты идут в браузере</span></div>
+    <div class="s"><b>SHA-256</b><span>и подпись Ed25519 на каждом документе</span></div>
+  </div>
+</div>
+
+<section class="block" id="modules">
+  <div class="wrap">
+    <div class="kicker">Модули</div>
+    <h2>Всё, что эксперт считает в Excel. Только быстрее и без ошибок.</h2>
+    <p class="sub">Шесть модулей, написанных с нуля под задачи экспертизы промышленной безопасности: сосуды, трубопроводы, насосы, компрессоры, металлоконструкции.</p>
+    <div class="mods">
+      <div class="mod reveal"><svg class="ic" viewBox="0 0 54 34"><path d="M2 8h50M2 26h50" stroke="#5d6779" stroke-width="2"/><path d="M2 10q13 4 25 8t25 4" stroke="#ffb020" stroke-width="2.4" fill="none"/></svg><div class="n">01</div><h3>Толщинометрия и ресурс</h3><p>Отбраковочная толщина и допускаемое давление для обечаек, сфер, эллиптических днищ и труб. Модуль считает статистическую нижнюю границу толщины, скорость коррозии и остаточный ресурс, а таблицу из Excel превращает в карту толщин.</p><div class="std">ГОСТ 34233.2-2017 · ASME B31.3</div></div>
+      <div class="mod reveal"><svg class="ic" viewBox="0 0 54 34"><circle cx="8" cy="26" r="2.6" fill="#22d3ee"/><circle cx="17" cy="22" r="2.6" fill="#22d3ee"/><circle cx="25" cy="17" r="2.6" fill="#22d3ee"/><circle cx="33" cy="14" r="2.6" fill="#22d3ee"/><path d="M4 29L50 4" stroke="#ffb020" stroke-width="2.2"/><circle cx="48" cy="5" r="3.5" fill="#fb7185"/></svg><div class="n">02</div><h3>Питтинг: статистика экстремумов</h3><p>По самым глубоким язвам на 6–10 участках модуль прогнозирует максимальную глубину питтинга на всей поверхности. Он также показывает вероятность превысить допустимую глубину и ресурс по язвенной коррозии.</p><div class="std">ASTM G46 · распределение Гумбеля</div></div>
+      <div class="mod reveal"><svg class="ic" viewBox="0 0 54 34"><path d="M2 17h6l3-12 4 24 3-16 3 8 2-4h31" stroke="#ffb020" stroke-width="2.2" fill="none" stroke-linejoin="round"/></svg><div class="n">03</div><h3>Вибродиагностика</h3><p>Принимает записи WAV и CSV с любого виброанализатора. Считает СКЗ виброскорости и зону ISO, строит спектр огибающей и сам выбирает полосу по спектральному эксцессу. Находит дефекты колец, тел качения и сепаратора, а также дисбаланс, расцентровку и ослабление.</p><div class="std">ISO 10816-3 / 20816-3 · BPFO · BPFI · BSF · FTF</div></div>
+      <div class="mod reveal"><svg class="ic" viewBox="0 0 54 34"><rect x="4" y="20" width="6" height="12" fill="#22d3ee"/><rect x="13" y="12" width="6" height="20" fill="#22d3ee"/><rect x="22" y="16" width="6" height="16" fill="#22d3ee"/><rect x="31" y="24" width="6" height="8" fill="#ffb020"/><rect x="40" y="27" width="6" height="5" fill="#ffb020"/></svg><div class="n">04</div><h3>Усталость: Rainflow + Майнер</h3><p>Схематизирует историю напряжений методом «дождя» и считает повреждения по кривым усталости для 14 категорий деталей. Показывает расчётный, израсходованный и остаточный ресурс узла.</p><div class="std">ASTM E1049 · EN 1993-1-9</div></div>
+      <div class="mod reveal"><svg class="ic" viewBox="0 0 54 34"><rect x="12" y="2" width="30" height="30" rx="3" stroke="#5d6779" stroke-width="2" fill="none"/><path d="M18 10h18M18 16h18M18 22h11" stroke="#ffb020" stroke-width="2"/></svg><div class="n">05</div><h3>Заключение</h3><p>Разделы со всеми таблицами, графиками и автоматическими выводами собираются в документ A4. PDF получается одним кликом, а исходные данные остаются внутри файла.</p><div class="std">HTML · PDF · JSON</div></div>
+      <div class="mod reveal"><svg class="ic" viewBox="0 0 54 34"><circle cx="27" cy="17" r="14" stroke="#ffb020" stroke-width="2.4" fill="none" stroke-dasharray="3 3"/><path d="M20 17l5 5 9-10" stroke="#34d399" stroke-width="3" fill="none" stroke-linecap="round"/></svg><div class="n">06</div><h3>Печать подлинности</h3><p>Документ получает хеш SHA-256 и электронную подпись эксперта Ed25519. Заказчик или надзорный орган проверяет файл за секунду: если исправлена хотя бы одна цифра, проверка это покажет.</p><div class="std">SHA-256 · Ed25519 · WebCrypto</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="tool" style="padding-top:40px">
+  <div class="wrap" style="max-width:1440px">
+    <div class="kicker">Живое демо</div>
+    <h2>Попробуйте прямо сейчас — на реальных формулах</h2>
+    <p class="sub">Демо-данные уже загружены: сосуд В-1, днище с питтингом, насос с дефектом наружного кольца подшипника и узел врезки штуцера. Меняйте параметры, и результат пересчитывается мгновенно. Нажмите «＋ В заключение», чтобы собрать документ и опечатать его.</p>
+    <div id="app"></div>
+  </div>
+</section>
+
+<section class="block" id="seal">
+  <div class="wrap seal-grid">
+    <div>
+      <div class="kicker">Печать подлинности</div>
+      <h2>Заключение, которое нельзя тихо «подправить»</h2>
+      <p class="sub" style="margin-bottom:26px">Цифры в заключении экспертизы стоят дорого. Inspectra вшивает в документ сами расчёты и криптографическую печать над ними.</p>
+      <div class="steps3">
+        <div class="step reveal"><b class="k">01</b><div><h4>Расчёт</h4><p>Исходные данные, промежуточные величины, графики и выводы собираются в один документ.</p></div></div>
+        <div class="step reveal"><b class="k">02</b><div><h4>Хеш SHA-256</h4><p>Из документа вычисляется отпечаток и короткий код печати вида <span class="mono" style="color:var(--acc)">LW5J-LH9V-Z9F9-RM5F</span>.</p></div></div>
+        <div class="step reveal"><b class="k">03</b><div><h4>Подпись эксперта Ed25519</h4><p>Личный ключ эксперта создаётся и хранится только на его компьютере. Открытый ключ можно опубликовать.</p></div></div>
+        <div class="step reveal"><b class="k">04</b><div><h4>Проверка за секунду</h4><p>Загрузите файл в раздел «Проверка печати». Зелёная галочка значит, что документ подлинный. Если цифры исправлены, проверка покажет это и восстановит исходную версию.</p></div></div>
+      </div>
+    </div>
+    <div class="certificate reveal">
+      <div class="tamper">✔ ПОДЛИННЫЙ</div>
+      <div class="hd"><b>ООО «Экспертная организация»</b><span>№ ЭПБ-0001/2026</span></div>
+      <h3 style="margin:14px 0 6px">Заключение экспертизы</h3>
+      <div class="line" style="width:92%"></div><div class="line" style="width:76%"></div><div class="line" style="width:85%"></div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px">
+        <div style="border:1px solid #e3e8ef;border-left:3px solid #047857;border-radius:8px;padding:8px"><div style="font-size:10px;color:#5b6472">Остаточный ресурс</div><b class="mono">14,6 лет</b></div>
+        <div style="border:1px solid #e3e8ef;border-left:3px solid #047857;border-radius:8px;padding:8px"><div style="font-size:10px;color:#5b6472">[p]</div><b class="mono">2,026 МПа</b></div>
+        <div style="border:1px solid #e3e8ef;border-left:3px solid #be123c;border-radius:8px;padding:8px"><div style="font-size:10px;color:#5b6472">BPFO</div><b class="mono">дефект</b></div>
+      </div>
+      <div class="line" style="width:88%;margin-top:16px"></div><div class="line" style="width:64%"></div>
+      <div class="stamp"><div class="badge">INSPECTRA<br>SEAL<br>SHA-256</div><div><div style="font-size:11px;color:#5b6472">Код целостности документа</div><div class="code">LW5J-LH9V-Z9F9-RM5F</div><div class="hash">5536851ff3bfcbf7af65d8a59fa3acfc8902bf22dda8c8b983ee3a2fea007461</div><div style="font-size:11px;color:#5b6472;margin-top:3px">ЭП эксперта Ed25519 · отпечаток 5635 85F8 9CB8 CA01</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="standards" style="padding-top:40px">
+  <div class="wrap">
+    <div class="kicker">Методики</div>
+    <h2>Открытые формулы, никакого «чёрного ящика»</h2>
+    <p class="sub">Каждый раздел заключения показывает исходные данные, промежуточные величины и ссылку на методику, так что любой расчёт можно проверить вручную.</p>
+    <div style="overflow-x:auto"><table class="std">
+      <tr><th>Модуль</th><th>Методика</th><th>Что считается</th></tr>
+      <tr><td>Толщина стенки</td><td>ГОСТ 34233.2-2017 п. 5.3, 6.2</td><td>s_R и [p] для цилиндрических и сферических оболочек, эллиптических днищ, проверка условий применимости</td></tr>
+      <tr><td>Трубопроводы</td><td>ASME B31.3 ф. (3a)</td><td>t = PD / 2(SEW + PY), допускаемое давление, проверка t &lt; D/6</td></tr>
+      <tr><td>Ресурс по коррозии</td><td>линейная модель (как в РД 03-421-01)</td><td>a = (s₀ − s_ф)/τ, T = (s_ф − s_R)/a; нижняя граница x̄ − t·S·√(1 + 1/n)</td></tr>
+      <tr><td>Питтинг</td><td>ASTM G46 / Gumbel EVA</td><td>λ, α по МНК на вероятностной бумаге, прогноз для T = A/a, вероятность превышения, глубина при обеспеченности 99 %</td></tr>
+      <tr><td>Вибрация</td><td>ISO 10816-3 / ISO 20816-3</td><td>СКЗ виброскорости 10–1000 Гц (Уэлч, интегрирование в частотной области), зоны A–D для групп 1 и 2</td></tr>
+      <tr><td>Подшипники</td><td>огибающая (демодуляция)</td><td>FTF, BSF, BPFO, BPFI; полоса по спектральному эксцессу; поиск гармоник с порогом по вероятности ложной тревоги 10⁻³</td></tr>
+      <tr><td>Усталость</td><td>ASTM E1049 · EN 1993-1-9</td><td>Rainflow (полу- и полные циклы), кривые с изломом в 5·10⁶ и отсечкой в 10⁸ циклов, сумма Майнера, Δσ_E,2</td></tr>
+      <tr><td>Печать</td><td>FIPS 180-4 · RFC 8032</td><td>SHA-256 канонизированного документа, подпись Ed25519 через WebCrypto</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section class="block" style="padding-top:40px">
+  <div class="wrap">
+    <div class="kicker">Для инженеров-программистов</div>
+    <h2>CLI и JavaScript-библиотека в комплекте</h2>
+    <p class="sub">Обрабатывайте сотни замеров пакетно, встраивайте расчёты в свою систему ТОиР или АСУ ТП. Работает на Node.js 18+ и в браузере, без единой зависимости.</p>
+    <div class="code-grid">
+<pre><span class="c"># вибрация с регистратора → раздел отчёта</span>
+<span class="o">$</span> inspectra vibration pump-1.wav --rpm <span class="s">1797</span> --bearing <span class="s">6205</span> --json v.json
+  СКЗ виброскорости 10–1000 Гц     <span class="s">2,63 мм/с</span>
+  Зона ISO                         <span class="s">B</span>
+  <span class="k">•</span> Наружное кольцо: дефект вероятен — 3 гарм. BPFO ≈ 107,4 Гц
+
+<span class="c"># толщинометрия из Excel-выгрузки</span>
+<span class="o">$</span> inspectra wall --readings map.csv --s0 <span class="s">14</span> --years <span class="s">18</span> \
+    --p <span class="s">1.6</span> --D <span class="s">1600</span> --sigma <span class="s">147</span> --json w.json
+
+<span class="c"># опечатанное заключение с подписью эксперта</span>
+<span class="o">$</span> inspectra report w.json v.json --key expert.key -o ЭПБ-42.html
+<span class="s">✔</span> ЭПБ-42.html · печать <span class="o">54WA-DQ5D-98UK-A3SJ</span></pre>
+<pre><span class="k">import</span> { assessWall, analyzeVibration, fatigueLife } <span class="k">from</span> <span class="s">'inspectra'</span>;
+
+<span class="k">const</span> wall = <span class="f">assessWall</span>({
+  readings: [<span class="s">11.6</span>, <span class="s">11.4</span>, <span class="s">11.2</span>, <span class="s">10.98</span>, <span class="s">11.5</span>],
+  sInitial: <span class="s">14</span>, years: <span class="s">18</span>,
+  geometry: { kind: <span class="s">'cylinder'</span>, p: <span class="s">1.6</span>, D: <span class="s">1600</span>, sigma: <span class="s">147</span> },
+});
+<span class="c">// → { sActual, sReject, rate, life, pAllowed, status, … }</span>
+
+<span class="k">const</span> vib = <span class="f">analyzeVibration</span>(samples, {
+  fs: <span class="s">25600</span>, unit: <span class="s">'g'</span>, rpm: <span class="s">1797</span>,
+  bearing: { n: <span class="s">9</span>, d: <span class="s">7.94</span>, D: <span class="s">39.04</span> },
+});
+vib.iso.zone;          <span class="c">// 'B'</span>
+vib.bearing.BPFO.level; <span class="c">// 'fail'</span></pre>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="pricing">
+  <div class="wrap">
+    <div class="kicker">Тарифы</div>
+    <h2>Один платёж. Навсегда.</h2>
+    <p class="sub">Разовая оплата в <b style="color:var(--ton)">TON</b>, 12 месяцев обновлений включены. Лицензионный ключ и ссылка на скачивание появятся автоматически, как только платёж подтвердится в блокчейне.</p>
+    <div class="pricing">
+      <div class="plan reveal">
+        <h3>Эксперт</h3><div class="who">Аттестованный эксперт, инженер НК</div>
+        <div class="price">$<span data-usd="expert">49</span> <small>разово</small></div>
+        <div class="tonprice" data-ton="expert"></div>
+        <ul><li>Все 6 модулей офлайн</li><li>Заключения без водяного знака</li><li>Подпись эксперта Ed25519</li><li>CLI + JS-библиотека</li><li>1 рабочее место · обновления 12 мес.</li></ul>
+        <button class="btn gh" data-buy="expert">Купить «Эксперт»</button>
+      </div>
+      <div class="plan featured reveal">
+        <h3>Лаборатория</h3><div class="who">Экспертная организация, лаборатория НК</div>
+        <div class="price">$<span data-usd="lab">149</span> <small>разово</small></div>
+        <div class="tonprice" data-ton="lab"></div>
+        <ul><li>Всё из тарифа «Эксперт»</li><li>До 5 рабочих мест</li><li>Коммерческое использование</li><li>Исходный код библиотеки</li><li>Приоритетная поддержка по e-mail</li></ul>
+        <button class="btn pri" data-buy="lab">Купить «Лабораторию»</button>
+      </div>
+      <div class="plan reveal">
+        <h3>Организация</h3><div class="who">Предприятие, служба главного механика, интегратор</div>
+        <div class="price">$<span data-usd="org">499</span> <small>разово</small></div>
+        <div class="tonprice" data-ton="org"></div>
+        <ul><li>Всё из тарифа «Лаборатория»</li><li>До 50 рабочих мест</li><li>Встраивание в ТОиР, АСУ ТП, SaaS</li><li>Без ограничений по объектам</li><li>Счёт и договор по запросу</li></ul>
+        <button class="btn gh" data-buy="org">Купить «Организацию»</button>
+      </div>
+    </div>
+    <p class="paynote">💎 Tonkeeper, Telegram Wallet, MyTonWallet или любой TON-кошелёк · кошелёк получателя <span class="mono" id="walletShort">…</span></p>
+  </div>
+</section>
+
+<section class="block" id="restore" style="padding-top:20px">
+  <div class="wrap">
+    <h2 style="font-size:30px">Уже купили?</h2>
+    <p class="sub">Вставьте лицензионный ключ Inspectra, чтобы скачать актуальную версию.</p>
+    <div class="card2">
+      <textarea class="fld" id="myKey" placeholder="KS1.…"></textarea>
+      <div class="row"><button class="btn pri sm" id="checkMine">Проверить и скачать</button></div>
+      <div id="mineResult"></div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="faq" style="padding-top:40px">
+  <div class="wrap" style="max-width:860px">
+    <div class="kicker">Вопросы</div>
+    <h2>Частые вопросы</h2>
+    <details><summary>Можно ли использовать расчёты в официальном заключении ЭПБ?</summary><p>Inspectra считает по формулам указанных стандартов и формирует разделы отчёта со всеми исходными данными и промежуточными величинами. Выводы заключения остаются ответственностью эксперта. Проверяйте исходные данные и то, применима ли методика к вашему объекту, включая отраслевые РД и ФНП.</p></details>
+    <details><summary>Какие форматы вибрационных записей поддерживаются?</summary><p>WAV (PCM 8/16/24/32 бит и float 32/64, любое число каналов) и CSV/TXT со столбцом отсчётов. Разделитель может быть «;», «,» или табуляцией, допускается десятичная запятая. Подойдёт любой виброанализатор или регистратор, который умеет экспортировать временной сигнал в WAV или CSV.</p></details>
+    <details><summary>Мои данные отправляются на сервер?</summary><p>Нет. Расчёты, построение графиков, опечатывание и проверка выполняются в вашем браузере. Сервер нужен только для оплаты. Купленную версию можно запускать на компьютере вообще без интернета.</p></details>
+    <details><summary>Как устроена печать и что будет, если исправить цифру?</summary><p>Документ канонизируется, по нему вычисляется хеш SHA-256, а при наличии ключа эксперта ставится подпись Ed25519. При проверке хеш пересчитывается из встроенных в файл данных. Если изменён хотя бы один символ, печать не сойдётся, а проверка покажет подлинную версию документа.</p></details>
+    <details><summary>Как работает оплата в TON?</summary><p>Выберите тариф и введите e-mail. Вы получите уникальный комментарий к платежу вида <code>IN-7KQ2M9XD</code>. Отправьте указанную сумму с этим комментарием из любого TON-кошелька. Сервер следит за блокчейном и выдаёт ключ и ссылку на скачивание обычно в течение минуты.</p></details>
+    <details><summary>Можно оплатить с биржи?</summary><p>Пожалуйста, платите из личного кошелька (Tonkeeper, Telegram Wallet, MyTonWallet). Некоторые биржи не передают комментарий, и тогда платёж нельзя автоматически сопоставить с заказом. Если так случилось, напишите нам и приложите хеш транзакции.</p></details>
+    <details><summary>Как запустить купленную версию?</summary><p>Распакуйте архив и выполните <code>npm run app</code>, затем откройте <code>http://localhost:8080/app/</code>. Для CLI используйте <code>npm install -g ./inspectra-1.0.0.tgz</code> и затем <code>inspectra --help</code>. Нужен только Node.js 18+.</p></details>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div>© 2026 Inspectra · Инструменты экспертизы промышленной безопасности</div>
+    <div>Расчёты не заменяют профессиональное суждение эксперта · <a href="#verify" data-goverify>Проверить заключение</a></div>
+  </div>
+</footer>
+
+<div class="modal" id="checkout" role="dialog" aria-modal="true"><div class="sheet"><button class="close" id="closeCheckout" aria-label="Закрыть">×</button><div id="sheetBody"></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+  import { mountInspectra } from '/app/app.js';
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const toast = (t) => { const el = $('toast'); el.textContent = t; el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 2000); };
+  const copy = async (t) => { try { await navigator.clipboard.writeText(t); toast('Скопировано'); } catch { toast('Не удалось скопировать'); } };
+  async function api(path, body) {
+    const r = await fetch(path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {});
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || `Ошибка ${r.status}`);
+    return data;
+  }
+
+  // ----------------------------------------------------------------- app
+  const app = mountInspectra($('app'), { demo: true });
+  const goVerify = () => { app.setTab('verify'); $('tool').scrollIntoView({ behavior: 'smooth' }); };
+  document.querySelectorAll('[data-goverify]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); history.replaceState(null, '', '#verify'); goVerify(); }));
+  if (location.hash === '#verify') setTimeout(goVerify, 50);
+
+  // ----------------------------------------------------------------- reveal
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.12 });
+  document.querySelectorAll('.reveal').forEach((el, i) => { el.style.transitionDelay = `${(i % 3) * 70}ms`; io.observe(el); });
+
+  // ----------------------------------------------------------------- hero scope
+  (() => {
+    const cv = $('scope'), ctx = cv.getContext('2d');
+    const W = cv.width, H = cv.height, top = H * 0.52;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const fs = 6000, span = 0.12, N = 900;
+    const BPFO = 107.4, fr = 29.95;
+    const sample = (t) => {
+      let v = 0.32 * Math.sin(2 * Math.PI * fr * t) + 0.08 * Math.sin(4 * Math.PI * fr * t) + (rnd() - 0.5) * 0.16;
+      const ph = (t * BPFO) % 1, dt = ph / BPFO;
+      v += 1.25 * Math.exp(-dt / 0.0011) * Math.sin(2 * Math.PI * 1650 * dt);
+      return v;
+    };
+    const spec = [];
+    for (let i = 0; i < 160; i++) {
+      const f = (i / 160) * 560;
+      let a = 0.04 + 0.03 * rnd();
+      for (let h = 1; h <= 5; h++) a += (0.95 / h ** 0.55) * Math.exp(-(((f - h * BPFO) / 3.2) ** 2));
+      a += 0.35 * Math.exp(-(((f - fr) / 3) ** 2));
+      spec.push(a);
+    }
+    let t0 = 0;
+    function grid() {
+      ctx.strokeStyle = 'rgba(148,163,184,.08)'; ctx.lineWidth = 1;
+      for (let x = 0; x <= W; x += W / 14) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+      for (let y = 0; y <= H; y += H / 10) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+      ctx.strokeStyle = 'rgba(148,163,184,.22)'; ctx.beginPath(); ctx.moveTo(0, top); ctx.lineTo(W, top); ctx.stroke();
+    }
+    function frame() {
+      ctx.clearRect(0, 0, W, H);
+      grid();
+      // waveform
+      const mid = top / 2;
+      ctx.beginPath();
+      for (let i = 0; i < N; i++) {
+        const t = t0 + (i / N) * span;
+        const y = mid - sample(t) * top * 0.27;
+        const x = (i / (N - 1)) * W;
+        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      }
+      ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.6; ctx.shadowColor = 'rgba(203,213,225,.45)'; ctx.shadowBlur = 6; ctx.stroke(); ctx.shadowBlur = 0;
+      ctx.fillStyle = '#5d6779'; ctx.font = '600 20px ui-monospace, Menlo, monospace';
+      ctx.fillText('ВИБРОУСКОРЕНИЕ, g', 18, 32);
+      // envelope spectrum
+      const base = H - 38, hh = H - top - 70;
+      const bw = W / spec.length;
+      const pulse = 0.85 + 0.15 * Math.sin(t0 * 40);
+      for (let i = 0; i < spec.length; i++) {
+        const f = (i / spec.length) * 560;
+        const near = [1, 2, 3, 4, 5].some((h) => Math.abs(f - h * BPFO) < 3.6);
+        const a = spec[i] * (near ? pulse : 0.9 + 0.1 * Math.sin(t0 * 23 + i));
+        const h = Math.min(hh, a * hh);
+        const g = ctx.createLinearGradient(0, base - h, 0, base);
+        if (near) { g.addColorStop(0, '#ffb020'); g.addColorStop(1, 'rgba(255,176,32,.15)'); } else { g.addColorStop(0, 'rgba(34,211,238,.75)'); g.addColorStop(1, 'rgba(34,211,238,.06)'); }
+        ctx.fillStyle = g;
+        ctx.fillRect(i * bw + 1, base - h, bw - 2, h);
+      }
+      for (let h = 1; h <= 5; h++) {
+        const x = ((h * BPFO) / 560) * W;
+        ctx.strokeStyle = 'rgba(251,113,133,.55)'; ctx.setLineDash([6, 6]); ctx.beginPath(); ctx.moveTo(x, top + 44); ctx.lineTo(x, base); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = '#fb7185'; ctx.font = '600 18px ui-monospace, Menlo, monospace'; ctx.fillText(`${h}×`, x + 6, top + 62);
+      }
+      ctx.fillStyle = '#5d6779'; ctx.font = '600 20px ui-monospace, Menlo, monospace';
+      ctx.fillText('СПЕКТР ОГИБАЮЩЕЙ · 2,1–5,3 кГц', 18, top + 32);
+      ctx.fillStyle = '#ffb020'; ctx.fillText('BPFO 107,4 Гц', W - 190, top + 32);
+      ctx.fillStyle = '#5d6779'; ctx.font = '500 16px ui-monospace, Menlo, monospace';
+      for (let f = 0; f <= 500; f += 100) ctx.fillText(String(f), (f / 560) * W + 4, H - 12);
+      t0 += 0.0018;
+      if (!reduce) requestAnimationFrame(frame);
+    }
+    frame();
+  })();
+
+  // ----------------------------------------------------------------- pricing
+  let config = null;
+  try {
+    config = await api('/api/config');
+    $('walletShort').textContent = config.wallet.slice(0, 6) + '…' + config.wallet.slice(-6);
+    for (const [id, t] of Object.entries(config.tiers)) {
+      const u = document.querySelector(`[data-usd="${id}"]`), tn = document.querySelector(`[data-ton="${id}"]`);
+      if (u) u.textContent = t.usd;
+      if (tn) tn.textContent = t.ton ? `≈ ${String(t.ton).replace('.', ',')} TON` : '';
+    }
+  } catch (e) { console.warn('Store config unavailable', e); }
+
+  // ----------------------------------------------------------------- checkout
+  const STORE_KEY = 'inspectra_order';
+  let current = null, pollTimer = null;
+  const modal = $('checkout'), body = $('sheetBody');
+  const steps = (n) => `<div class="steps">${[1, 2, 3].map((i) => `<span class="${i <= n ? 'on' : ''}"></span>`).join('')}</div>`;
+  const open = () => { modal.classList.add('open'); document.body.style.overflow = 'hidden'; };
+  const close = () => { modal.classList.remove('open'); document.body.style.overflow = ''; clearInterval(pollTimer); pollTimer = null; };
+  $('closeCheckout').onclick = close;
+  modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+
+  function stepDetails(tier) {
+    if (!config) { toast('Магазин временно недоступен, повторите через минуту'); return; }
+    const t = config.tiers[tier];
+    body.innerHTML = `${steps(1)}
+      <h3>Inspectra «${esc(t.label)}» — $${t.usd}</h3>
+      <div class="muted">${t.ton ? `≈ ${String(t.ton).replace('.', ',')} TON по текущему курсу · ` : ''}разово · обновления 12 мес. · мест: ${t.seats}</div>
+      <form id="orderForm">
+        <label class="lb">E-mail (будет указан в лицензии)</label><input class="fld" name="email" type="email" required placeholder="expert@company.ru" autocomplete="email" />
+        <label class="lb">Ф.И.О. или организация (необязательно)</label><input class="fld" name="name" placeholder="ООО «Экспертиза»" autocomplete="organization" />
+        <div class="row"><button class="btn ton" type="submit" style="width:100%;justify-content:center">💎 Перейти к оплате</button></div>
+        <div id="orderErr"></div>
+      </form>`;
+    open();
+    body.querySelector('[name=email]').focus();
+    $('orderForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = e.target.querySelector('button');
+      btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Создаём заказ…';
+      try {
+        const fd = new FormData(e.target);
+        const order = await api('/api/order', { tier, email: fd.get('email'), name: fd.get('name') });
+        localStorage.setItem(STORE_KEY, order.token);
+        stepPay(order.token, order);
+      } catch (err) {
+        $('orderErr').innerHTML = `<div class="alert bad">${esc(err.message)}</div>`;
+        btn.disabled = false; btn.textContent = '💎 Перейти к оплате';
+      }
+    };
+  }
+
+  function stepPay(token, o) {
+    current = token;
+    const amount = String(o.amountTon).replace('.', ',');
+    const qr = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=0&data=${encodeURIComponent(o.links.ton)}`;
+    body.innerHTML = `${steps(2)}
+      <h3>Оплатите ${esc(amount)} TON</h3>
+      <div class="muted">Inspectra «${esc(o.tierLabel)}» ($${o.usd}) для ${esc(o.email)}</div>
+      <div class="paybox">
+        <img src="${qr}" alt="QR-код для оплаты TON-кошельком" />
+        <div>
+          <div class="amount">${esc(amount)} TON</div>
+          <div class="muted" style="margin-bottom:10px">Отсканируйте телефоном или:</div>
+          <a class="btn ton sm" href="${esc(o.links.tonkeeper)}" target="_blank" rel="noopener">Открыть в Tonkeeper</a>
+          <a class="btn gh sm" href="${esc(o.links.ton)}" style="margin-top:6px">Другой кошелёк</a>
+        </div>
+      </div>
+      <label class="lb">Адрес кошелька</label>
+      <div class="field"><span class="mono">${esc(o.wallet)}</span><button class="copy" data-copy="${esc(o.wallet)}">Копировать</button></div>
+      <label class="lb">Комментарий — обязательно!</label>
+      <div class="field"><span class="mono" style="color:var(--acc);font-weight:700">${esc(o.code)}</span><button class="copy" data-copy="${esc(o.code)}">Копировать</button></div>
+      <div class="alert warn">Отправьте ровно <b>${esc(amount)} TON</b> с комментарием <b>${esc(o.code)}</b> из личного кошелька (не с биржи).</div>
+      <div id="payStatus" class="alert" style="background:#070a0f;border:1px solid var(--line);color:var(--muted)"><span class="spinner"></span> Ждём платёж… блокчейн проверяется автоматически.</div>
+      <div class="row"><button class="btn gh sm" id="checkNow">Я оплатил — проверить</button><button class="btn gh sm" id="cancelOrder">Отменить заказ</button></div>`;
+    body.querySelectorAll('[data-copy]').forEach((b) => (b.onclick = () => copy(b.dataset.copy)));
+    $('checkNow').onclick = () => check(true);
+    $('cancelOrder').onclick = () => { localStorage.removeItem(STORE_KEY); close(); };
+    open();
+    clearInterval(pollTimer);
+    pollTimer = setInterval(() => check(false), 12000);
+  }
+
+  let checking = false;
+  async function check(manual) {
+    if (checking || !current) return;
+    checking = true;
+    const status = $('payStatus');
+    if (manual && status) status.innerHTML = '<span class="spinner"></span> Проверяем блокчейн…';
+    try {
+      const r = await api('/api/claim', { token: current });
+      if (r.paid) return stepDone(r);
+      if (!status) return;
+      if (r.underpaid) {
+        status.className = 'alert bad';
+        status.innerHTML = `Получено ${(Number(r.received) / 1e9).toFixed(2).replace('.', ',')} TON, а сумма заказа ${esc(String(r.order.amountTon).replace('.', ','))} TON. Доплатите разницу с тем же комментарием или напишите нам.`;
+      } else if (r.expired) {
+        status.className = 'alert bad';
+        status.textContent = 'Срок заказа истёк. Создайте новый: курс TON мог измениться.';
+      } else {
+        status.innerHTML = `<span class="spinner"></span> Ждём платёж… ${manual ? 'пока не найден, подтверждение занимает до минуты.' : 'проверяем автоматически.'}`;
+      }
+    } catch (e) {
+      if (status) status.innerHTML = `<span class="spinner"></span> ${esc(e.message)}, повторяем…`;
+    } finally { checking = false; }
+  }
+
+  function saveText(name, text) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+    a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  function stepDone(r) {
+    clearInterval(pollTimer); pollTimer = null;
+    localStorage.setItem('inspectra_license', r.key);
+    localStorage.removeItem(STORE_KEY);
+    body.innerHTML = `${steps(3)}
+      <h3>🎉 Спасибо! Оплата подтверждена.</h3>
+      <div class="muted">Inspectra «${esc(r.order.tierLabel)}» для ${esc(r.order.email)}</div>
+      <div class="row"><a class="btn pri" href="${esc(r.download)}">⬇ Скачать ${esc(r.file)}</a></div>
+      <label class="lb">Ваш лицензионный ключ — сохраните его!</label>
+      <textarea class="fld" readonly style="min-height:130px">${esc(r.key)}</textarea>
+      <div class="row"><button class="btn gh sm" id="copyKey">Копировать ключ</button><button class="btn gh sm" id="saveKey">Сохранить в файл</button></div>
+      <div class="alert ok">Распакуйте архив и выполните <code>npm run app</code>, затем откройте <code>http://localhost:8080/app/</code>. Транзакция: <a class="mono" target="_blank" rel="noopener" href="https://tonviewer.com/transaction/${encodeURIComponent(r.txHex || r.tx)}">${esc(r.tx.slice(0, 12))}…</a></div>`;
+    $('copyKey').onclick = () => copy(r.key);
+    $('saveKey').onclick = () => saveText('inspectra-license.txt', r.key + '\n');
+    open();
+  }
+
+  document.querySelectorAll('[data-buy]').forEach((b) => (b.onclick = () => stepDetails(b.dataset.buy)));
+
+  const pending = new URLSearchParams(location.search).get('order') || localStorage.getItem(STORE_KEY);
+  if (pending && config) {
+    current = pending;
+    api('/api/claim', { token: pending })
+      .then((r) => (r.paid ? stepDone(r) : r.expired ? localStorage.removeItem(STORE_KEY) : stepPay(pending, r.order)))
+      .catch(() => localStorage.removeItem(STORE_KEY));
+  }
+
+  // ----------------------------------------------------------------- existing key
+  const saved = localStorage.getItem('inspectra_license');
+  if (saved) $('myKey').value = saved;
+  $('checkMine').onclick = async () => {
+    const out = $('mineResult');
+    out.innerHTML = '<div class="alert"><span class="spinner"></span> Проверяем…</div>';
+    try {
+      const r = await api('/api/verify', { key: $('myKey').value });
+      out.innerHTML = r.valid
+        ? `<div class="alert ok">Лицензия действительна · ${esc(r.plan)} · ${esc(r.licensee)} · ID ${esc(r.id)}</div><div class="row"><a class="btn pri sm" href="${esc(r.download)}">⬇ Скачать ${esc(r.file)}</a></div>`
+        : `<div class="alert bad">Лицензия недействительна (${esc(r.reason)}).</div>`;
+    } catch (e) { out.innerHTML = `<div class="alert bad">${esc(e.message)}</div>`; }
+  };
+</script>
+</body>
+</html>
