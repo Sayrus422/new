@@ -380,7 +380,9 @@ function rasterizeSvg(svg, w, h) {
 }
 
 export function mountInspectra(root, opts = {}) {
-  const demo = Boolean(opts.demo);
+  const online = Boolean(opts.demo); // public site demo: always watermarked, no license UI
+  let lic = online ? null : I.checkLicense(LS.get('license', ''));
+  let demo = online || !lic.valid; // full version without a valid license prints like the demo
   const verifyUrl = opts.verifyUrl ?? (typeof location !== 'undefined' && /^https?:/.test(location.protocol) && !/localhost|127\.0\.0\.1/.test(location.host) ? `${location.origin}/#verify` : 'https://inspectra-ivory.vercel.app/#verify');
   const state = {
     tab: opts.tab ?? 'wall',
@@ -404,7 +406,7 @@ export function mountInspectra(root, opts = {}) {
       <div class="ix-grp">Документ</div>
       <button class="ix-tab" data-tab="report"><b>${String(MODULES.length + 1).padStart(2, '0')}</b><span>Заключение</span><span class="ix-count" data-count>${state.sections.length}</span></button>
       <button class="ix-tab" data-tab="verify"><b>${String(MODULES.length + 2).padStart(2, '0')}</b><span>Проверка печати</span><span></span></button>
-      <div class="ix-navfoot">v${I.VERSION} · офлайн<br>данные не покидают устройство</div>
+      <div class="ix-navfoot">v${I.VERSION} · офлайн<br>данные не покидают устройство<span data-licfoot></span></div>
     </nav>
     <div class="ix-main" data-main></div>`;
   const main = root.querySelector('[data-main]');
@@ -574,7 +576,7 @@ export function mountInspectra(root, opts = {}) {
     main.innerHTML = `
       <div class="ix-head"><div class="grow"><h3>Заключение и печать</h3><p>Соберите разделы в документ, опечатайте хешем SHA-256 и подпишите ключом эксперта Ed25519</p></div><span class="ix-chip">SHA-256 · Ed25519</span></div>
       <div class="ix-body ix-wide"><form class="ix-form" data-meta autocomplete="off">
-        ${demo ? '<div class="note">Онлайн-демо: в документ добавляется водяной знак «ДЕМО». Полная версия печатает без него.</div>' : ''}
+        ${online ? '<div class="note">Онлайн-демо: в документ добавляется водяной знак «ДЕМО». Полная версия печатает без него.</div>' : '<div data-licui></div>'}
         ${META_GROUPS.map(([g, keys], gi) => `<details class="mgrp"${gi === 0 ? ' open' : ''}><summary>${g}</summary>${keys.map((k) => {
           const [, label, kind] = I.META_FIELDS.find((f) => f[0] === k);
           const v = esc(m[k] ?? '');
@@ -633,6 +635,7 @@ export function mountInspectra(root, opts = {}) {
       saveSections(); renderReport();
     }));
     renderKeyUi(form.querySelector('[data-keyui]'));
+    if (!online) renderLicUi(form.querySelector('[data-licui]'));
     const setOrg = (json) => {
       const P = I.importProfile(json);
       LS.set('profileOrg', I.exportProfile(P)); state.profOpen = true;
@@ -684,6 +687,54 @@ export function mountInspectra(root, opts = {}) {
       try { const { sealed } = await sealNow(); download(`${fname()}.json`, JSON.stringify(sealed, null, 1), 'application/json'); showSeal(sealed); } catch (err) { toast(err.message); }
     };
     refresh();
+  }
+
+  // ------------------------------------------------------------------ license (full version only)
+  function updateLicFoot() {
+    const el = root.querySelector('[data-licfoot]');
+    if (!el || online) return;
+    el.innerHTML = lic.valid
+      ? `<br><span style="color:var(--ok,#34d399)">● лицензия</span> ${esc(lic.license.licensee ?? lic.license.id)}`
+      : '<br><a href="#" data-golic style="color:var(--acc,#ffb020)">● нет лицензии — ввести ключ</a>';
+    const go = el.querySelector('[data-golic]');
+    if (go) go.onclick = (e) => { e.preventDefault(); setTab('report'); };
+  }
+  function setLicense(text, quiet = false) {
+    const r = I.checkLicense(text);
+    if (!r.valid) { if (!quiet) toast(r.message); return false; }
+    LS.set('license', r.license.key); lic = r; demo = false; updateLicFoot();
+    if (!quiet) toast(`Лицензия активирована: ${r.license.licensee ?? r.license.id}`);
+    if (state.tab === 'report') renderReport();
+    return true;
+  }
+  function renderLicUi(box, edit = false) {
+    if (!box) return;
+    const stored = LS.get('license', '');
+    if (lic.valid && !edit) {
+      const rows = I.licenseSummary(lic);
+      box.innerHTML = `<details class="mgrp"><summary>Лицензия <span class="lv ok" style="margin-left:6px">активна</span></summary><div style="padding:0 12px 12px">
+        <table class="kv">${rows.map(([a, b]) => `<tr><th>${esc(a)}</th><td>${esc(b)}</td></tr>`).join('')}</table>
+        <p class="hint" style="margin-top:8px">Ключ проверяется офлайн по подписи продавца и хранится только в этом браузере. Сохраните письмо или файл с ключом — он понадобится на другом компьютере.</p>
+        <div class="btns"><button class="btn gh sm" data-licchange>Сменить ключ</button><button class="btn gh sm" data-licdel>Удалить с устройства</button></div></div></details>`;
+      box.querySelector('[data-licchange]').onclick = (e) => { e.preventDefault(); renderLicUi(box, true); };
+      box.querySelector('[data-licdel]').onclick = (e) => {
+        e.preventDefault();
+        if (!confirm('Удалить лицензионный ключ с этого устройства? Документы снова будут печататься с водяным знаком «ДЕМО».')) return;
+        LS.set('license', ''); lic = I.checkLicense(''); demo = true; updateLicFoot(); renderReport();
+      };
+      return;
+    }
+    box.innerHTML = `<div class="note"><b>Введите лицензионный ключ.</b> Он показан на странице после оплаты и в разделе «Уже купили?» на сайте (начинается с <code>KS1.</code>). Пока ключа нет, документы печатаются с водяным знаком «ДЕМО», расчёты работают полностью.${stored && !lic.valid ? `<br><span style="color:#fb7185">Сохранённый ключ не принят: ${esc(lic.message)}</span>` : ''}</div>
+      <label class="f"><span>Лицензионный ключ</span><textarea data-lickey rows="3" spellcheck="false" placeholder="KS1.eyJ2Ijox…" style="font-family:var(--mono);font-size:12px"></textarea></label>
+      <div class="btns" style="margin-bottom:14px"><button class="btn pri sm" data-licok>Активировать</button><button class="btn gh sm" data-licfile>Загрузить из файла</button>${edit ? '<button class="btn gh sm" data-liccancel>Отмена</button>' : ''}</div>
+      <input type="file" data-licin accept=".key,.lic,.txt" hidden>`;
+    const ta = box.querySelector('[data-lickey]');
+    box.querySelector('[data-licok]').onclick = (e) => { e.preventDefault(); setLicense(ta.value); };
+    const fin = box.querySelector('[data-licin]');
+    box.querySelector('[data-licfile]').onclick = (e) => { e.preventDefault(); fin.click(); };
+    fin.onchange = async () => { if (fin.files[0]) setLicense(await fin.files[0].text()); };
+    const cancel = box.querySelector('[data-liccancel]');
+    if (cancel) cancel.onclick = (e) => { e.preventDefault(); renderLicUi(box); };
   }
 
   function renderKeyUi(box) {
@@ -764,5 +815,13 @@ export function mountInspectra(root, opts = {}) {
   }
 
   setTab(state.tab);
+  if (!online) {
+    updateLicFoot();
+    if (!lic.valid) {
+      // The offline launcher (npm run app) exposes a key saved by `inspectra license <key>`.
+      fetch('/__license', { cache: 'no-store' }).then((r) => (r.ok ? r.text() : '')).catch(() => '')
+        .then((t) => { if (!(t && setLicense(t, true))) toast('Введите лицензионный ключ на вкладке «Заключение»'); });
+    }
+  }
   return { setTab, state };
 }

@@ -15,5 +15,6 @@ export * from './docx.js';
 export * from './materials.js';
 export * from './nozzle.js';
 export * from './profiles.js';
+export * from './license.js';
 export { sha256 } from './sha256.js';
 export * as ed25519 from './ed25519.js';

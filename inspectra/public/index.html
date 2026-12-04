@@ -457,7 +457,7 @@ vib.bearing.BPFO.level; <span class="c">// 'fail'</span></pre>
     <details><summary>Как сохранить ключ эксперта, чтобы не потерять?</summary><p>Ключ хранится только в вашем браузере. На вкладке «Заключение» нажмите <b>«Сохранить ключ»</b> — скачается файл <code>inspectra-expert.key</code>. Храните две копии: на зашифрованной флешке или в архиве с паролем и в менеджере паролей (KeePass, Bitwarden). Не пересылайте файл по почте и в мессенджерах. Чтобы проверить копию, откройте сайт в другом браузере, нажмите «Загрузить ключ» и сравните отпечаток. Открытый ключ можно публиковать свободно.</p></details>
     <details><summary>Как работает оплата?</summary><p>Выберите тариф и введите e-mail. Вы получите уникальный комментарий к платежу вида <code>IN-7KQ2M9XD</code>. Отправьте цену тарифа в <b>USDT</b> (1 USDT = $1) с этим комментарием — в Keeper это одно нажатие. Сервер следит за блокчейном и выдаёт ключ и ссылку на скачивание обычно в течение минуты. Купить USDT можно картой или через P2P в Keeper, Walt или @CryptoBot.</p></details>
     <details><summary>Можно оплатить с биржи?</summary><p>Пожалуйста, платите из личного кошелька (Keeper, Walt, @CryptoBot). Некоторые биржи не передают комментарий, и тогда платёж нельзя автоматически сопоставить с заказом. Если так случилось, напишите нам и приложите хеш транзакции.</p></details>
-    <details><summary>Как запустить купленную версию?</summary><p>Распакуйте архив и выполните <code>npm run app</code>, затем откройте <code>http://localhost:8080/app/</code>. Для CLI используйте <code>npm install -g ./inspectra-1.4.0.tgz</code> и затем <code>inspectra --help</code>. Нужен только Node.js 18+.</p></details>
+    <details><summary>Как запустить купленную версию?</summary><p>Распакуйте архив и выполните <code>npm run app</code>, затем откройте <code>http://localhost:8080/app/</code> и вставьте лицензионный ключ на вкладке «Заключение». Для CLI используйте <code>npm install -g ./inspectra-1.5.0.tgz</code>, затем <code>inspectra activate &lt;ключ&gt;</code> — после этого ключ подхватит и приложение. Ключ проверяется офлайн, без интернета. Нужен только Node.js 18+.</p></details>
   </div>
 </section>
 
@@ -697,7 +697,7 @@ vib.bearing.BPFO.level; <span class="c">// 'fail'</span></pre>
       <label class="lb">Ваш лицензионный ключ — сохраните его!</label>
       <textarea class="fld" readonly style="min-height:130px">${esc(r.key)}</textarea>
       <div class="row"><button class="btn gh sm" id="copyKey">Копировать ключ</button><button class="btn gh sm" id="saveKey">Сохранить в файл</button></div>
-      <div class="alert ok">Распакуйте архив и выполните <code>npm run app</code>, затем откройте <code>http://localhost:8080/app/</code>. Транзакция: <a class="mono" target="_blank" rel="noopener" href="https://tonviewer.com/transaction/${encodeURIComponent(r.txHex || r.tx)}">${esc(r.tx.slice(0, 12))}…</a></div>`;
+      <div class="alert ok">Распакуйте архив и выполните <code>npm run app</code>, откройте <code>http://localhost:8080/app/</code> и вставьте этот ключ на вкладке «Заключение» — или один раз выполните <code>inspectra activate inspectra-license.txt</code>. Транзакция: <a class="mono" target="_blank" rel="noopener" href="https://tonviewer.com/transaction/${encodeURIComponent(r.txHex || r.tx)}">${esc(r.tx.slice(0, 12))}…</a></div>`;
     $('copyKey').onclick = () => copy(r.key);
     $('saveKey').onclick = () => saveText('inspectra-license.txt', r.key + '\n');
     open();

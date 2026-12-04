@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // Inspectra CLI — industrial-safety expertise calculations from the command line.
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import * as I from '../src/index.js';
 
 const HELP = `Inspectra ${I.VERSION} — инструменты экспертизы промышленной безопасности
@@ -28,13 +30,27 @@ const HELP = `Inspectra ${I.VERSION} — инструменты эксперти
                       поля --meta: number, date, city, title, organization, license, head, expert, expertId,
                       experts, customer, opo, object, objectInfo, purpose, basis, documents, works, term, appendices
   inspectra profile   [ru|intl|файл.json] [-o профиль.json]   показать или сохранить профиль норм
+  inspectra activate  [ключ|файл] [--remove]    активировать лицензию Inspectra (без аргументов — показать статус);
+                      ключ сохраняется в ~/.inspectra/license.key и подхватывается приложением (npm run app)
   inspectra keygen    [-o expert.key]            ключ электронной подписи эксперта (Ed25519)
   inspectra verify    <report.html|report.json> [--pub <ключ>]
   inspectra demo-wav  [-o demo.wav] [--defect outer|inner|ball|none]
 
 Общие флаги: --json <файл> сохранить раздел для отчёта · --quiet
              --profile ru|intl|файл.json   профиль норм (по умолчанию ru — ГОСТ, ГОСТ Р, РД; см. inspectra profile)
+             --license-key <ключ|файл>     лицензия Inspectra для этого запуска (или переменная INSPECTRA_LICENSE_KEY)
+Без лицензии все расчёты работают, а заключения (report) печатаются с водяным знаком «ДЕМО».
 `;
+
+const LICENSE_FILE = path.join(os.homedir(), '.inspectra', 'license.key');
+const readKeyArg = (v) => (fs.existsSync(String(v)) && fs.statSync(String(v)).isFile() ? fs.readFileSync(String(v), 'utf8') : String(v));
+/** Product license: --license-key, then INSPECTRA_LICENSE_KEY, then ~/.inspectra/license.key. */
+function licenseFrom(flags) {
+  const v = flags['license-key'] && flags['license-key'] !== true ? readKeyArg(flags['license-key'])
+    : process.env.INSPECTRA_LICENSE_KEY ? readKeyArg(process.env.INSPECTRA_LICENSE_KEY)
+    : fs.existsSync(LICENSE_FILE) ? fs.readFileSync(LICENSE_FILE, 'utf8') : '';
+  return I.checkLicense(v);
+}
 
 function profileFrom(flags) {
   const v = flags.profile ?? process.env.INSPECTRA_PROFILE;
@@ -199,14 +215,17 @@ async function main() {
       const doc = I.buildReport(meta, sections, flags.conclusion, prof);
       const privateKey = flags.key ? fs.readFileSync(flags.key, 'utf8').trim().split(/\s+/)[0] : undefined;
       const sealed = await I.sealDocument(doc, { privateKey, signer: flags.signer ?? meta.expert });
+      const lic = licenseFrom(flags);
+      const demo = !lic.valid;
       const out = flags.o ?? 'inspectra-report.html';
-      fs.writeFileSync(out, I.renderReportHtml(sealed));
+      fs.writeFileSync(out, I.renderReportHtml(sealed, { demo }));
       console.log(`${C.g}✔${C.x} ${out} · печать ${C.b}${sealed.seal.code}${C.x}${sealed.seal.sig ? ` · ЭП ${sealed.seal.sig.fingerprint}` : ''}`);
       if (flags.docx) {
         const docxOut = flags.docx === true ? out.replace(/\.html?$/i, '') + '.docx' : flags.docx;
-        fs.writeFileSync(docxOut, await I.buildDocx(sealed));
+        fs.writeFileSync(docxOut, await I.buildDocx(sealed, { demo }));
         console.log(`${C.g}✔${C.x} ${docxOut} · Word (графики — SVG, Word 2016+/365)`);
       }
+      if (demo) console.log(`${C.y}!${C.x} без лицензии — водяной знак «ДЕМО» (${lic.message}). Активация: inspectra activate <ключ>`);
       console.log(`  ${sealed.verdict.status === 'fail' ? C.r : ''}${sealed.verdict.text}${C.x}${sealed.verdict.term != null ? `\n  срок дальнейшей безопасной эксплуатации: ${sealed.verdict.term} лет${sealed.verdict.until ? ` (до ${I.ruDate(sealed.verdict.until)})` : ''}` : ''}`);
       return;
     }
@@ -242,6 +261,26 @@ async function main() {
       for (const [a, b] of I.profileSummary(src)) console.log(`  ${a}: ${b}`);
       console.log(`\n${C.d}JSON для профиля организации (inspectra profile ru -o org.json, правка, затем --profile org.json):${C.x}`);
       console.log(JSON.stringify(I.exportProfile(src), null, 2));
+      return;
+    }
+    case 'activate': case 'license': {
+      if (flags.remove) {
+        if (fs.existsSync(LICENSE_FILE)) fs.unlinkSync(LICENSE_FILE);
+        console.log(`${C.g}✔${C.x} лицензионный ключ удалён (${LICENSE_FILE})`); return;
+      }
+      if (pos.length) {
+        const r = I.checkLicense(readKeyArg(pos.join(' ')));
+        if (!r.valid) throw new Error(r.message);
+        fs.mkdirSync(path.dirname(LICENSE_FILE), { recursive: true });
+        fs.writeFileSync(LICENSE_FILE, r.license.key + '\n', { mode: 0o600 });
+        console.log(`${C.g}✔${C.x} лицензия активирована → ${LICENSE_FILE}`);
+        for (const [a, b] of I.licenseSummary(r)) console.log(`  ${a}: ${b}`);
+        return;
+      }
+      const r = licenseFrom(flags);
+      if (!r.valid) { console.log(`${C.r}нет действующей лицензии:${C.x} ${r.message}\n  inspectra activate <ключ или файл с ключом>`); process.exitCode = 2; return; }
+      console.log(`${C.g}✔${C.x} лицензия действительна`);
+      for (const [a, b] of I.licenseSummary(r)) console.log(`  ${a}: ${b}`);
       return;
     }
     case undefined: case 'help': case '--help': case '-h':

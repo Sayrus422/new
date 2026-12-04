@@ -77,9 +77,17 @@
 
 ```bash
 npm run app                 # веб-приложение → http://localhost:8080/app/
-npm install -g ./inspectra-1.4.0.tgz
+npm install -g ./inspectra-1.5.0.tgz
+inspectra activate KS1.…     # лицензионный ключ со страницы оплаты (или путь к файлу с ключом)
 inspectra --help
 ```
+
+### Лицензия
+
+Ключ проверяется офлайн: подпись Ed25519 сверяется с открытым ключом продавца, встроенным в `src/license.js`.
+Без ключа расчёты работают полностью, а заключения печатаются с водяным знаком «ДЕМО».
+В приложении ключ вводится на вкладке «Заключение»; `inspectra activate` сохраняет его в `~/.inspectra/license.key`,
+откуда его берут CLI и `npm run app`. Для скриптов — `--license-key <ключ|файл>` или `INSPECTRA_LICENSE_KEY`.
 
 ### CLI
 
