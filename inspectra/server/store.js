@@ -295,7 +295,10 @@ export async function findPayment(order) {
   if (usdt && !usdt.underpaid) return usdt;
   if (ton) return ton;
   if (usdt) return usdt;
-  if (tonError) throw tonError;
+  if (tonError) {
+    console.error('TON check failed:', tonError.message);
+    throw new HttpError(503, 'Блокчейн-API временно перегружен, проверим ещё раз');
+  }
   return null;
 }
 

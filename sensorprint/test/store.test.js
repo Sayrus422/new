@@ -1,7 +1,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { USDT_MASTER, addressFromBoc, addressSliceBoc, rawAddress, encodeInternalTransfer } from '../server/usdt.js';
+import { USDT_MASTER, addressFromBoc, addressSliceBoc, rawAddress, encodeInternalTransfer, computeUsdtWallet } from '../server/usdt.js';
 import { generateKeyPair, verifyLicense } from '../server/keysmith/index.js';
 
 // --- fake environment -------------------------------------------------------
@@ -18,7 +18,7 @@ Object.assign(process.env, {
 // --- mock toncenter (v2 + v3) ---------------------------------------------
 let chainTxs = [];
 let usdtTxs = [];
-const JW = '0:' + 'ab'.repeat(32); // our USDT jetton wallet, as the mocked USDT master reports it
+let JW; // our USDT jetton wallet (computed offline from TON_WALLET)
 const chain = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   res.setHeader('content-type', 'application/json');
@@ -51,6 +51,7 @@ let base;
 before(async () => {
   await new Promise((ok) => chain.listen(0, '127.0.0.1', ok));
   process.env.TONCENTER_URL = `http://127.0.0.1:${chain.address().port}`;
+  JW = computeUsdtWallet(WALLET);
   process.env.TONCENTER_V3_URL = `http://127.0.0.1:${chain.address().port}/v3`;
   await new Promise((ok) => store.listen(0, '127.0.0.1', ok));
   base = `http://127.0.0.1:${store.address().port}`;

@@ -1,12 +1,14 @@
 // USDT (Tether USD₮ on TON) payments — zero dependencies.
 //
 // How a payment is verified without trusting an indexer blindly:
-//   1. Our own USDT jetton wallet J is asked from the USDT master contract itself
-//      (get-method `get_wallet_address`), so J is the genuine one.
+//   1. Our own USDT jetton wallet J is computed locally from the USDT wallet code and
+//      the owner address (no request; the master's get-method is only a fallback).
 //   2. We read J's transactions. A genuine jetton wallet only accepts
 //      `internal_transfer` messages from other genuine USDT wallets (otherwise the
 //      transaction aborts), so a non-aborted incoming `internal_transfer` on J is a
 //      real USDT credit. Amount and comment are parsed from the raw message body.
+
+import { createHash } from 'node:crypto';
 
 export const USDT_MASTER = 'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs';
 export const USDT_DECIMALS = 6;
@@ -235,6 +237,39 @@ export function decodeInternalTransfer(bodyB64) {
 }
 
 // ---------------------------------------------------------------------------
+// Offline USDT jetton-wallet address
+// ---------------------------------------------------------------------------
+// USDT on TON deploys every holder's wallet with the same code (a library cell) and
+// initial data { status:0, balance:0, owner, master }, so the address is
+// sha256(StateInit) — computable without any network request.
+const USDT_WALLET_CODE_LIB = '028f452d7a4dfd74066b682365177259ed05734435be76b5fd4bd5d8af2b7c3d68';
+
+function cellHash(cell) {
+  if (cell._hash) return cell._hash;
+  const len = cell.bits.length;
+  const d1 = cell.refs.length + (cell.exotic ? 8 : 0);
+  const d2 = Math.floor(len / 8) + Math.ceil(len / 8);
+  const b = new Bits(); b.bits = [...cell.bits];
+  const depths = [], hashes = [];
+  for (const r of cell.refs) {
+    cellHash(r);
+    depths.push((r._depth >> 8) & 0xff, r._depth & 0xff);
+    hashes.push(...r._hash);
+  }
+  cell._depth = cell.refs.length ? Math.max(...cell.refs.map((r) => r._depth)) + 1 : 0;
+  cell._hash = createHash('sha256').update(Uint8Array.from([d1, d2, ...b.bytes(), ...depths, ...hashes])).digest();
+  return cell._hash;
+}
+
+/** Address (raw form) of `owner`'s USDT jetton wallet, computed locally. */
+export function computeUsdtWallet(owner) {
+  const code = { bits: new Bits().push(BigInt('0x' + USDT_WALLET_CODE_LIB), 264).bits, refs: [], exotic: true };
+  const data = new Bits().push(0, 4); coinsBits(data, 0); addressBits(data, owner); addressBits(data, USDT_MASTER);
+  const stateInit = { bits: new Bits().push(0b00110, 5).bits, refs: [code, { bits: data.bits, refs: [] }] };
+  return `0:${cellHash(stateInit).toString('hex')}`;
+}
+
+// ---------------------------------------------------------------------------
 // toncenter access
 // ---------------------------------------------------------------------------
 const V2 = () => process.env.TONCENTER_URL ?? 'https://toncenter.com/api/v2';
@@ -270,6 +305,7 @@ export async function usdtWalletOf(owner) {
   const arg = addressSliceBoc(owner);
   let wallet = null;
   const attempts = [
+    async () => computeUsdtWallet(owner),
     async () => {
       const data = await call(`${V2()}/runGetMethod`, {
         method: 'POST',
