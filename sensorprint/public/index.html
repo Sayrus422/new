@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SensorPrint — know which camera took the photo</title>
+<meta name="description" content="Every camera sensor leaves an invisible, unique noise fingerprint in every photo. SensorPrint reads it — prove authorship, trace stolen photos, verify evidence. Runs 100% offline, zero dependencies." />
+<meta property="og:title" content="SensorPrint — know which camera took the photo" />
+<meta property="og:description" content="Sensor-noise (PRNU) camera fingerprinting in pure JavaScript. Offline web app, CLI and library." />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📷</text></svg>" />
+<style>
+  :root {
+    --bg: #0b0e13; --panel: #131821; --panel2: #0f131a; --line: #232b38; --text: #e8edf5; --muted: #8e99ad;
+    --accent: #5ee1a1; --accent2: #b5f5d4; --ok: #5ee1a1; --bad: #ff6b7a; --warn: #ffb547; --ton: #0098ea;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.55; }
+  a { color: var(--accent); text-decoration: none; }
+  code, pre, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+
+  nav { position: sticky; top: 0; z-index: 20; background: rgba(11,14,19,.82); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  nav .wrap { display: flex; align-items: center; height: 60px; gap: 28px; }
+  nav .logo { font-weight: 800; font-size: 19px; color: var(--text); letter-spacing: -.02em; }
+  nav .logo span { color: var(--accent); }
+  nav .links { display: flex; gap: 22px; font-size: 14px; }
+  nav .links a { color: var(--muted); } nav .links a:hover { color: var(--text); }
+  nav .spacer { flex: 1; }
+  @media (max-width: 760px) { nav .links { display: none; } }
+
+  .btn { display: inline-flex; align-items: center; gap: 8px; background: var(--accent); color: #04130b; border: 0; border-radius: 10px;
+         padding: 11px 18px; font: inherit; font-weight: 700; cursor: pointer; transition: filter .15s, transform .15s; }
+  .btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  .btn.ton { background: var(--ton); color: #fff; }
+  .btn.small { padding: 8px 14px; font-size: 14px; }
+  .btn[disabled] { opacity: .55; cursor: wait; transform: none; }
+
+  header.hero { padding: 80px 0 60px; position: relative; overflow: hidden; }
+  header.hero::before { content: ""; position: absolute; inset: -40% -10% auto auto; width: 760px; height: 760px;
+    background: radial-gradient(closest-side, rgba(94,225,161,.13), transparent 70%); pointer-events: none; }
+  .hero-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: 48px; align-items: center; }
+  @media (max-width: 920px) { .hero-grid { grid-template-columns: 1fr; } }
+  .eyebrow { display: inline-block; font-size: 13px; color: var(--accent2); border: 1px solid rgba(94,225,161,.35); background: rgba(94,225,161,.08);
+    padding: 4px 12px; border-radius: 999px; margin-bottom: 18px; }
+  h1 { font-size: clamp(36px, 5.2vw, 60px); line-height: 1.04; margin: 0 0 18px; letter-spacing: -.035em; }
+  h1 em { font-style: normal; background: linear-gradient(90deg, var(--accent), #7fd8ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lead { font-size: 19px; color: #c3cad7; margin: 0 0 28px; max-width: 580px; }
+  .hero .btns { display: flex; gap: 12px; flex-wrap: wrap; }
+  .trust { margin-top: 26px; color: var(--muted); font-size: 14px; display: flex; gap: 18px; flex-wrap: wrap; }
+  .trust b { color: var(--text); }
+
+  .sensor { position: relative; border-radius: 22px; border: 1px solid var(--line); background: #06080b; padding: 18px; box-shadow: 0 40px 120px rgba(0,0,0,.5); }
+  .sensor canvas { width: 100%; aspect-ratio: 1/1; display: block; border-radius: 12px; image-rendering: pixelated; }
+  .sensor .tag { position: absolute; left: 30px; bottom: 30px; background: rgba(6,8,11,.82); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; font-size: 13px; }
+  .sensor .tag b { color: var(--accent); }
+
+  section.block { padding: 76px 0; border-top: 1px solid var(--line); }
+  h2 { font-size: clamp(26px, 3.4vw, 38px); margin: 0 0 10px; letter-spacing: -.025em; }
+  .sub { color: var(--muted); margin: 0 0 34px; max-width: 700px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+  @media (max-width: 920px) { .grid3, .grid2 { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 24px; }
+  .card h3 { margin: 0 0 6px; font-size: 17px; }
+  .card p { margin: 0; color: var(--muted); font-size: 15px; }
+  .card .ico { font-size: 26px; margin-bottom: 10px; }
+  .num { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: rgba(94,225,161,.12); color: var(--accent); font-weight: 800; margin-bottom: 12px; }
+  .limit { background: rgba(255,181,71,.08); border: 1px solid rgba(255,181,71,.25); color: var(--warn); border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-bottom: 18px; }
+
+  pre { background: var(--panel2); border: 1px solid var(--line); border-radius: 14px; padding: 18px; overflow: auto; font-size: 13px; line-height: 1.6; color: #cfd6e2; margin: 0; }
+  .c { color: #6b778a; } .k { color: #ff9ec7; } .s { color: #a5e8c3; } .f { color: #8fd3ff; }
+
+  table.cmp { width: 100%; border-collapse: collapse; font-size: 15px; }
+  table.cmp th, table.cmp td { padding: 12px 14px; border-bottom: 1px solid var(--line); text-align: left; }
+  table.cmp th { color: var(--muted); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; }
+  table.cmp td.us { color: var(--accent); font-weight: 600; }
+
+  .pricing { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  @media (max-width: 920px) { .pricing { grid-template-columns: 1fr; } }
+  .plan { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 26px; display: flex; flex-direction: column; }
+  .plan.featured { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 30px 80px rgba(94,225,161,.07); position: relative; }
+  .plan.featured::before { content: "Most popular"; position: absolute; top: -12px; left: 26px; background: var(--accent); color: #04130b;
+    font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 999px; }
+  .plan h3 { margin: 0; font-size: 18px; }
+  .plan .who { color: var(--muted); font-size: 14px; margin: 4px 0 18px; }
+  .price { font-size: 44px; font-weight: 800; letter-spacing: -.03em; }
+  .price small { font-size: 15px; color: var(--muted); font-weight: 500; letter-spacing: 0; }
+  .tonprice { color: var(--ton); font-weight: 600; font-size: 14px; margin: 2px 0 20px; min-height: 21px; }
+  .plan ul { list-style: none; padding: 0; margin: 0 0 24px; font-size: 14px; flex: 1; }
+  .plan li { padding: 6px 0 6px 24px; position: relative; color: #cdd3de; }
+  .plan li::before { content: "✓"; position: absolute; left: 0; color: var(--ok); font-weight: 700; }
+  .plan .btn { justify-content: center; }
+  .paynote { color: var(--muted); font-size: 13px; text-align: center; margin-top: 18px; }
+
+  label { display: block; font-size: 11px; color: var(--muted); margin: 12px 0 6px; text-transform: uppercase; letter-spacing: .07em; }
+  input, textarea { width: 100%; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 9px; padding: 10px 12px; font: inherit; font-size: 14px; outline: none; }
+  input:focus, textarea:focus { border-color: var(--accent); }
+  textarea { font-family: ui-monospace, Menlo, monospace; font-size: 12px; min-height: 110px; resize: vertical; word-break: break-all; }
+  .btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+
+  details { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-bottom: 10px; }
+  summary { cursor: pointer; font-weight: 600; }
+  details p { color: var(--muted); margin: 10px 0 0; font-size: 15px; }
+
+  footer { border-top: 1px solid var(--line); padding: 32px 0 48px; color: var(--muted); font-size: 13px; }
+  footer .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+
+  .modal { position: fixed; inset: 0; background: rgba(4,6,10,.72); backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+  .modal.open { display: flex; }
+  .sheet { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; width: min(520px, 100%); max-height: 94vh; overflow: auto; padding: 26px; position: relative; }
+  .sheet h3 { margin: 0 0 4px; font-size: 20px; }
+  .sheet .muted { color: var(--muted); font-size: 14px; }
+  .close { position: absolute; top: 14px; right: 14px; background: transparent; border: 0; color: var(--muted); font-size: 22px; cursor: pointer; }
+  .steps { display: flex; gap: 6px; margin: 14px 0 18px; }
+  .steps span { flex: 1; height: 4px; border-radius: 4px; background: var(--line); }
+  .steps span.on { background: var(--accent); }
+  .paybox { display: grid; grid-template-columns: 150px 1fr; gap: 16px; align-items: center; background: var(--panel2); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin: 14px 0; }
+  @media (max-width: 480px) { .paybox { grid-template-columns: 1fr; justify-items: center; } }
+  .paybox img { width: 150px; height: 150px; border-radius: 10px; background: #fff; padding: 6px; }
+  .amount { font-size: 28px; font-weight: 800; color: var(--ton); letter-spacing: -.02em; }
+  .field { display: flex; align-items: center; gap: 8px; background: var(--panel2); border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; margin-top: 6px; font-size: 13px; }
+  .field .mono { flex: 1; word-break: break-all; }
+  .copy { background: transparent; border: 1px solid var(--line); color: var(--text); border-radius: 7px; padding: 4px 9px; font-size: 12px; cursor: pointer; white-space: nowrap; }
+  .alert { border-radius: 10px; padding: 11px 13px; font-size: 14px; margin-top: 12px; }
+  .alert.warn { background: rgba(255,181,71,.1); color: var(--warn); border: 1px solid rgba(255,181,71,.3); }
+  .alert.bad { background: rgba(255,107,122,.1); color: var(--bad); border: 1px solid rgba(255,107,122,.3); }
+  .alert.ok { background: rgba(94,225,161,.1); color: var(--ok); border: 1px solid rgba(94,225,161,.3); }
+  .spinner { width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; display: inline-block; animation: spin .8s linear infinite; vertical-align: -2px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 8px 16px; border-radius: 999px; font-size: 14px; font-weight: 600; opacity: 0; transition: opacity .2s; z-index: 60; pointer-events: none; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="logo" href="#">📷 Sensor<span>Print</span></a>
+    <div class="links">
+      <a href="#try">Try it</a><a href="#uses">Use cases</a><a href="#how">How it works</a><a href="#dev">Developers</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn small" href="#pricing">Buy now</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="eyebrow">Camera forensics without a forensic lab</span>
+      <h1>Know <em>which camera</em> took the photo.</h1>
+      <p class="lead">Every image sensor stamps an invisible, unique noise pattern into every picture it takes — like a fingerprint.
+        SensorPrint reads it. Prove a photo is yours, trace stolen images, check evidence. It runs entirely on your device.</p>
+      <div class="btns">
+        <a class="btn" href="#try">Try it free in your browser</a>
+        <a class="btn ghost" href="#pricing">Get the full version</a>
+      </div>
+      <div class="trust">
+        <span>🔒 <b>Photos never leave your device</b></span>
+        <span>⚡ <b>Zero dependencies</b></span>
+        <span>🧪 <b>Peer-reviewed method (PRNU)</b></span>
+      </div>
+    </div>
+    <div class="sensor">
+      <canvas id="noise" width="192" height="192" aria-label="Animated sensor noise pattern"></canvas>
+      <div class="tag">Sensor fingerprint · PCE <b id="pceTicker">2 914</b> · <b>SAME CAMERA</b></div>
+    </div>
+  </div>
+</header>
+
+<section class="block" id="try">
+  <div class="wrap" style="max-width:900px">
+    <h2>Try it now: no upload, no sign-up</h2>
+    <p class="sub">Drop photos from your own camera or phone. Fingerprint it in step 1, then check any photo in step 2.
+      Everything is computed in this browser tab.</p>
+    <div class="limit">Free online demo: up to 15 photos, 512 px analysis window. The full version has no limits, uses up to 2048 px for much higher accuracy, and adds the CLI, batch reports and the library.</div>
+    <div id="tool"></div>
+  </div>
+</section>
+
+<section class="block" id="uses">
+  <div class="wrap">
+    <h2>Who uses camera fingerprints</h2>
+    <p class="sub">EXIF data can be edited or deleted in seconds. Sensor noise can't: it's physically part of every pixel.</p>
+    <div class="grid3">
+      <div class="card"><div class="ico">📸</div><h3>Photographers</h3><p>Prove that a stolen photo came from <i>your</i> camera, even when the EXIF was stripped. Attach an evidence report to a DMCA notice or claim.</p></div>
+      <div class="card"><div class="ico">📰</div><h3>Newsrooms & fact-checkers</h3><p>Check that a submitted photo really came from the source's phone, and catch images passed off as original.</p></div>
+      <div class="card"><div class="ico">⚖️</div><h3>Forensics, legal & insurance</h3><p>Link photos to a seized device, catch fraudulent damage photos, and produce reports with SHA-256 hashes and false-alarm probabilities.</p></div>
+      <div class="card"><div class="ico">🛒</div><h3>Marketplaces & dating apps</h3><p>Spot fake listings and catfish profiles: are all photos from one phone, or scraped from many sources?</p></div>
+      <div class="card"><div class="ico">🏭</div><h3>Camera & vision makers</h3><p>Verify that images come from a registered device, detect camera swaps in the field, and authenticate sensors on the line.</p></div>
+      <div class="card"><div class="ico">🧑‍💻</div><h3>Developers & SaaS</h3><p>Embed source-camera identification in your own product: a pure-JS library for Node.js, browsers, Deno and Bun.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="how">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <p class="sub">Photo-response non-uniformity (PRNU) comes from microscopic differences between pixels made in the factory. It is stable for the
+      life of the sensor and unique to each unit, even between two cameras of the same model.</p>
+    <div class="grid3">
+      <div class="card"><div class="num">1</div><h3>Extract the noise</h3><p>A wavelet denoiser (Daubechies-4, Mihcak adaptive Wiener filter) separates scene content from the sensor's noise residual.</p></div>
+      <div class="card"><div class="num">2</div><h3>Estimate the fingerprint</h3><p>Maximum-likelihood averaging over 10 to 50 photos, then removal of the artefacts every camera of that model shares (CFA, JPEG grid).</p></div>
+      <div class="card"><div class="num">3</div><h3>Match with PCE</h3><p>The peak-to-correlation-energy ratio decides. PCE ≥ 60 means a match, with a computed false-alarm probability. Cropped and rotated photos are supported.</p></div>
+    </div>
+    <div style="margin-top:28px;overflow:auto">
+    <table class="cmp">
+      <tr><th></th><th>SensorPrint</th><th>Forensic suites</th><th>Research MATLAB code</th></tr>
+      <tr><td>Price</td><td class="us">from $29, one-time</td><td>$2,000 to $10,000+/year</td><td>Free + MATLAB license</td></tr>
+      <tr><td>Runs in a browser, offline</td><td class="us">Yes</td><td>No</td><td>No</td></tr>
+      <tr><td>Embeddable library</td><td class="us">Yes (pure JS)</td><td>No</td><td>Hard</td></tr>
+      <tr><td>Evidence report</td><td class="us">HTML with SHA-256</td><td>Yes</td><td>No</td></tr>
+      <tr><td>Dependencies</td><td class="us">None</td><td>Installer, dongle</td><td>MATLAB + toolboxes</td></tr>
+    </table>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="dev">
+  <div class="wrap">
+    <h2>For developers</h2>
+    <p class="sub">The same engine powers the web app, the CLI and the library. Its own JPEG decoder reads the raw luminance plane, so there's no canvas colour conversion and no native modules.</p>
+    <div class="grid2">
+<pre><span class="c"># Fingerprint a camera from a folder of its photos</span>
+$ sensorprint enroll ./my-camera -o studio.spf --label "Studio A7"
+Enrolling 24 photo(s), window 1024×1024px …
+Fingerprint 77b5d462 → studio.spf
+
+<span class="c"># Was this photo taken by that camera?</span>
+$ sensorprint match studio.spf stolen.jpg other.jpg
+photo         PCE  verdict   false-alarm
+stolen.jpg   2914  MATCH     &lt;1e-300
+other.jpg     1.7  no match  0.096
+
+<span class="c"># Court-ready HTML evidence report</span>
+$ sensorprint report studio.spf ./evidence -o report.html</pre>
+<pre><span class="k">import</span> { FingerprintBuilder, matchPhoto,
+  loadPhoto, saveFingerprint } <span class="k">from</span> <span class="s">'sensorprint'</span>;
+
+<span class="k">const</span> b = <span class="k">new</span> <span class="f">FingerprintBuilder</span>({ maxSize: <span class="s">1024</span> });
+<span class="k">for</span> (<span class="k">const</span> f <span class="k">of</span> files) b.<span class="f">add</span>(<span class="f">loadPhoto</span>(f));
+<span class="k">const</span> fp = b.<span class="f">finish</span>({ label: <span class="s">'Studio A7'</span> });
+<span class="f">saveFingerprint</span>(<span class="s">'studio.spf'</span>, fp);
+
+<span class="k">const</span> r = <span class="f">matchPhoto</span>(fp, <span class="f">loadPhoto</span>(<span class="s">'stolen.jpg'</span>));
+<span class="c">// { verdict: 'match', pce: 2914.2,</span>
+<span class="c">//   falseAlarm: 0, offset: { dx: 0, dy: 0 } }</span>
+
+<span class="c">// Browser: import from 'sensorprint/browser'</span>
+<span class="c">// + decodeJpegLuma(bytes) — no canvas needed</span></pre>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="pricing">
+  <div class="wrap">
+    <h2>One-time pricing</h2>
+    <p class="sub">Pay once, use forever, with 12 months of updates included. Pay in <b style="color:var(--ton)">TON</b>: your license key and download arrive
+      automatically as soon as the payment confirms on-chain.</p>
+    <div class="pricing">
+      <div class="plan">
+        <h3>Personal</h3><div class="who">Photographers & creators</div>
+        <div class="price">$<span data-usd="personal">29</span> <small>one-time</small></div>
+        <div class="tonprice" data-ton="personal"></div>
+        <ul><li>Offline web app, no limits</li><li>Analysis window up to 2048 px</li><li>CLI: enroll, match, compare</li><li>HTML evidence reports</li><li>1 user · 12 months of updates</li></ul>
+        <button class="btn ghost" data-buy="personal">Buy Personal</button>
+      </div>
+      <div class="plan featured">
+        <h3>Pro</h3><div class="who">Studios, newsrooms, investigators</div>
+        <div class="price">$<span data-usd="pro">99</span> <small>one-time</small></div>
+        <div class="tonprice" data-ton="pro"></div>
+        <ul><li>Everything in Personal</li><li>Up to 5 users</li><li>Commercial & casework use</li><li>Full JavaScript library + source</li><li>Priority e-mail support</li></ul>
+        <button class="btn" data-buy="pro">Buy Pro</button>
+      </div>
+      <div class="plan">
+        <h3>Business</h3><div class="who">SaaS, marketplaces, OEMs</div>
+        <div class="price">$<span data-usd="business">399</span> <small>one-time</small></div>
+        <div class="tonprice" data-ton="business"></div>
+        <ul><li>Everything in Pro</li><li>Up to 100 users</li><li>Embed in your product / SaaS</li><li>Unlimited end users</li><li>Invoice on request</li></ul>
+        <button class="btn ghost" data-buy="business">Buy Business</button>
+      </div>
+    </div>
+    <p class="paynote">💎 Pay with Tonkeeper, Telegram Wallet, MyTonWallet or any TON wallet · Receiving wallet <span class="mono" id="walletShort">…</span></p>
+  </div>
+</section>
+
+<section class="block" id="restore">
+  <div class="wrap">
+    <h2>Already a customer?</h2>
+    <p class="sub">Paste your SensorPrint license key to download the latest version.</p>
+    <div class="card" style="max-width:720px">
+      <textarea id="myKey" placeholder="KS1.…"></textarea>
+      <div class="btns"><button class="btn" id="checkMine">Verify & download</button></div>
+      <div id="mineResult"></div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="faq">
+  <div class="wrap" style="max-width:820px">
+    <h2>FAQ</h2>
+    <details><summary>How many photos do I need?</summary><p>10 photos already work, and 20 to 50 give an excellent fingerprint. Bright, smooth, in-focus scenes (sky, walls, paper) are best. Avoid very dark or blown-out shots. Use original files at full resolution, not ones resized by a messenger.</p></details>
+    <details><summary>Does it work with phones?</summary><p>Yes. Smartphones have sensors with PRNU too. Use original files transferred by cable or "original quality" cloud export. WhatsApp/Telegram re-compression and resizing destroy most of the pattern. HEIC photos can be checked in Safari, or converted to JPEG first.</p></details>
+    <details><summary>Is the result reliable?</summary><p>PRNU source-camera identification is an established method in digital forensics (Lukáš, Fridrich & Goljan, 2006) and is used by forensic labs worldwide. SensorPrint reports the PCE score and the probability that an unrelated camera would score this high. Like every forensic tool, results should be interpreted by a person, and resized or heavily edited photos may not match.</p></details>
+    <details><summary>Are my photos uploaded?</summary><p>No. Decoding and analysis run in a Web Worker on your device. This website only talks to a server for checkout.</p></details>
+    <details><summary>How does payment with TON work?</summary><p>Choose a plan and enter your e-mail, and you get a unique payment comment (like <code>SP-7KQ2M9XD</code>). Pay the shown amount from any TON wallet with that comment. The server watches the blockchain and shows your license key and download as soon as the transfer confirms, usually within a minute.</p></details>
+    <details><summary>Can I pay from an exchange?</summary><p>Please pay from a personal wallet (Tonkeeper, Telegram Wallet, MyTonWallet…). Some exchanges drop the comment, and without it the payment can't be matched automatically.</p></details>
+    <details><summary>What exactly do I get?</summary><p>A package (<code>sensorprint-1.0.0.tgz</code>) with the offline web app (<code>app/</code>), the <code>sensorprint</code> CLI and the JavaScript library with full source. Node.js 18+ for the CLI; any modern browser for the app.</p></details>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div>© 2026 SensorPrint · Sensor-noise camera identification</div>
+    <div>Licenses are signed with Ed25519 (Keysmith) · Payments in TON</div>
+  </div>
+</footer>
+
+<div class="modal" id="checkout" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <button class="close" id="closeCheckout" aria-label="Close">×</button>
+    <div id="sheetBody"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+  import { mountTool } from '/app/tool.js';
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const api = async (path, body) => {
+    const r = await fetch(path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {});
+    const data = await r.json().catch(() => ({ error: `HTTP ${r.status}` }));
+    if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
+    return data;
+  };
+  const toast = (msg) => { const t = $('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 1600); };
+  const copy = async (text) => { try { await navigator.clipboard.writeText(text); toast('Copied'); } catch { prompt('Copy:', text); } };
+
+  // ---------------------------------------------------------------- hero art
+  (() => {
+    const c = $('noise'), ctx = c.getContext('2d'), n = c.width;
+    const base = new Float32Array(n * n);
+    let s = 7;
+    const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+    for (let i = 0; i < base.length; i++) base[i] = (rnd() + rnd() + rnd() - 1.5) * 2;
+    const img = ctx.createImageData(n, n);
+    let t = 0;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function frame() {
+      const scan = (t * 1.2) % (n + 40) - 20;
+      for (let y = 0; y < n; y++) {
+        const d = Math.abs(y - scan), glow = Math.max(0, 1 - d / 18);
+        for (let x = 0; x < n; x++) {
+          const i = y * n + x, v = base[i];
+          const g = 70 + v * 55 + glow * 90 * (0.6 + 0.4 * Math.sign(v));
+          img.data[i * 4] = g * (0.35 + glow * 0.3);
+          img.data[i * 4 + 1] = g;
+          img.data[i * 4 + 2] = g * (0.55 + glow * 0.2);
+          img.data[i * 4 + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      t++;
+      if (!reduce) requestAnimationFrame(frame);
+    }
+    frame();
+    let p = 2914;
+    setInterval(() => { p = Math.round(2600 + Math.random() * 700); $('pceTicker').textContent = p.toLocaleString('en').replace(',', ' '); }, 2200);
+  })();
+
+  // -------------------------------------------------------------------- tool
+  mountTool($('tool'), { maxPhotos: 15, maxSize: 512, limitNote: 'The free online demo is limited to 15 photos and a 512 px window.' });
+
+  // ---------------------------------------------------------------- pricing
+  let config = null;
+  try {
+    config = await api('/api/config');
+    $('walletShort').textContent = config.wallet.slice(0, 6) + '…' + config.wallet.slice(-6);
+    for (const [id, t] of Object.entries(config.tiers)) {
+      const u = document.querySelector(`[data-usd="${id}"]`), tn = document.querySelector(`[data-ton="${id}"]`);
+      if (u) u.textContent = t.usd;
+      if (tn) tn.textContent = t.ton ? `≈ ${t.ton} TON` : '';
+    }
+  } catch (e) {
+    console.warn('Store config unavailable', e);
+  }
+
+  // ---------------------------------------------------------------- checkout
+  const STORE_KEY = 'sensorprint_order';
+  let current = null, pollTimer = null;
+  const modal = $('checkout'), body = $('sheetBody');
+  const steps = (n) => `<div class="steps">${[1, 2, 3].map((i) => `<span class="${i <= n ? 'on' : ''}"></span>`).join('')}</div>`;
+
+  function open() { modal.classList.add('open'); document.body.style.overflow = 'hidden'; }
+  function close() {
+    modal.classList.remove('open'); document.body.style.overflow = '';
+    clearInterval(pollTimer); pollTimer = null;
+  }
+  $('closeCheckout').onclick = close;
+  modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+
+  function stepDetails(tier) {
+    if (!config) { toast('Store is temporarily unavailable, please retry in a minute'); return; }
+    const t = config.tiers[tier];
+    body.innerHTML = `${steps(1)}
+      <h3>SensorPrint ${esc(t.label)} — $${t.usd}</h3>
+      <div class="muted">${t.ton ? `≈ ${t.ton} TON at today's rate · ` : ''}one-time · 12 months of updates</div>
+      <form id="orderForm">
+        <label>E-mail (printed in your license)</label><input name="email" type="email" required placeholder="you@studio.com" autocomplete="email" />
+        <label>Name or company (optional)</label><input name="name" placeholder="Jane Doe Photography" autocomplete="organization" />
+        <div class="btns"><button class="btn ton" type="submit" style="width:100%;justify-content:center">💎 Continue to payment</button></div>
+        <div id="orderErr"></div>
+      </form>`;
+    open();
+    body.querySelector('[name=email]').focus();
+    $('orderForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = e.target.querySelector('button');
+      btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Creating order…';
+      try {
+        const fd = new FormData(e.target);
+        const order = await api('/api/order', { tier, email: fd.get('email'), name: fd.get('name') });
+        localStorage.setItem(STORE_KEY, order.token);
+        stepPay(order.token, order);
+      } catch (err) {
+        $('orderErr').innerHTML = `<div class="alert bad">${esc(err.message)}</div>`;
+        btn.disabled = false; btn.textContent = '💎 Continue to payment';
+      }
+    };
+  }
+
+  function stepPay(token, o) {
+    current = token;
+    const qr = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=0&data=${encodeURIComponent(o.links.ton)}`;
+    body.innerHTML = `${steps(2)}
+      <h3>Pay ${esc(o.amountTon)} TON</h3>
+      <div class="muted">SensorPrint ${esc(o.tierLabel)} ($${o.usd}) for ${esc(o.email)}</div>
+      <div class="paybox">
+        <img src="${qr}" alt="Scan to pay with a TON wallet" />
+        <div>
+          <div class="amount">${esc(o.amountTon)} TON</div>
+          <div class="muted" style="margin-bottom:10px">Scan with your phone, or:</div>
+          <a class="btn ton small" href="${esc(o.links.tonkeeper)}" target="_blank" rel="noopener">Open in Tonkeeper</a>
+          <a class="btn ghost small" href="${esc(o.links.ton)}" style="margin-top:6px">Other wallet</a>
+        </div>
+      </div>
+      <label>Wallet address</label>
+      <div class="field"><span class="mono">${esc(o.wallet)}</span><button class="copy" data-copy="${esc(o.wallet)}">Copy</button></div>
+      <label>Comment — required!</label>
+      <div class="field"><span class="mono" style="color:var(--accent);font-weight:700">${esc(o.code)}</span><button class="copy" data-copy="${esc(o.code)}">Copy</button></div>
+      <div class="alert warn">Send exactly <b>${esc(o.amountTon)} TON</b> with the comment <b>${esc(o.code)}</b> from a personal wallet (not an exchange).</div>
+      <div id="payStatus" class="alert" style="background:var(--panel2);border:1px solid var(--line);color:var(--muted)"><span class="spinner"></span> Waiting for payment… we check the blockchain automatically.</div>
+      <div class="btns"><button class="btn ghost small" id="checkNow">I've paid — check now</button><button class="btn ghost small" id="cancelOrder">Cancel order</button></div>`;
+    body.querySelectorAll('[data-copy]').forEach((b) => (b.onclick = () => copy(b.dataset.copy)));
+    $('checkNow').onclick = () => check(true);
+    $('cancelOrder').onclick = () => { localStorage.removeItem(STORE_KEY); close(); };
+    open();
+    clearInterval(pollTimer);
+    pollTimer = setInterval(() => check(false), 12000);
+  }
+
+  let checking = false;
+  async function check(manual) {
+    if (checking || !current) return;
+    checking = true;
+    const status = $('payStatus');
+    if (manual && status) status.innerHTML = '<span class="spinner"></span> Checking the blockchain…';
+    try {
+      const r = await api('/api/claim', { token: current });
+      if (r.paid) return stepDone(r);
+      if (!status) return;
+      if (r.underpaid) {
+        status.className = 'alert bad';
+        status.innerHTML = `We received ${(Number(r.received) / 1e9).toFixed(2)} TON, but the order is ${esc(r.order.amountTon)} TON. Send the difference with the same comment, or contact us.`;
+      } else if (r.expired) {
+        status.className = 'alert bad';
+        status.textContent = 'This order has expired. Please create a new one (the TON price may have changed).';
+      } else {
+        status.innerHTML = `<span class="spinner"></span> Waiting for payment… ${manual ? 'not found yet — confirmations take up to a minute.' : 'we check automatically.'}`;
+      }
+    } catch (e) {
+      if (status) status.innerHTML = `<span class="spinner"></span> ${esc(e.message)} — retrying…`;
+    } finally { checking = false; }
+  }
+
+  function saveText(name, text) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+    a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  function stepDone(r) {
+    clearInterval(pollTimer); pollTimer = null;
+    localStorage.setItem('sensorprint_license', r.key);
+    localStorage.removeItem(STORE_KEY);
+    body.innerHTML = `${steps(3)}
+      <h3>🎉 Thank you! Payment confirmed.</h3>
+      <div class="muted">SensorPrint ${esc(r.order.tierLabel)} for ${esc(r.order.email)}</div>
+      <div class="btns"><a class="btn" href="${esc(r.download)}">⬇ Download ${esc(r.file)}</a></div>
+      <label>Your license key — save it!</label>
+      <textarea readonly style="min-height:130px">${esc(r.key)}</textarea>
+      <div class="btns"><button class="btn ghost small" id="copyKey">Copy key</button><button class="btn ghost small" id="saveKey">Save as file</button></div>
+      <div class="alert ok">Unpack, then open <code>app/index.html</code> via a local server, or run <code>npm install -g ./${esc(r.file)}</code> for the CLI. Transaction: <a class="mono" target="_blank" rel="noopener" href="https://tonviewer.com/transaction/${encodeURIComponent(r.txHex || r.tx)}">${esc(r.tx.slice(0, 12))}…</a></div>`;
+    $('copyKey').onclick = () => copy(r.key);
+    $('saveKey').onclick = () => saveText('sensorprint-license.txt', r.key + '\n');
+    open();
+  }
+
+  document.querySelectorAll('[data-buy]').forEach((b) => (b.onclick = () => stepDetails(b.dataset.buy)));
+
+  const pending = new URLSearchParams(location.search).get('order') || localStorage.getItem(STORE_KEY);
+  if (pending && config) {
+    current = pending;
+    api('/api/claim', { token: pending })
+      .then((r) => (r.paid ? stepDone(r) : r.expired ? localStorage.removeItem(STORE_KEY) : stepPay(pending, r.order)))
+      .catch(() => localStorage.removeItem(STORE_KEY));
+  }
+
+  // ------------------------------------------------------------ existing key
+  const saved = localStorage.getItem('sensorprint_license');
+  if (saved) $('myKey').value = saved;
+  $('checkMine').onclick = async () => {
+    const out = $('mineResult');
+    out.innerHTML = '<div class="alert"><span class="spinner"></span> Checking…</div>';
+    try {
+      const r = await api('/api/verify', { key: $('myKey').value });
+      out.innerHTML = r.valid
+        ? `<div class="alert ok">Valid license · ${esc(r.plan)} · ${esc(r.licensee)} · ID ${esc(r.id)}</div><div class="btns"><a class="btn" href="${esc(r.download)}">⬇ Download ${esc(r.file)}</a></div>`
+        : `<div class="alert bad">License is not valid (${esc(r.reason)}).</div>`;
+    } catch (e) { out.innerHTML = `<div class="alert bad">${esc(e.message)}</div>`; }
+  };
+</script>
+</body>
+</html>

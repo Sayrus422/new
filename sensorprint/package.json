@@ -1,0 +1,50 @@
+{
+  "name": "sensorprint",
+  "version": "1.0.0",
+  "description": "Identify the exact camera that took a photo. Sensor-noise (PRNU) fingerprinting in pure JavaScript — zero dependencies, runs offline in Node.js and the browser.",
+  "type": "module",
+  "main": "./src/node.js",
+  "browser": "./src/index.js",
+  "exports": {
+    ".": {
+      "browser": "./src/index.js",
+      "default": "./src/node.js"
+    },
+    "./browser": "./src/index.js",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "sensorprint": "./bin/sensorprint.js"
+  },
+  "files": [
+    "src",
+    "bin",
+    "app",
+    "README.md",
+    "LICENSE.md"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "pack:store": "npm pack --pack-destination downloads",
+    "store": "node scripts/dev-store.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "prnu",
+    "camera",
+    "sensor",
+    "fingerprint",
+    "forensics",
+    "image-forensics",
+    "photo",
+    "copyright",
+    "jpeg",
+    "exif",
+    "pce",
+    "source-camera-identification"
+  ],
+  "license": "SEE LICENSE IN LICENSE.md",
+  "sideEffects": false
+}

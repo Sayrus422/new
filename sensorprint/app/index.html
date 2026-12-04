@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SensorPrint — offline camera identification</title>
+<style>
+  body{margin:0;background:#0b0e13;color:#e8edf5;font:15px/1.5 Inter,system-ui,sans-serif}
+  main{max-width:860px;margin:0 auto;padding:32px 18px 60px}
+  h1{margin:0 0 4px;font-size:26px} .sub{color:#93a0b4;margin:0 0 24px}
+  footer{color:#6b778a;font-size:13px;margin-top:28px}
+</style>
+</head>
+<body>
+<main>
+  <h1>SensorPrint</h1>
+  <p class="sub">Identify the exact camera that took a photo. Runs 100% offline — serve this folder from any static server
+    (e.g. <code>npx serve</code> or <code>python3 -m http.server</code>) and open it in a browser.</p>
+  <div id="tool"></div>
+  <footer>Photos never leave this computer. Full version: no photo limit, analysis window up to 2048 px.</footer>
+</main>
+<script type="module">
+  import { mountTool } from './tool.js';
+  mountTool(document.getElementById('tool'), { maxPhotos: Infinity, maxSize: 2048 });
+</script>
+</body>
+</html>
