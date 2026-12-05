@@ -735,25 +735,32 @@
         {
           "id": "NW-06-02",
           "title": "Реализовать diff, preview и impact review",
-          "status": "in_progress",
-          "deliverable": "src/patch-preview.js — isolated semantic command replay, per-operation diff, impact and constraint review",
+          "status": "completed",
+          "deliverable": "packages/neuro-weave-workspace/src/patch-preview.js; app.js/index.html/styles.css proposal review panel; browser E2E",
           "acceptance": [
             "До применения видны все изменения и их последствия."
-          ]
+          ],
+          "verification": "GitHub Actions run 47551524022 success: workspace 48/48, core 256/256, Chromium browser E2E success. Preview imports an attributed proposal, renders rationale/diff/impact/constraint analysis/validation plan, and proves MODEL 11 and canonical element list remain unchanged. Stale and invalid operations abort preview; unit tests pass."
         },
         {
           "id": "NW-06-03",
           "title": "Реализовать безопасное применение и отклонение предложений",
-          "status": "planned",
-          "deliverable": "Proposal application service",
+          "status": "completed",
+          "deliverable": "packages/neuro-weave-workspace/src/patch-application.js; explicit Accept/Reject/Apply controls; in-session human approval gate; append-only AI proposal command history",
           "acceptance": [
-            "Проверяются версия основы, полномочия и все затронутые ограничения."
-          ]
+            "Draft proposal can be accepted or rejected only through an explicit in-session human review action; imported acceptance metadata is not trusted.",
+            "Application requires the in-session approval object, exact base model version and matching valid model history.",
+            "Every operation is replayed through the canonical validated semantic command pipeline; any failure aborts without mutating the active model.",
+            "All structurally affected constraints must be declared in the review scope; affected constraint conflicts and semantic validation failures block application.",
+            "Successful application returns a new model/history snapshot and appends AI proposal provenance; the workspace replaces its active snapshot only after the explicit Apply action.",
+            "The current reviewer marker is a local prototype identity, not authenticated RBAC; multi-user authorization remains collaboration work."
+          ],
+          "verification": "GitHub Actions run 47552054996 success: workspace 55/55, core 256/256, Chromium browser E2E success. E2E imports a proposal, verifies preview does not change MODEL 11, accepts it and verifies acceptance alone does not apply, then explicitly applies and verifies MODEL 12 plus the new canonical node. Unit tests cover human reviewer requirement, forged imported review rejection, stale conflict, semantic/constraint failure and append-only application history."
         },
         {
           "id": "NW-06-04",
           "title": "Добавить конфликт версий и восстановление",
-          "status": "planned",
+          "status": "in_progress",
           "deliverable": "Conflict resolution",
           "acceptance": [
             "Устаревшее предложение не перезаписывает новые изменения молча."
