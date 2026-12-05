@@ -216,7 +216,6 @@ function validateEvidenceInputs(evidenceMaps, resourceAnalyses, model, scenarios
     }
     simulationsByScenarioId.set(simulation.scenarioId, simulation);
   }
-  return simulationsByScenarioId;
   for (const map of evidenceMaps) {
     if (map?.modelRef?.id !== model.id || map.modelRef.schema !== model.schema || map.modelRef.version !== model.version) {
       fail("INTENT_DRIFT_EVIDENCE_MODEL_MISMATCH", "Evidence map must reference the exact current model ID, schema and version.", { modelId: model.id });
@@ -227,6 +226,7 @@ function validateEvidenceInputs(evidenceMaps, resourceAnalyses, model, scenarios
       fail("INTENT_DRIFT_RESOURCE_MODEL_MISMATCH", "Resource analysis must reference the exact current model ID, schema and version.", { modelId: model.id });
     }
   }
+  return simulationsByScenarioId;
 }
 function baselinePayload(baseline) {
   const { baselineId, baselineDigest, ...payload } = baseline;
