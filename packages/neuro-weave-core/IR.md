@@ -1,6 +1,6 @@
 # NeuroWeave Intermediate Representation — specification 0.1
 
-**Status:** specification 0.1 and normative Draft 2020-12 schema are published and structurally tested. GitHub Actions run 47537103840 passed 228/228 tests. No lowering compiler, verifier or backend is implemented yet.
+**Status:** IR 0.1 specification and normative Draft 2020-12 schema are published. A deterministic model-to-IR lowering compiler is implemented as an initial candidate in `src/lowering.js`; its first test suite covers model validation, Four-Rail lowering, source references, scenarios, resources and fail-closed unresolved semantics. IR verification and backend execution remain unimplemented. The schema is structurally tested; an independent Draft 2020-12 validator is not yet integrated.
 
 ## 1. Purpose
 
