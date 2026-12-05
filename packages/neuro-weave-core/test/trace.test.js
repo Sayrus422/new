@@ -90,6 +90,20 @@ test("trace validator rejects duplicate IDs and invalid timeline coverage", () =
   assert.ok(result.issues.some(item => item.code === "TRACE_EVENT_SEQUENCE_INVALID"));
   assert.ok(result.issues.some(item => item.code === "TRACE_TIMELINE_COVERAGE_INVALID"));
 });
+test("trace validator enforces strict fields, JSON details, and timeline order", () => {
+  const { model, scenario } = fixture();
+  const base = structuredClone(simulateScenario(model, scenario).trace);
+  const unknown = structuredClone(base);
+  unknown.extra = true;
+  assert.ok(validateExecutionTrace(unknown, model, scenario).issues.some(item => item.code === "TRACE_FIELD_UNKNOWN"));
+  const reordered = structuredClone(base);
+  [reordered.timeline[0].eventIds[0], reordered.timeline[0].eventIds[1]] =
+    [reordered.timeline[0].eventIds[1], reordered.timeline[0].eventIds[0]];
+  assert.ok(validateExecutionTrace(reordered, model, scenario).issues.some(item => item.code === "TRACE_TIMELINE_ORDER_INVALID"));
+  const invalidDetails = structuredClone(base);
+  invalidDetails.events[0].details.notJson = Number.NaN;
+  assert.ok(validateExecutionTrace(invalidDetails, model, scenario).issues.some(item => item.code === "TRACE_EVENT_DETAILS_INVALID"));
+});
 test("trace validator checks model and scenario identity", () => {
   const { model, scenario } = fixture();
   const trace = structuredClone(simulateScenario(model, scenario).trace);
