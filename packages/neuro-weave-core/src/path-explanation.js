@@ -41,8 +41,9 @@ export function explainCausalPath(model, {
       diagnostics: [diagnostic("PATH_ENDPOINT_INVALID", "error", "from and to must reference existing node IDs.", [from, to].filter(id => typeof id === "string"), "Use IDs of nodes in the validated model.")]
     };
   }
+  const supportedRelationTypes = new Set(["causes", "permits", "requires", "blocks", "transforms", "observes", "compensates", "depends-on"]);
   if (!Array.isArray(relationTypes) || relationTypes.length === 0 ||
-      relationTypes.some(type => typeof type !== "string" || type.trim() === "")) {
+      relationTypes.some(type => typeof type !== "string" || type.trim() === "" || !supportedRelationTypes.has(type))) {
     return {
       status: "invalid", path: null, alternatives: [], searchSummary: null,
       diagnostics: [diagnostic("PATH_RELATION_TYPES_INVALID", "error", "relationTypes must be a non-empty array of relation type strings.")]
@@ -108,7 +109,7 @@ export function explainCausalPath(model, {
     };
   }
 
-  const cap = maxAlternatives + 1;
+  const cap = maxAlternatives + 2;
   const foundPaths = [];
   function collect(current, reverseRelationIds) {
     if (foundPaths.length >= cap) return;
@@ -154,7 +155,9 @@ export function explainCausalPath(model, {
       eligibleRelationCount: eligible.length,
       visitedNodeCount: distance.size,
       shortestDistance: distance.get(to),
-      shortestPathCount: foundPaths.length,
+      shortestPathCount: foundPaths.length > maxAlternatives + 1 ? null : foundPaths.length,
+      shortestPathCountLowerBound: foundPaths.length,
+      shortestPathCountExact: foundPaths.length <= maxAlternatives + 1,
       alternativesReturned: alternativesIds.length,
       alternativesTruncated: foundPaths.length > maxAlternatives + 1
     },
