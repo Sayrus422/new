@@ -37,7 +37,7 @@ function invalidResult(issues) {
     propagation: [],
     decisionBlockers: [],
     diagnostics: issues,
-    summary: { total: 0, byStatus: {}, byDomain: {}, propagatedImpacts: 0, decisionBlockers: 0 }
+    summary: { total: 0, byStatus: {}, byDomain: {}, propagatedImpacts: 0, propagationTruncated: false, decisionBlockers: 0 }
   };
 }
 function stableItemId(payload) {
@@ -123,7 +123,24 @@ function buildPropagation(model, uncertainties, maxPropagationNodes) {
       }
     }
   }
-  return propagation;
+  const truncated = uncertainties.some(item => item.status !== "stale" && (() => {
+    const roots = sorted(item.affectedNodeIds);
+    const visited = new Set(roots);
+    const queue = [...roots];
+    let cursor = 0;
+    let expanded = 0;
+    while (cursor < queue.length && expanded < maxPropagationNodes) {
+      const current = queue[cursor++];
+      expanded += 1;
+      for (const edge of adjacency.get(current) ?? []) {
+        if (visited.has(edge.targetId)) continue;
+        visited.add(edge.targetId);
+        queue.push(edge.targetId);
+      }
+    }
+    return cursor < queue.length;
+  })());
+  return { propagation, truncated };
 }
 
 export function buildUncertaintySurface(model, {
@@ -280,6 +297,41 @@ export function buildUncertaintySurface(model, {
         });
       }
       for (const criterion of intent.criteria) {
+        if (!isRecord(criterion) || !nonEmpty(criterion.criterionId)) continue;
+        const staleEvidence = (criterion.evidence ?? []).filter(evidence => {
+          const currentSimulation = simulationByScenarioId.get(evidence.scenarioId);
+          return !currentSimulation || currentSimulation.trace.traceId !== evidence.traceId;
+        });
+        if (staleEvidence.length > 0) {
+          for (const stale of staleEvidence) {
+            addItem(uncertainties, {
+              status: "stale", domain: "intent", originCode: "UNCERTAINTY_EVIDENCE_TRACE_STALE",
+              subject: { kind: "intent-criterion", id: criterion.criterionId },
+              sourceRef: { kind: "trace", id: stale.traceId },
+              scenarioId: stale.scenarioId,
+              explanation: `Evidence for criterion '${criterion.criterionId}' points to a trace that is not part of the current source set.`,
+              resolution: "Rerun the exact scenario and rebuild the evidence map against the current trace.",
+              requiredInputs: ["current-simulation-trace", "fresh-evidence-map"],
+              blocking: criterion.required !== false,
+              affectedNodeIds: [intent.intentId],
+              affectedIntentIds: [intent.intentId],
+              affectedAssertionIds: [stale.assertionId]
+            });
+          }
+          if (criterion.required !== false) {
+            const blocker = addItem(uncertainties, {
+              status: "unproven", domain: "intent", originCode: "EVIDENCE_STALE_NOT_CURRENT",
+              subject: { kind: "intent-criterion", id: criterion.criterionId },
+              sourceRef: { kind: "evidence-map-criterion", id: `${intent.intentId}:${criterion.criterionId}` },
+              explanation: `Criterion '${criterion.criterionId}' has no current trace-backed evidence.`,
+              resolution: "Rebuild and relink evidence using current model and scenario revisions.",
+              requiredInputs: ["fresh-evidence-map", "current-simulation-trace"],
+              blocking: true, affectedNodeIds: [intent.intentId], affectedIntentIds: [intent.intentId]
+            });
+            decisionBlockers.push({ kind: "intent-criterion", intentId: intent.intentId, criterionId: criterion.criterionId, status: "unproven", uncertaintyIds: [blocker.uncertaintyId] });
+          }
+          continue;
+        }
         if (!["unproven", "indeterminate"].includes(criterion.status)) continue;
         const status = criterion.status;
         const uncertainty = addItem(uncertainties, {
@@ -341,35 +393,37 @@ export function buildUncertaintySurface(model, {
       if (!["indeterminate", "unproven"].includes(resource.status) &&
           !(resource.status === "within" && resource.demandProvenance?.includes("unknown"))) continue;
       const unknownInput = resource.capacityProvenance === "unknown" || resource.demandProvenance?.includes("unknown");
-      const status = unknownInput ? "unknown" : resource.status;
-      const uncertainty = addItem(uncertainties, {
-        status, domain: "resource",
-        originCode: unknownInput ? "RESOURCE_INPUT_UNKNOWN" : resource.status === "unproven" ? "RESOURCE_COVERAGE_UNPROVEN" : "RESOURCE_INTERVAL_INDETERMINATE",
-        subject: { kind: "resource", id: resource.resourceId },
-        sourceRef: { kind: "resource-analysis", id: resourceAnalysis.traceId },
-        scenarioId: scenario.id,
-        explanation: unknownInput
-          ? `Resource '${resource.resourceId}' contains an explicitly unknown capacity or demand value.`
-          : resource.status === "unproven"
-            ? `Resource '${resource.resourceId}' has executed transitions outside declared coverage.`
-            : `Resource '${resource.resourceId}' demand/capacity intervals overlap and cannot be classified.`,
-        resolution: unknownInput
-          ? "Replace unknown capacity/demand values with measured or bounded estimates and record provenance."
-          : resource.status === "unproven"
-            ? "Declare coverage and demand for every executed transition."
-            : "Tighten measured demand/capacity intervals or define an explicit operational decision rule.",
-        requiredInputs: unknownInput ? ["measured-resource-capacity-or-demand"] : resource.status === "unproven" ? ["transition-resource-coverage"] : ["narrower-resource-intervals"],
-        blocking: true,
-        affectedNodeIds: resource.uncoveredTransitionIds ?? [],
-        affectedResourceIds: [resource.resourceId]
-      });
-      decisionBlockers.push({
-        kind: "resource-budget",
-        resourceId: resource.resourceId,
-        scenarioId: scenario.id,
-        status,
-        uncertaintyIds: [uncertainty.uncertaintyId]
-      });
+      const addResourceUncertainty = (status, originCode, explanation, resolution, requiredInputs) => {
+        const uncertainty = addItem(uncertainties, {
+          status, domain: "resource", originCode,
+          subject: { kind: "resource", id: resource.resourceId },
+          sourceRef: { kind: "resource-analysis", id: resourceAnalysis.traceId },
+          scenarioId: scenario.id, explanation, resolution, requiredInputs, blocking: true,
+          affectedNodeIds: resource.uncoveredTransitionIds ?? [],
+          affectedResourceIds: [resource.resourceId]
+        });
+        decisionBlockers.push({
+          kind: "resource-budget", resourceId: resource.resourceId,
+          scenarioId: scenario.id, status, uncertaintyIds: [uncertainty.uncertaintyId]
+        });
+      };
+      if (unknownInput) {
+        addResourceUncertainty("unknown", "RESOURCE_INPUT_UNKNOWN",
+          `Resource '${resource.resourceId}' contains an explicitly unknown capacity or demand value.`,
+          "Replace unknown capacity/demand values with measured or bounded estimates and record provenance.",
+          ["measured-resource-capacity-or-demand"]);
+      }
+      if (resource.status === "unproven") {
+        addResourceUncertainty("unproven", "RESOURCE_COVERAGE_UNPROVEN",
+          `Resource '${resource.resourceId}' has executed transitions outside declared coverage.`,
+          "Declare coverage and demand for every executed transition.",
+          ["transition-resource-coverage"]);
+      } else if (resource.status === "indeterminate" && !unknownInput) {
+        addResourceUncertainty("indeterminate", "RESOURCE_INTERVAL_INDETERMINATE",
+          `Resource '${resource.resourceId}' demand/capacity intervals overlap and cannot be classified.`,
+          "Tighten measured demand/capacity intervals or define an explicit operational decision rule.",
+          ["narrower-resource-intervals"]);
+      }
     }
   }
 
@@ -384,7 +438,7 @@ export function buildUncertaintySurface(model, {
         resolution: "Evaluate the guards with a trusted, versioned policy evaluator or provide an alternate unguarded path.",
         requiredInputs: ["guard-expression-semantics", "trusted-policy-evaluator"],
         blocking: true,
-        affectedNodeIds: constraint.path?.nodeIds ?? [],
+        affectedNodeIds: [constraint.constraintId, ...(constraint.path?.nodeIds ?? [])],
         affectedRelationIds: constraint.path?.relationIds ?? []
       });
     } else if (constraint.status === "conflict") {
@@ -403,7 +457,8 @@ export function buildUncertaintySurface(model, {
   }
 
   uncertainties.sort((a, b) => a.uncertaintyId.localeCompare(b.uncertaintyId));
-  const propagation = buildPropagation(model, uncertainties, maxPropagationNodes);
+  const propagationResult = buildPropagation(model, uncertainties, maxPropagationNodes);
+  const propagation = propagationResult.propagation;
   const scenarioRefs = [...scenarioById.values()].map(scenario => ({
     id: scenario.id, schema: scenario.schema, version: scenario.version, digest: contentDigest(scenario)
   })).sort((a, b) => a.id.localeCompare(b.id));
@@ -426,6 +481,7 @@ export function buildUncertaintySurface(model, {
       byStatus,
       byDomain,
       propagatedImpacts: propagation.length,
+      propagationTruncated: propagationResult.truncated,
       decisionBlockers: decisionBlockers.length
     }
   };
