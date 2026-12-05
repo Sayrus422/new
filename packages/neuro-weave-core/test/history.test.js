@@ -100,6 +100,9 @@ test("rejects non-JSON values and invalid JSON Pointer escapes", () => {
   assert.throws(() => event({ changes: [{ targetId: "x", path: "/value", operation: "add", after: sparse }] }), error => error.code === "HISTORY_CHANGE_INVALID");
   assert.throws(() => event({ changes: [{ targetId: "x", path: "/bad~2path", operation: "add", after: "value" }] }), error => error.code === "HISTORY_CHANGE_INVALID");
 });
+test("HistoryError uses the shared error contract", () => {
+  assert.throws(() => createModelHistory({ modelId: "" }), error => error instanceof HistoryError && typeof error.code === "string");
+});
 test("rejects unknown history envelope fields", () => {
   const tampered = { ...history(), unexpected: true };
   assert.equal(validateModelHistory(tampered).issues[0].code, "HISTORY_FIELD_UNKNOWN");
