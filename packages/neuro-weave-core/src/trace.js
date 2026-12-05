@@ -235,7 +235,7 @@ export function validateExecutionTrace(trace, model, scenario) {
       fail("TRACE_EVENT_SEQUENCE_INVALID", "Event IDs and sequence numbers must be unique, contiguous, and ordered.", [event.eventId].filter(value => typeof value === "string"));
     }
     eventIds.add(event.eventId);
-    if (!Number.isInteger(event.tick) || event.tick < previousTick) fail("TRACE_TICK_ORDER_INVALID", "Event ticks must be non-negative and non-decreasing.", [event.eventId]);
+    if (!Number.isInteger(event.tick) || event.tick < 0 || event.tick < previousTick) fail("TRACE_TICK_ORDER_INVALID", "Event ticks must be non-negative and non-decreasing.", [event.eventId]);
     if (Number.isInteger(event.tick)) previousTick = event.tick;
     if (!EVENT_KINDS.has(event.kind)) fail("TRACE_EVENT_KIND_INVALID", "Unsupported trace event kind.", [event.eventId]);
     if (!Array.isArray(event.sourceNodeIds) || event.sourceNodeIds.some(id => typeof id !== "string")) fail("TRACE_NODE_REFERENCES_INVALID", "sourceNodeIds must be a string array.", [event.eventId]);
@@ -265,10 +265,15 @@ export function validateExecutionTrace(trace, model, scenario) {
       if (!event || event.tick !== item.tick) fail("TRACE_TIMELINE_EVENT_MISMATCH", "Timeline event IDs must match their event tick.", [id]);
     }
   }
-  if (timelineEventIds.length !== eventIds.size ||
+  if (eventIds.size !== trace.events.length ||
+      timelineEventIds.length !== trace.events.length ||
       new Set(timelineEventIds).size !== timelineEventIds.length ||
       timelineEventIds.some(id => !eventIds.has(id))) {
-    fail("TRACE_TIMELINE_COVERAGE_INVALID", "Timeline must include every event exactly once.");
+    fail("TRACE_TIMELINE_COVERAGE_INVALID", "Timeline must include every event exactly once, and event IDs must be unique.");
+  }
+  if (timelineEventIds.length === trace.events.length &&
+      timelineEventIds.some((id, index) => id !== trace.events[index]?.eventId)) {
+    fail("TRACE_TIMELINE_ORDER_INVALID", "Timeline must preserve the canonical event sequence.");
   }
   if (trace.summary.eventCount !== trace.events.length || trace.summary.tickCount !== trace.timeline.length) {
     fail("TRACE_SUMMARY_INVALID", "Trace summary counts do not match events and timeline.");
