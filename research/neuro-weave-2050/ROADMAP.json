@@ -464,7 +464,7 @@
     {
       "id": "NW-P4",
       "name": "NeuroWeave IR и компиляционный конвейер",
-      "status": "in_progress",
+      "status": "completed",
       "goal": "Преобразовывать проверенную модель в платформенно-независимое промежуточное представление.",
       "tasks": [
         {
@@ -581,7 +581,8 @@
           ],
           "verification": "GitHub Actions run 47542144787: syntax check passed; 256/256 tests passed. Replay validates full canonical execution equivalence for the side-effect-free reference backend 0.1 only."
         }
-      ]
+      ],
+      "note": "NW-04-01—NW-04-05 завершены: IR, lowering, verifier, ограниченный reference backend и детерминированное replay проверены CI."
     },
     {
       "id": "NW-P5",
@@ -625,7 +626,7 @@
         {
           "id": "NW-05-03",
           "title": "Реализовать создание и редактирование семантических элементов",
-          "status": "in_progress",
+          "status": "completed",
           "deliverable": "packages/neuro-weave-workspace/src/commands.js plus browser-integrated create/edit/delete controls, canonical projection refresh and append-only in-memory history.",
           "acceptance": [
             "Create/update/delete commands exist for canonical nodes and relations.",
@@ -640,12 +641,12 @@
             "Successful browser commands update the canonical model version, rebuild indexes/projections and refresh the inspector without losing the active lens.",
             "Browser command errors are surfaced to the user and rejected changes do not mutate the active model."
           ],
-          "verification": "GitHub Actions run 47544416370: workspace syntax check passed; 14/14 workspace tests passed; core syntax check passed; 256/256 core tests passed. Browser editor is integrated with version-checked commands and append-only in-memory history. Durable persistence and undo/redo remain NW-05-05/NW-05-06."
+          "verification": "GitHub Actions run 47545795414: browser app syntax check and 27/27 workspace tests passed; core 256/256 passed. UI DOM contract test confirms all static app selectors exist in index.html and edit/create/delete handlers are wired. Manual interactive browser automation is not yet performed; it remains part of NW-05-07 validation."
         },
         {
           "id": "NW-05-04",
           "title": "Создать панель свойств и объяснение семантики",
-          "status": "in_progress",
+          "status": "completed",
           "deliverable": "packages/neuro-weave-workspace/src/explanation.js — canonical-ID-linked semantic explanation combining declared role/provenance, directed relations, structural impact, linked constraints/capabilities and explicit uncertainty/interpretation boundaries; integrated inspector UI.",
           "acceptance": [
             "Inspector explanation is generated from a validated canonical model and selected canonical element ID.",
@@ -658,12 +659,12 @@
             "Positive and negative tests cover node/relation explanations, provenance/source references and interpretation boundaries.",
             "Workspace and core GitHub Actions syntax checks and full tests pass."
           ],
-          "verification": "GitHub Actions run 47544731141: workspace syntax check passed; 19/19 workspace tests passed; core syntax check passed; 256/256 core tests passed. Demo fixture canonical shape explicitly validated. Explanations remain structural and do not claim runtime proof."
+          "verification": "GitHub Actions run 47545795414: workspace 27/27 and core 256/256 tests passed. Inspector renders explainWorkspaceElement output for selected canonical node/relation, including declared role, provenance, structural impact, linked constraints/capabilities and explicit limitations. Static DOM contract confirms semantic explanation container exists."
         },
         {
           "id": "NW-05-05",
           "title": "Добавить undo/redo и журнал изменений",
-          "status": "in_progress",
+          "status": "completed",
           "deliverable": "packages/neuro-weave-workspace/src/command-history.js — append-only compensating undo/redo controller; UI controls and persisted history view remain to be integrated.",
           "acceptance": [
             "Undo reverses the latest supported node/relation create, update or delete by issuing a new validated command.",
@@ -675,7 +676,8 @@
             "Tests cover create/update/delete undo/redo, append-only event count, branch clearing, empty stacks and invalid history.",
             "Workspace UI exposes history/undo/redo affordances and clearly reports current history state.",
             "Workspace and core CI syntax checks and full test suites pass."
-          ]
+          ],
+          "verification": "GitHub Actions run 47545795414: workspace 27/27 and core 256/256 tests passed. Browser UI exposes Undo/Redo, current-session event journal and status. Controller uses captured inverse/forward payloads, provenance-tagged compensation events, branch reconstruction and append-only history. Multi-step undo/redo regression test passes."
         },
         {
           "id": "NW-05-06",
@@ -695,7 +697,8 @@
             "Ключевые операции доступны с клавиатуры; производительность измерена на тестовых графах."
           ]
         }
-      ]
+      ],
+      "note": "NW-05-01—NW-05-05 завершены. Пять линз, интерактивное поле, семантический редактор, объясняющий инспектор и append-only Undo/Redo интегрированы в browser workspace и покрыты CI. NW-05-06: импорт/экспорт/сохранение; NW-05-07: браузерная доступность и производительность."
     },
     {
       "id": "NW-P6",
