@@ -82,3 +82,5 @@ Intent-to-test evidence coverage is provided by `buildEvidenceMap`; see [EVIDENC
 Resource budgets and interval analysis are documented in [RESOURCES.md](./RESOURCES.md).
 
 Counterfactual exploration is documented in [COUNTERFACTUAL.md](./COUNTERFACTUAL.md).
+
+The Uncertainty Surface combines simulation, evidence, resource and constraint uncertainty without collapsing unknown, indeterminate, unproven, conflicting and stale into one score. See [UNCERTAINTY.md](./UNCERTAINTY.md).
