@@ -91,7 +91,7 @@ async function main(){
   cdp=new DevTools(page.webSocketDebuggerUrl);await cdp.connect();
   await cdp.send("Runtime.enable");await cdp.send("Page.enable");await cdp.send("Network.enable");await cdp.send("DOM.enable");
   await cdp.send("Browser.setDownloadBehavior",{behavior:"allow",downloadPath:downloadDir});
-  await cdp.waitFor('document.querySelector("#model-version")?.textContent==="MODEL 01"');
+  await cdp.waitFor('document.querySelector("#model-version")?.textContent==="MODEL 01"&&document.querySelectorAll("#element-list button").length>0');
   assert.equal(await cdp.evaluate('document.querySelector("#history-count").textContent'),"0 events");
 
   // Create a node and verify the semantic editor commits a new canonical version.
