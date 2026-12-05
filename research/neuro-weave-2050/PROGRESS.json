@@ -1,19 +1,19 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "PROGRESS",
-  "document_version": "1.2.2",
+  "document_version": "1.2.3",
   "schema_version": "neuro-weave/progress@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
   "baseline_commit": "5ab8a99c2ebf8a804007f984ce8dfb28eb116832",
   "last_updated": "2026-12-05",
   "overall_status": "in_progress",
-  "overall_completion_percent": 47,
+  "overall_completion_percent": 48,
   "calculation": {
     "method": "completed_tasks / total_tasks * 100",
-    "completed_tasks": 29,
+    "completed_tasks": 30,
     "total_tasks": 62,
-    "percent_exact": 46.774193548387096,
+    "percent_exact": 48.38709677419355,
     "note": "В знаменатель включены 3 новых исследовательских задачи NW-03-06—NW-03-08; процент может уменьшаться при обоснованном расширении объёма."
   },
   "baseline_evidence": {
@@ -480,6 +480,55 @@
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47530005869",
       "result": "success",
       "tests_passed": 161
+    },
+    "resource_shadow": {
+      "module": "packages/neuro-weave-core/src/resources.js",
+      "tests": "packages/neuro-weave-core/test/resources.test.js",
+      "schema": "packages/neuro-weave-core/schema/neuro-weave-resource-profile.schema.json",
+      "documentation": "packages/neuro-weave-core/RESOURCES.md",
+      "exports": [
+        "createResourceProfile",
+        "validateResourceProfile",
+        "analyzeResourceBudget"
+      ],
+      "dimensions": [
+        "cpu",
+        "memory",
+        "network",
+        "time",
+        "cost",
+        "energy",
+        "storage",
+        "custom"
+      ],
+      "provenance": [
+        "measured",
+        "estimated",
+        "assumed",
+        "unknown"
+      ],
+      "classifications": [
+        "within",
+        "exceeded",
+        "indeterminate",
+        "unproven",
+        "not-applicable",
+        "invalid"
+      ],
+      "semantics": [
+        "version-bound overlay profile, no canonical model mutation",
+        "interval arithmetic with conservative comparison",
+        "request-vs-activation charging policy",
+        "repeated trace events multiply per-event demand",
+        "explicit covered transition with no demand is zero demand",
+        "uncovered executed transition is unproven",
+        "unknown values remain indeterminate",
+        "no matching events are not-applicable"
+      ],
+      "workflow_run_id": "47530513301",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47530513301",
+      "result": "success",
+      "tests_passed": 173
     }
   },
   "phase_status": [
@@ -501,7 +550,7 @@
     {
       "phase_id": "NW-P3",
       "status": "in_progress",
-      "note": "NW-03-01—NW-03-04 завершены: scenario contract, causal simulation, immutable trace/timeline и Intent-to-Evidence Mapping. Следующий шаг — Resource Shadow: интервальные оценки, лимиты и разделение измеренного/расчётного/предположенного."
+      "note": "NW-03-01—NW-03-05 завершены: scenario contract, causal simulation, immutable trace/timeline, Intent evidence mapping и Resource Shadow. Далее — Counterfactual Branch Lattice."
     },
     {
       "phase_id": "NW-P4",
@@ -672,7 +721,8 @@
     },
     {
       "task_id": "NW-03-05",
-      "status": "planned"
+      "status": "completed",
+      "evidence": "packages/neuro-weave-core/src/resources.js; test/resources.test.js; schema/neuro-weave-resource-profile.schema.json; RESOURCES.md; createResourceProfile/validateResourceProfile/analyzeResourceBudget; interval arithmetic with provenance and explicit coverage; GitHub Actions run 47530513301 success (173/173 tests)."
     },
     {
       "task_id": "NW-04-01",
@@ -805,10 +855,10 @@
   ],
   "current_focus": {
     "phase_id": "NW-P3",
-    "task_id": "NW-03-05",
-    "next_action": "Разработать Resource Shadow: типизированные ресурсы (CPU, memory, network, time, cost, energy), budgets, measured/estimated/assumed/unknown provenance, интервальные оценки, worst-case envelopes и диагностику превышения лимитов без ложной точности.",
+    "task_id": "NW-03-06",
+    "next_action": "Спроектировать и реализовать Counterfactual Branch Lattice: immutable checkpoint, typed interventions, shared-prefix reuse with strict identity invalidation, branch result comparison, first divergence and causal witness deltas. Не вводить вероятностные прогнозы без отдельной validated model.",
     "blocked_by": [],
-    "not_started_yet": "Counterfactual Branch Lattice, full Uncertainty Surface and Intent Drift Radar remain research tasks NW-03-06—NW-03-08."
+    "not_started_yet": "Full Uncertainty Surface and Intent Drift Radar remain research tasks NW-03-07—NW-03-08."
   },
   "verification_log": [
     {
@@ -993,6 +1043,15 @@
       "workflow_run_id": "47530005869",
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47530005869",
       "details": "Добавлен buildEvidenceMap: Intent acceptanceCriteria → explicit links → scenario assertion results → immutable trace events. Статусы covered/failed/indeterminate/unproven/invalid, проверка версии модели, валидности trace, совпадения assertion status и trace event, optional criteria. CI: 161/161 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "resource_shadow_interval_analysis",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47530513301",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47530513301",
+      "details": "Добавлены version-bound resource profiles, dimensions/units, capacity and demand intervals, measured/estimated/assumed/unknown provenance, chargeOn requested/activated, explicit coverage, interval classifications and schema. Incomplete coverage remains unproven; unknowns remain indeterminate. CI: 173/173 tests passed."
     }
   ],
   "change_log": [
@@ -1270,6 +1329,21 @@
         "packages/neuro-weave-core/EVIDENCE.md",
         "packages/neuro-weave-core/API.md",
         "packages/neuro-weave-core/README.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-03-05 завершена: реализован Resource Shadow с интервальными бюджетами и явной достоверностью данных; missing coverage не считается нулевым потреблением.",
+      "files": [
+        "packages/neuro-weave-core/src/resources.js",
+        "packages/neuro-weave-core/test/resources.test.js",
+        "packages/neuro-weave-core/schema/neuro-weave-resource-profile.schema.json",
+        "packages/neuro-weave-core/RESOURCES.md",
+        "packages/neuro-weave-core/API.md",
+        "packages/neuro-weave-core/README.md",
+        "research/neuro-weave-2050/NOVEL-MECHANISMS.md",
         "research/neuro-weave-2050/ROADMAP.json",
         "research/neuro-weave-2050/PROGRESS.json"
       ]
