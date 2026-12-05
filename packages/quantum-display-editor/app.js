@@ -53,7 +53,44 @@ function commit(next, message, { keepSelection = false } = {}) {
   if (!keepSelection) selectedGate = -1;
   resimulate();
   if (message) log(message);
+  persist();
   return true;
+}
+
+// ---------------------------------------------------------------------------
+// Local autosave (browser localStorage). Since statevectors are exact and the
+// project envelope is hash-verified, we can round-trip the whole editable
+// project with exportProject/importProject without any loss.
+// ---------------------------------------------------------------------------
+const AUTOSAVE_KEY = "qdisp:autosave:v1";
+
+function persist() {
+  try {
+    localStorage.setItem(AUTOSAVE_KEY, exportProject(project));
+    const t = new Date().toLocaleTimeString("ru-RU");
+    const el = $("#autosave-status");
+    if (el) el.textContent = `Сохранено локально · ${t}`;
+  } catch (e) { /* storage unavailable (private mode, quota) — fail silently */ }
+}
+
+function restoreFromStorage() {
+  try {
+    const text = localStorage.getItem(AUTOSAVE_KEY);
+    if (!text) return false;
+    const r = importProject(text);
+    if (r.ok) {
+      history = createHistory(r.project);
+      project = r.project;
+      return true;
+    }
+  } catch (e) { /* corrupt entry — ignore */ }
+  return false;
+}
+
+function clearAutosave() {
+  try { localStorage.removeItem(AUTOSAVE_KEY); } catch (e) {}
+  const el = $("#autosave-status");
+  if (el) el.textContent = "Локальное сохранение очищено";
 }
 
 function resimulate() {
@@ -617,6 +654,7 @@ function initControls() {
     project = history.present;
     stabResult = stabBase = stabFinalProbs = null;
     resimulate();
+    persist();
     log(`Загружен пресет <b>${preset.label}</b>.`);
     e.target.value = "";
   });
@@ -687,8 +725,8 @@ function initControls() {
   });
 
   // Top actions
-  $("#undo").addEventListener("click", () => { const p = history.undo(); if (p) { project = p; resimulate(); log("Отмена."); } });
-  $("#redo").addEventListener("click", () => { const p = history.redo(); if (p) { project = p; resimulate(); log("Повтор."); } });
+  $("#undo").addEventListener("click", () => { const p = history.undo(); if (p) { project = p; resimulate(); persist(); log("Отмена."); } });
+  $("#redo").addEventListener("click", () => { const p = history.redo(); if (p) { project = p; resimulate(); persist(); log("Повтор."); } });
   $("#run-circuit").addEventListener("click", runCircuitAnimated);
   $("#measure").addEventListener("click", measureUI);
   $("#export-json").addEventListener("click", () => download("qdisp-project.json", exportProject(project), "application/json"));
@@ -703,6 +741,7 @@ function initControls() {
       project = r.project;
       stabResult = stabBase = stabFinalProbs = null;
       resimulate();
+      persist();
       log(`Импортирован проект <b>${project.name}</b> (целостность проверена).`);
     } else {
       log(`<b>Импорт отклонён:</b> ${r.error}`);
@@ -734,6 +773,14 @@ function initControls() {
   });
 
   $("#clear-log").addEventListener("click", () => { logEntries = []; $("#log").innerHTML = ""; });
+  $("#reset-local").addEventListener("click", () => {
+    history = createHistory(createProject({ name: "Квантовый дисплей", layoutId: "2x2" }));
+    project = history.present;
+    stabResult = stabBase = stabFinalProbs = null;
+    clearAutosave();
+    resimulate();
+    log("Локальное сохранение сброшено. Открыт пустой дисплей 2×2.");
+  });
 
   window.addEventListener("resize", () => { renderDisplay(); renderProbabilities(); renderStabChart(); renderStabDisplay(); });
   window.addEventListener("keydown", (e) => {
@@ -756,8 +803,17 @@ function download(name, text, type) {
 }
 
 initControls();
-syncStabControls();
-renderAll();
-renderStabChart();
-log("QDISP Studio готов. Каждый пиксель — кубит: рисуйте кистями, добавляйте гейты, затем стабилизируйте дисплей в лаборатории справа.");
-log("Подсказка: пресет «Демо стабилизации» показывает, как XY-8 удерживает суперпозицию при коротком T2.");
+if (restoreFromStorage()) {
+  syncStabControls();
+  renderAll();
+  renderStabChart();
+  const t = new Date().toLocaleTimeString("ru-RU");
+  $("#autosave-status").textContent = `Восстановлен локальный проект · ${t}`;
+  log(`Восстановлен сохранённый проект <b>${project.name}</b> (${project.n} кубитов).`);
+} else {
+  syncStabControls();
+  renderAll();
+  renderStabChart();
+  log("QDISP Studio готов. Каждый пиксель — кубит: рисуйте кистями, добавляйте гейты, затем стабилизируйте дисплей в лаборатории справа.");
+  log("Подсказка: пресет «Демо стабилизации» показывает, как XY-8 удерживает суперпозицию при коротком T2.");
+}

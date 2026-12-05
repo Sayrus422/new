@@ -30,6 +30,7 @@
       <button id="export-json" class="quiet">Экспорт JSON</button>
       <label class="quiet file-label">Импорт<input id="import-file" type="file" accept=".json,application/json" hidden></label>
       <button id="export-qasm" class="quiet">QASM</button>
+      <button id="reset-local" class="quiet" title="Сбросить локально сохранённый проект">Сбросить</button>
     </div>
   </header>
 
@@ -148,6 +149,7 @@
 
   <footer class="bottom">
     <span>QDISP STUDIO · STATEVECTOR (n≤6) + DENSITY MATRIX · TOGGLING FRAME</span>
+    <span id="autosave-status" class="autosave">Локальное сохранение выключено</span>
     <span id="footer-status">Готово</span>
     <span>ДЕМО · БЕЗ ВНЕШНИХ ЭФФЕКТОВ</span>
   </footer>
