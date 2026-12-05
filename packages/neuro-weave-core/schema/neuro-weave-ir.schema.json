@@ -43,31 +43,36 @@
       "type": "array",
       "items": {
         "$ref": "#/$defs/typeDefinition"
-      }
+      },
+      "minItems": 1
     },
     "symbols": {
       "type": "array",
       "items": {
         "$ref": "#/$defs/symbol"
-      }
+      },
+      "minItems": 1
     },
     "operations": {
       "type": "array",
       "items": {
         "$ref": "#/$defs/operation"
-      }
+      },
+      "minItems": 1
     },
     "entrypoints": {
       "type": "array",
       "items": {
         "$ref": "#/$defs/entrypoint"
-      }
+      },
+      "minItems": 1
     },
     "sourceMap": {
       "type": "array",
       "items": {
         "$ref": "#/$defs/sourceMapEntry"
-      }
+      },
+      "minItems": 1
     },
     "executionPolicy": {
       "$ref": "#/$defs/executionPolicy"
@@ -646,7 +651,35 @@
             "unknown"
           ]
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "provenance": {
+                "const": "unknown"
+              }
+            },
+            "required": [
+              "provenance"
+            ]
+          },
+          "then": {
+            "properties": {
+              "amount": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "amount": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      ]
     },
     "evidenceObligation": {
       "type": "object",
@@ -694,7 +727,8 @@
         "capabilityRequirements",
         "resourceRequirements",
         "evidenceObligations",
-        "sourceRefs"
+        "sourceRefs",
+        "observability"
       ],
       "properties": {
         "operationId": {
@@ -783,6 +817,44 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/sourceRef"
+          }
+        },
+        "observability": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "eventKind",
+              "required",
+              "evidenceObligationIds"
+            ],
+            "properties": {
+              "eventKind": {
+                "enum": [
+                  "scenario-started",
+                  "initial-state-active",
+                  "transition-requested",
+                  "transition-activated",
+                  "transition-blocked",
+                  "transition-indeterminate",
+                  "state-activated",
+                  "diagnostic-emitted",
+                  "assertion-evaluated",
+                  "scenario-completed"
+                ]
+              },
+              "required": {
+                "type": "boolean"
+              },
+              "evidenceObligationIds": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": {
+                  "$ref": "#/$defs/nonEmpty"
+                }
+              }
+            }
           }
         }
       }
