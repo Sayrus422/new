@@ -139,11 +139,14 @@ pub fn execute(wasm: &[u8], fuel: u64) -> Result<ExecutionReport, RunnerError> {
         .func_wrap(
             "neuro_weave",
             "emit_diagnostic",
-            |mut caller: Caller<'_, HostState>, ptr: i32, len: i32| -> anyhow::Result<()> {
+            |mut caller: Caller<'_, HostState>, ptr: i32, len: i32| -> wasmtime::Result<()> {
                 if caller.data().diagnostics.len() >= MAX_DIAGNOSTICS {
-                    anyhow::bail!("diagnostic event limit exceeded");
+                    return Err(wasmtime::Error::from_anyhow(anyhow::anyhow!(
+                        "diagnostic event limit exceeded"
+                    )));
                 }
-                let message = read_guest_string(&mut caller, ptr, len, MAX_DIAGNOSTIC_BYTES)?;
+                let message = read_guest_string(&mut caller, ptr, len, MAX_DIAGNOSTIC_BYTES)
+                    .map_err(wasmtime::Error::from_anyhow)?;
                 caller.data_mut().diagnostics.push(message);
                 Ok(())
             },
@@ -153,14 +156,19 @@ pub fn execute(wasm: &[u8], fuel: u64) -> Result<ExecutionReport, RunnerError> {
         .func_wrap(
             "neuro_weave",
             "report_progress",
-            |mut caller: Caller<'_, HostState>, fraction: f32, ptr: i32, len: i32| -> anyhow::Result<()> {
+            |mut caller: Caller<'_, HostState>, fraction: f32, ptr: i32, len: i32| -> wasmtime::Result<()> {
                 if !fraction.is_finite() || !(0.0..=1.0).contains(&fraction) {
-                    anyhow::bail!("progress fraction must be finite and within [0, 1]");
+                    return Err(wasmtime::Error::from_anyhow(anyhow::anyhow!(
+                        "progress fraction must be finite and within [0, 1]"
+                    )));
                 }
                 if caller.data().progress.len() >= MAX_PROGRESS_EVENTS {
-                    anyhow::bail!("progress event limit exceeded");
+                    return Err(wasmtime::Error::from_anyhow(anyhow::anyhow!(
+                        "progress event limit exceeded"
+                    )));
                 }
-                let message = read_guest_string(&mut caller, ptr, len, MAX_PROGRESS_MESSAGE_BYTES)?;
+                let message = read_guest_string(&mut caller, ptr, len, MAX_PROGRESS_MESSAGE_BYTES)
+                    .map_err(wasmtime::Error::from_anyhow)?;
                 caller.data_mut().progress.push(ProgressEvent { fraction, message });
                 Ok(())
             },
