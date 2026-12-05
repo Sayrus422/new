@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { createModel, createNode, createRelation, createScenario, simulateScenario, buildEvidenceMap, NeuroWeaveError } from "../src/index.js";
 
 function fixture() {
@@ -44,6 +45,12 @@ const links = [
   { linkId: "link-done", intentId: "intent-1", criterionId: "criterion-done", scenarioId: "happy", assertionIds: ["assert-done"] }
 ];
 
+test("publishes the normative Evidence Map JSON Schema", async () => {
+  const schema = JSON.parse(await readFile(new URL("../schema/neuro-weave-evidence-map.schema.json", import.meta.url), "utf8"));
+  assert.equal(schema.$schema, "https://json-schema.org/draft/2020-12/schema");
+  assert.equal(schema.properties.schema.const, "neuro-weave/evidence-map@0.1");
+  assert.ok(schema.properties.status.enum.includes("unproven"));
+});
 test("maps Intent acceptance criteria to passing assertions and trace events", () => {
   const { model, scenario, simulation } = fixture();
   const map = buildEvidenceMap(model, { scenarios: [scenario], simulations: [simulation], links });
