@@ -226,6 +226,38 @@
     "appliedAt": {
       "type": "string",
       "format": "date-time"
+    },
+    "supersedesProposalId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "rebase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fromProposalId",
+        "fromBaseVersion",
+        "fromModelVersion",
+        "rebasedAt"
+      ],
+      "properties": {
+        "fromProposalId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fromBaseVersion": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "fromModelVersion": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "rebasedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
     }
   },
   "allOf": [
