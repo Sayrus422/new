@@ -944,7 +944,8 @@
     },
     {
       "task_id": "NW-05-02",
-      "status": "planned"
+      "status": "in_progress",
+      "evidence": "Created packages/neuro-weave-workspace with the workspace session/projection API, five lenses, Lens Relay, pointer/keyboard navigation, pan/zoom canvas prototype, accessible element list, read-only inspector, sample model, local static server and Node tests. CI workflow extended with a workspace job. Final CI verification pending."
     },
     {
       "task_id": "NW-05-03",
@@ -1053,7 +1054,7 @@
   "current_focus": {
     "phase_id": "NW-P5",
     "task_id": "NW-05-02",
-    "next_action": "Implement the interactive semantic workspace foundation: define workspace session/presentation-state contract, lens projection adapters over canonical model IDs, stable selection and keyboard navigation, and a scalable field renderer with pan/zoom. Keep layout metadata outside model/IR fingerprints and add tests for lens-switch identity continuity.",
+    "next_action": "Run the expanded GitHub Actions workflow. Fix all workspace/core failures, inspect both job logs, then record exact test counts. Do not mark NW-05-02 complete until CI is green.",
     "blocked_by": [],
     "not_started_yet": "Interactive workspace implementation (NW-05-02—NW-05-07) and broader opcode runtime remain."
   },
@@ -1885,6 +1886,23 @@
         "research/neuro-weave-2050/PROGRESS.json"
       ],
       "verification": "GitHub Actions run 47542438044: syntax check passed; 256/256 core tests passed. No browser UI exists yet."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-05-02 implementation started: created the zero-dependency interactive workspace package, framework-independent workspace session/projection API, five lens adapters, Lens Relay, canvas field with pan/zoom and offscreen culling, keyboard navigation, accessible element list, read-only inspector and sample project. Added workspace CI job; verification pending.",
+      "files": [
+        "packages/neuro-weave-workspace/src/workspace.js",
+        "packages/neuro-weave-workspace/test/workspace.test.js",
+        "packages/neuro-weave-workspace/sample-model.js",
+        "packages/neuro-weave-workspace/index.html",
+        "packages/neuro-weave-workspace/styles.css",
+        "packages/neuro-weave-workspace/app.js",
+        "packages/neuro-weave-workspace/server.js",
+        "packages/neuro-weave-workspace/package.json",
+        "packages/neuro-weave-workspace/README.md",
+        ".github/workflows/neuro-weave-core.yml"
+      ],
+      "verification": "Pending GitHub Actions syntax checks and test suite for core and workspace packages."
     }
   ],
   "status_vocabulary": {
