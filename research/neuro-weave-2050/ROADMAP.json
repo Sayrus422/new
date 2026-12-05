@@ -865,7 +865,7 @@
             "Untrusted code is never executed in-process. Production WASI/process sandbox implementation and adversarial escape tests are required before marking complete.",
             "WIN-01: Windows-only Job Object primitive owns HANDLE via RAII, configures kill-on-close, one active process and memory limits from validated policy; policy translation and native create/drop tests pass on Windows CI."
           ],
-          "verification": "Run 47557878858 success: all 7 jobs passed, including Windows supervisor orchestration contract. WIN-01 native Job Object source added (windows-sys 0.59; RAII handle; kill-on-close; one-process and memory limits; policy translation and create/drop tests). Native implementation validation is pending run 47558608536. This is not AppContainer launch or proof of isolation; task remains in_progress."
+          "verification": "Run 47557878858 success: all 7 jobs passed, including Windows supervisor orchestration contract. WIN-01 native Job Object source added (windows-sys 0.59; RAII handle; kill-on-close; one-process and memory limits; policy translation and create/drop tests). Native implementation validation is pending run 47558608536. This is not AppContainer launch or proof of isolation; task remains in_progress. First WIN-01 compile attempt 47558608536 failed because windows-sys 0.59 gates CreateJobObjectW and JOBOBJECT_EXTENDED_LIMIT_INFORMATION behind Win32_System_Threading; the missing feature was added. Corrected run 47558693637 is pending, so WIN-01 is not yet verified."
         },
         {
           "id": "NW-07-05",
