@@ -1,0 +1,11 @@
+{
+  "name": "@vornexis/neuro-weave-plugin-sdk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=20"},
+  "scripts": {
+    "check": "node --check src/manifest.js && node --check test/manifest.test.js",
+    "test": "node --test"
+  }
+}
