@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { createModel, createNode, createRelation, createScenario, simulateScenario, createResourceProfile, validateResourceProfile, analyzeResourceBudget, NeuroWeaveError } from "../src/index.js";
 
 function fixture() {
@@ -43,6 +44,12 @@ function fixture() {
   return { model, scenario, simulation, profile, baseResource };
 }
 
+test("publishes the normative Resource Profile JSON Schema", async () => {
+  const schema = JSON.parse(await readFile(new URL("../schema/neuro-weave-resource-profile.schema.json", import.meta.url), "utf8"));
+  assert.equal(schema.$schema, "https://json-schema.org/draft/2020-12/schema");
+  assert.equal(schema.properties.schema.const, "neuro-weave/resource-profile@0.1");
+  assert.ok(schema.$defs.demand.properties.provenance.enum.includes("unknown"));
+});
 test("creates and validates a version-bound resource profile", () => {
   const { model, scenario, profile } = fixture();
   assert.equal(validateResourceProfile(profile, model, scenario).valid, true);
@@ -107,13 +114,23 @@ test("uncovered executed transitions make resource results unproven", () => {
   assert.deepEqual(result.resources[0].uncoveredTransitionIds, ["t1"]);
 });
 test("requested charging counts blocked attempts while activated charging does not", () => {
-  const { model, scenario, simulation, baseResource } = fixture();
+  const { model, scenario, baseResource } = fixture();
+  model.nodes.find(node => node.id === "t1").properties.activation = "all";
+  model.nodes.push(createNode({ id: "s-extra", type: "state", label: "Additional prerequisite" }));
+  model.relations.push(createRelation({ id: "r-extra", source: "s-extra", target: "t1", type: "causes" }));
+  const blockedSimulation = simulateScenario(model, scenario);
   const requestedProfile = createResourceProfile({
     id: "requested", modelId: model.id, modelSchema: model.schema, modelVersion: model.version,
     scenarioId: scenario.id, scenarioVersion: scenario.version,
     resources: [{ ...baseResource, chargeOn: "requested" }]
   });
-  assert.equal(analyzeResourceBudget(model, scenario, simulation, requestedProfile).resources[0].eventCount, 2);
+  const activatedProfile = createResourceProfile({
+    id: "activated", modelId: model.id, modelSchema: model.schema, modelVersion: model.version,
+    scenarioId: scenario.id, scenarioVersion: scenario.version,
+    resources: [{ ...baseResource, chargeOn: "activated" }]
+  });
+  assert.equal(analyzeResourceBudget(model, scenario, blockedSimulation, requestedProfile).resources[0].eventCount, 2);
+  assert.equal(analyzeResourceBudget(model, scenario, blockedSimulation, activatedProfile).resources[0].eventCount, 0);
 });
 test("rejects malformed ranges and unknown numeric guesses", () => {
   const { model, scenario, baseResource } = fixture();
@@ -134,13 +151,21 @@ test("rejects stale profile versions and mismatched simulations", () => {
   assert.equal(analyzeResourceBudget(model, scenario, simulation, stale).status, "invalid");
   assert.equal(analyzeResourceBudget(model, scenario, { ...simulation, scenarioId: "other" }, profile).status, "invalid");
 });
-test("no matching transition events is not silently reported as zero resource usage", () => {
-  const { model, scenario, simulation, baseResource } = fixture();
-  const noRequests = { ...simulation, trace: { ...simulation.trace, events: simulation.trace.events.filter(event => event.kind !== "transition-requested" && event.kind !== "transition-activated") } };
-  const result = analyzeResourceBudget(model, scenario, noRequests, createResourceProfile({
+test("no matching transition events is reported as not-applicable, not zero usage", () => {
+  const { model, scenario, baseResource } = fixture();
+  const idleScenario = createScenario({
+    id: "idle-scenario", modelId: model.id, title: "Idle scenario",
+    given: { initialStateIds: ["s0"], context: {} },
+    when: [],
+    then: [{ assertionId: "no-block", kind: "diagnostic-absent", diagnosticCode: "SIM_TRANSITION_NOT_READY" }]
+  });
+  const idleSimulation = simulateScenario(model, idleScenario);
+  const profile = createResourceProfile({
     id: "none", modelId: model.id, modelSchema: model.schema, modelVersion: model.version,
-    scenarioId: scenario.id, scenarioVersion: scenario.version,
+    scenarioId: idleScenario.id, scenarioVersion: idleScenario.version,
     resources: [baseResource]
-  }));
-  assert.equal(result.status, "invalid");
+  });
+  const result = analyzeResourceBudget(model, idleScenario, idleSimulation, profile);
+  assert.equal(result.status, "not-applicable");
+  assert.equal(result.resources[0].status, "not-applicable");
 });
