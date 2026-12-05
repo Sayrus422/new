@@ -15,6 +15,22 @@ function isRecord(value) {
   return prototype === Object.prototype || prototype === null;
 }
 function sorted(values) { return [...new Set(values)].sort((a, b) => a.localeCompare(b)); }
+function onlyFields(value, allowed) { return Object.keys(value).every(key => allowed.has(key)); }
+function isJsonValue(value, ancestors = new Set()) {
+  if (value === null || typeof value === "string" || typeof value === "boolean") return true;
+  if (typeof value === "number") return Number.isFinite(value);
+  if (typeof value !== "object" || ancestors.has(value)) return false;
+  ancestors.add(value);
+  let valid = isRecord(value);
+  if (Array.isArray(value)) {
+    valid = true;
+    for (let index = 0; index < value.length; index += 1) {
+      if (!Object.hasOwn(value, index) || !isJsonValue(value[index], ancestors)) { valid = false; break; }
+    }
+  } else if (valid) valid = Object.values(value).every(item => isJsonValue(item, ancestors));
+  ancestors.delete(value);
+  return valid;
+}
 function freeze(value) {
   if (value !== null && typeof value === "object" && !Object.isFrozen(value)) {
     for (const nested of Object.values(value)) freeze(nested);
@@ -216,9 +232,25 @@ export function validateExecutionTrace(trace, model, scenario) {
   const issues = [];
   const fail = (code, explanation, affectedIds = []) => issues.push(issue(code, explanation, affectedIds));
   if (!isRecord(trace)) return { valid: false, issues: [issue("TRACE_SHAPE_INVALID", "Trace must be a plain object.")] };
+  if (!onlyFields(trace, new Set(["schema", "traceId", "modelRef", "scenarioRef", "simulationVersion", "simulationStatus", "events", "timeline", "summary"]))) {
+    fail("TRACE_FIELD_UNKNOWN", "Trace contains unsupported fields.");
+  }
   if (trace.schema !== TRACE_SCHEMA) fail("TRACE_SCHEMA_UNSUPPORTED", "Unsupported execution trace schema.");
   if (typeof trace.traceId !== "string" || trace.traceId.trim() === "") fail("TRACE_ID_INVALID", "traceId must be a non-empty string.");
-  if (!isRecord(trace.modelRef) || !isRecord(trace.scenarioRef)) fail("TRACE_REFERENCE_INVALID", "Trace must include modelRef and scenarioRef objects.");
+  if (!isRecord(trace.modelRef) || !isRecord(trace.scenarioRef)) {
+    fail("TRACE_REFERENCE_INVALID", "Trace must include modelRef and scenarioRef objects.");
+  } else {
+    if (!onlyFields(trace.modelRef, new Set(["id", "schema", "version"])) ||
+        typeof trace.modelRef.id !== "string" || trace.modelRef.schema !== "neuro-weave/model@0.1" ||
+        !Number.isInteger(trace.modelRef.version) || trace.modelRef.version < 1) {
+      fail("TRACE_MODEL_REFERENCE_INVALID", "modelRef must identify a valid model@0.1 revision.");
+    }
+    if (!onlyFields(trace.scenarioRef, new Set(["id", "schema", "version"])) ||
+        typeof trace.scenarioRef.id !== "string" || trace.scenarioRef.schema !== "neuro-weave/scenario@0.1" ||
+        !Number.isInteger(trace.scenarioRef.version) || trace.scenarioRef.version < 1) {
+      fail("TRACE_SCENARIO_REFERENCE_INVALID", "scenarioRef must identify a valid scenario@0.1 revision.");
+    }
+  }
   if (typeof trace.simulationVersion !== "string" || trace.simulationVersion.trim() === "") fail("TRACE_SIMULATION_VERSION_INVALID", "simulationVersion must be a non-empty string.");
   if (!["passed", "failed", "indeterminate"].includes(trace.simulationStatus)) fail("TRACE_STATUS_INVALID", "simulationStatus must be passed, failed, or indeterminate.");
   if (!Array.isArray(trace.events) || !Array.isArray(trace.timeline) || !isRecord(trace.summary)) {
@@ -231,6 +263,9 @@ export function validateExecutionTrace(trace, model, scenario) {
   for (let index = 0; index < trace.events.length; index += 1) {
     const event = trace.events[index];
     if (!isRecord(event)) { fail("TRACE_EVENT_INVALID", "Every trace event must be an object."); continue; }
+    if (!onlyFields(event, new Set(["eventId", "sequence", "tick", "kind", "scenarioStepId", "assertionId", "sourceNodeIds", "sourceRelationIds", "details"]))) {
+      fail("TRACE_EVENT_FIELD_UNKNOWN", "Trace event contains unsupported fields.", [event.eventId].filter(value => typeof value === "string"));
+    }
     if (event.eventId !== `evt-${String(index + 1).padStart(6, "0")}` || event.sequence !== index + 1 || eventIds.has(event.eventId)) {
       fail("TRACE_EVENT_SEQUENCE_INVALID", "Event IDs and sequence numbers must be unique, contiguous, and ordered.", [event.eventId].filter(value => typeof value === "string"));
     }
@@ -238,9 +273,13 @@ export function validateExecutionTrace(trace, model, scenario) {
     if (!Number.isInteger(event.tick) || event.tick < 0 || event.tick < previousTick) fail("TRACE_TICK_ORDER_INVALID", "Event ticks must be non-negative and non-decreasing.", [event.eventId]);
     if (Number.isInteger(event.tick)) previousTick = event.tick;
     if (!EVENT_KINDS.has(event.kind)) fail("TRACE_EVENT_KIND_INVALID", "Unsupported trace event kind.", [event.eventId]);
-    if (!Array.isArray(event.sourceNodeIds) || event.sourceNodeIds.some(id => typeof id !== "string")) fail("TRACE_NODE_REFERENCES_INVALID", "sourceNodeIds must be a string array.", [event.eventId]);
-    if (!Array.isArray(event.sourceRelationIds) || event.sourceRelationIds.some(id => typeof id !== "string")) fail("TRACE_RELATION_REFERENCES_INVALID", "sourceRelationIds must be a string array.", [event.eventId]);
-    if (!isRecord(event.details)) fail("TRACE_EVENT_DETAILS_INVALID", "Event details must be a plain object.", [event.eventId]);
+    if (!Array.isArray(event.sourceNodeIds) || event.sourceNodeIds.some(id => typeof id !== "string" || id.trim() === "") ||
+        new Set(event.sourceNodeIds).size !== event.sourceNodeIds.length) fail("TRACE_NODE_REFERENCES_INVALID", "sourceNodeIds must be a unique string array.", [event.eventId]);
+    if (!Array.isArray(event.sourceRelationIds) || event.sourceRelationIds.some(id => typeof id !== "string" || id.trim() === "") ||
+        new Set(event.sourceRelationIds).size !== event.sourceRelationIds.length) fail("TRACE_RELATION_REFERENCES_INVALID", "sourceRelationIds must be a unique string array.", [event.eventId]);
+    if (!isRecord(event.details) || !isJsonValue(event.details)) fail("TRACE_EVENT_DETAILS_INVALID", "Event details must be a plain JSON object.", [event.eventId]);
+    if (event.scenarioStepId !== null && (typeof event.scenarioStepId !== "string" || event.scenarioStepId.trim() === "")) fail("TRACE_EVENT_STEP_INVALID", "scenarioStepId must be null or a non-empty string.", [event.eventId]);
+    if (event.assertionId !== null && (typeof event.assertionId !== "string" || event.assertionId.trim() === "")) fail("TRACE_EVENT_ASSERTION_INVALID", "assertionId must be null or a non-empty string.", [event.eventId]);
     if (model && Array.isArray(event.sourceNodeIds)) {
       for (const id of event.sourceNodeIds) if (!model.nodes.some(node => node.id === id)) fail("TRACE_NODE_REFERENCE_MISSING", "Trace references a node that is absent from the model.", [event.eventId, id]);
     }
@@ -254,7 +293,9 @@ export function validateExecutionTrace(trace, model, scenario) {
   const timelineEventIds = [];
   let previousTimelineTick = -1;
   for (const item of trace.timeline) {
-    if (!isRecord(item) || !Number.isInteger(item.tick) || item.tick < previousTimelineTick || !Array.isArray(item.eventIds)) {
+    if (!isRecord(item) || !onlyFields(item, new Set(["tick", "eventIds"])) ||
+        !Number.isInteger(item.tick) || item.tick < 0 || item.tick < previousTimelineTick || !Array.isArray(item.eventIds) ||
+        item.eventIds.some(id => typeof id !== "string") || new Set(item.eventIds).size !== item.eventIds.length) {
       fail("TRACE_TIMELINE_INVALID", "Timeline entries require ordered ticks and event ID arrays.");
       continue;
     }
@@ -275,8 +316,12 @@ export function validateExecutionTrace(trace, model, scenario) {
       timelineEventIds.some((id, index) => id !== trace.events[index]?.eventId)) {
     fail("TRACE_TIMELINE_ORDER_INVALID", "Timeline must preserve the canonical event sequence.");
   }
-  if (trace.summary.eventCount !== trace.events.length || trace.summary.tickCount !== trace.timeline.length) {
-    fail("TRACE_SUMMARY_INVALID", "Trace summary counts do not match events and timeline.");
+  const summaryFields = new Set(["eventCount", "tickCount", "startTick", "endTick", "transitionRequestCount", "activatedCount", "blockedCount", "indeterminateCount", "assertionPassCount", "assertionFailCount", "assertionIndeterminateCount"]);
+  if (!onlyFields(trace.summary, summaryFields) ||
+      Object.values(trace.summary).some(value => !Number.isInteger(value) || value < 0) ||
+      trace.summary.eventCount !== trace.events.length || trace.summary.tickCount !== trace.timeline.length ||
+      trace.summary.startTick !== 0 || trace.summary.endTick < 0) {
+    fail("TRACE_SUMMARY_INVALID", "Trace summary fields/counts do not match events and timeline.");
   }
   if (model && (trace.modelRef?.id !== model.id || trace.modelRef?.schema !== model.schema || trace.modelRef?.version !== model.version)) {
     fail("TRACE_MODEL_REFERENCE_MISMATCH", "Trace modelRef does not match the supplied model.");
