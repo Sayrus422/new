@@ -1,7 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { sampleModel } from "../sample-model.js";
+import { validateModel } from "../../neuro-weave-core/src/validator.js";
 import { explainWorkspaceElement } from "../src/explanation.js";
+
+test("demo model satisfies the canonical model contract",()=>{
+  assert.equal(validateModel(sampleModel).valid,true);
+});
 
 test("explains a canonical node with declared role, provenance and directed relations",()=>{
   const result=explainWorkspaceElement(sampleModel,"charge-payment");
