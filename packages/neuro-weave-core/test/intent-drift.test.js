@@ -189,3 +189,42 @@ test("rejects older model revisions and evidence maps from another revision", ()
   assert.throws(() => analyzeIntentDrift(baselineOld, older.model, { evidenceMaps: [staleMap] }), error =>
     error instanceof NeuroWeaveError && error.code === "INTENT_DRIFT_EVIDENCE_MODEL_MISMATCH");
 });
+
+test("does not reuse old evidence after acceptance-criterion meaning changes", () => {
+  const { model, evidenceMap } = fixture();
+  const baseline = createIntentBaseline(model, { evidenceMaps: [evidenceMap] });
+  const changed = structuredClone(model);
+  changed.version += 1;
+  changed.nodes.find(item => item.id === "intent-deliver").properties.acceptanceCriteria[0].description =
+    "The result reaches Ready and is independently audited.";
+  const scenario = createScenario({
+    id: "ready-scenario", modelId: changed.id, title: "Reach Ready",
+    given: { initialStateIds: ["s0"], context: {} },
+    when: [{ stepId: "make-ready", kind: "request-transition", transitionId: "t1", atTick: 1 }],
+    then: [{ assertionId: "assert-ready", kind: "state-active", stateId: "s1" }]
+  });
+  const simulation = simulateScenario(changed, scenario);
+  const currentEvidence = buildEvidenceMap(changed, {
+    scenarios: [scenario], simulations: [simulation],
+    links: [{ linkId: "link-ready", intentId: "intent-deliver", criterionId: "criterion-ready",
+      scenarioId: scenario.id, assertionIds: ["assert-ready"] }]
+  });
+  const result = analyzeIntentDrift(baseline, changed, { evidenceMaps: [currentEvidence] });
+  assert.ok(result.events.some(item => item.type === "criterion-description-changed"));
+  assert.equal(result.intents[0].criteria[0].status, "unproven");
+  assert.equal(result.intents[0].status, "unproven");
+});
+
+test("treats a previously optional criterion becoming required as unproven", () => {
+  const { model } = fixture();
+  model.nodes.find(item => item.id === "intent-deliver").properties.acceptanceCriteria[0].required = false;
+  const baseline = createIntentBaseline(model);
+  const changed = structuredClone(model);
+  changed.version += 1;
+  changed.nodes.find(item => item.id === "intent-deliver").properties.acceptanceCriteria[0].required = true;
+  const result = analyzeIntentDrift(baseline, changed);
+  assert.ok(result.events.some(item => item.type === "criterion-requiredness-changed" && item.before === false && item.after === true));
+  assert.equal(result.intents[0].criteria[0].required, true);
+  assert.equal(result.intents[0].criteria[0].status, "unproven");
+  assert.equal(result.intents[0].status, "unproven");
+});
