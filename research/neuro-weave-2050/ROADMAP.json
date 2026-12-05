@@ -1,0 +1,957 @@
+{
+  "project": "Vornexis NeuroWeave 2050",
+  "document": "ROADMAP",
+  "document_version": "1.0.3",
+  "schema_version": "neuro-weave/roadmap@1.0",
+  "language": "ru",
+  "branch": "feat/neuro-weave-2050-foundation",
+  "purpose": "Полный план исследования и реализации NeuroWeave: от формальной семантической модели до визуальной среды, компилятора, runtime и исследовательских направлений.",
+  "planning_rules": [
+    "Не переходить к визуальной полировке до стабилизации семантики и контрактов ядра.",
+    "Каждая задача имеет проверяемый результат и критерии приёмки.",
+    "Статус completed допускается только после фактического изменения репозитория и проверки.",
+    "Неизвестная или недоказанная семантика должна быть обозначена явно, а не угадываться.",
+    "AI формирует предложения изменений; применение проходит валидацию, проверку полномочий и контроль версии.",
+    "Исполнение внешних действий запрещено без явных capabilities и определённых политик побочных эффектов.",
+    "Каждый этап должен сохранять совместимость формата модели либо включать миграцию."
+  ],
+  "architecture_baseline": {
+    "paradigm": "Intent Field + Causal Weave",
+    "visual_lenses": [
+      "intent",
+      "world",
+      "causality",
+      "constraints",
+      "evidence"
+    ],
+    "core_node_types": [
+      "intent",
+      "entity",
+      "state",
+      "transition",
+      "constraint",
+      "observation",
+      "capability"
+    ],
+    "core_relation_types": [
+      "causes",
+      "permits",
+      "requires",
+      "blocks",
+      "transforms",
+      "observes",
+      "compensates",
+      "depends-on"
+    ],
+    "implementation_baseline": {
+      "language": "JavaScript ESM",
+      "dependencies": "zero runtime dependencies",
+      "minimum_node": "20",
+      "package_path": "packages/neuro-weave-core"
+    }
+  },
+  "phases": [
+    {
+      "id": "NW-P0",
+      "name": "Формализация концепции и исследовательская база",
+      "status": "completed",
+      "goal": "Зафиксировать терминологию, принципы и отличия NeuroWeave, определить проверяемые гипотезы.",
+      "tasks": [
+        {
+          "id": "NW-00-01",
+          "title": "Зафиксировать парадигму Intent Field + Causal Weave",
+          "status": "completed",
+          "deliverable": "research/neuro-weave-2050/MANIFESTO.md и README.md",
+          "acceptance": [
+            "Определены намерения, сущности, причинность, ограничения и доказательства."
+          ]
+        },
+        {
+          "id": "NW-00-02",
+          "title": "Определить пять визуальных линз",
+          "status": "completed",
+          "deliverable": "Манифест и архитектурная документация",
+          "acceptance": [
+            "Intent, World, Causality, Constraints и Evidence описаны как согласованные представления одной модели."
+          ]
+        },
+        {
+          "id": "NW-00-03",
+          "title": "Описать архитектурные слои и границы AI",
+          "status": "completed",
+          "deliverable": "research/neuro-weave-2050/ARCHITECTURE.md",
+          "acceptance": [
+            "AI не может обходить валидатор и применять неподтверждённые изменения напрямую."
+          ]
+        },
+        {
+          "id": "NW-00-04",
+          "title": "Зафиксировать концепцию первого прототипа",
+          "status": "completed",
+          "deliverable": "research/neuro-weave-2050/PROTOTYPE.md",
+          "acceptance": [
+            "Есть ограниченный предметный сценарий для проверки семантики."
+          ]
+        },
+        {
+          "id": "NW-00-05",
+          "title": "Сформировать терминологический словарь",
+          "status": "completed",
+          "deliverable": "research/neuro-weave-2050/GLOSSARY.md",
+          "acceptance": [
+            "Для ключевых терминов заданы определения, допустимые синонимы и запрещённые неоднозначности."
+          ]
+        },
+        {
+          "id": "NW-00-06",
+          "title": "Провести сравнительный обзор визуальных, декларативных и причинных парадигм",
+          "status": "completed",
+          "deliverable": "research/neuro-weave-2050/RELATED-WORK.md",
+          "acceptance": [
+            "Сравнение основано на проверяемых источниках; отличия NeuroWeave не преувеличены."
+          ]
+        },
+        {
+          "id": "NW-00-07",
+          "title": "Сформулировать исследовательские гипотезы и метрики",
+          "status": "completed",
+          "deliverable": "research/neuro-weave-2050/RESEARCH-HYPOTHESES.md",
+          "acceptance": [
+            "Для каждой гипотезы указаны эксперимент, метрика и критерий опровержения."
+          ]
+        }
+      ],
+      "completion_note": "Все задачи этапа 0 закрыты: терминология, сравнительный обзор и проверяемые гипотезы записаны в отдельных документах."
+    },
+    {
+      "id": "NW-P1",
+      "name": "Семантическое ядро и формальный контракт модели",
+      "status": "completed",
+      "goal": "Сделать каноническую модель детерминированной, типизированной, валидируемой и версионируемой.",
+      "tasks": [
+        {
+          "id": "NW-01-01",
+          "title": "Создать zero-dependency пакет и публичный API",
+          "status": "completed",
+          "deliverable": "packages/neuro-weave-core",
+          "acceptance": [
+            "Пакет запускается на Node.js 20+; публичные функции экспортируются через src/index.js."
+          ]
+        },
+        {
+          "id": "NW-01-02",
+          "title": "Реализовать каноническую модель и базовые типы узлов/связей",
+          "status": "completed",
+          "deliverable": "src/model.js",
+          "acceptance": [
+            "Модель содержит schema и version; узлы и связи типизированы."
+          ]
+        },
+        {
+          "id": "NW-01-03",
+          "title": "Реализовать базовые графовые операции",
+          "status": "completed",
+          "deliverable": "src/graph.js",
+          "acceptance": [
+            "Есть построение смежности, поиск пути и обнаружение циклов."
+          ]
+        },
+        {
+          "id": "NW-01-04",
+          "title": "Реализовать базовую структурную и семантическую валидацию",
+          "status": "completed",
+          "deliverable": "src/validator.js",
+          "acceptance": [
+            "Проверяются схема, дубликаты, endpoint, типы связей и поддерживаемые ограничения."
+          ]
+        },
+        {
+          "id": "NW-01-05",
+          "title": "Добавить эталонный сценарий и базовые unit-тесты",
+          "status": "completed",
+          "deliverable": "test/core.test.js",
+          "acceptance": [
+            "8 существующих тестов проходят."
+          ]
+        },
+        {
+          "id": "NW-01-06",
+          "title": "Подключить GitHub Actions для check и test",
+          "status": "completed",
+          "deliverable": ".github/workflows/neuro-weave-core.yml",
+          "acceptance": [
+            "Подтверждён успешный workflow run #47521986767 для первого среза ядра."
+          ]
+        },
+        {
+          "id": "NW-01-07",
+          "title": "Описать полную JSON Schema и правила совместимости версий",
+          "status": "completed",
+          "deliverable": "schema/neuro-weave-model.schema.json",
+          "acceptance": [
+            "Schema валидирует все допустимые типы и запрещает неизвестные поля там, где это требуется контрактом.",
+            "Правила совместимости schema identifier и model revision документированы отдельно."
+          ]
+        },
+        {
+          "id": "NW-01-08",
+          "title": "Определить миграции моделей между версиями",
+          "status": "completed",
+          "deliverable": "src/migrations/ и тестовые fixtures",
+          "acceptance": [
+            "Миграции детерминированы, обратимо диагностируются и не теряют неизвестные данные молча.",
+            "Реестр разрешает только уникальный путь миграции и отклоняет неоднозначные/отсутствующие пути.",
+            "Потеря свойств и элементов массивов фиксируется JSON Pointer диагностикой; неучтённая потеря блокирует миграцию."
+          ]
+        },
+        {
+          "id": "NW-01-09",
+          "title": "Определить provenance, timestamps и историю изменений модели",
+          "status": "completed",
+          "deliverable": "Расширение контракта модели",
+          "acceptance": [
+            "Происхождение и версия изменений представлены явно; порядок событий воспроизводим.",
+            "История хранится отдельно от model@0.1 и не меняет его контракт.",
+            "Проверяются уникальность событий, непрерывность sequence/version, previousEventId и строгие поля."
+          ]
+        },
+        {
+          "id": "NW-01-10",
+          "title": "Стабилизировать публичные API и контракт ошибок",
+          "status": "completed",
+          "deliverable": "API contract и тесты совместимости",
+          "acceptance": [
+            "Публичные функции, входы, выходы и коды ошибок документированы и покрыты тестами."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "NW-P2",
+      "name": "Causal Intelligence Engine",
+      "status": "completed",
+      "goal": "Научить ядро объяснять причинные цепочки, находить логические и структурные проблемы и оценивать последствия изменений.",
+      "tasks": [
+        {
+          "id": "NW-02-01",
+          "title": "Построить анализ достижимости и недостижимых состояний",
+          "status": "completed",
+          "deliverable": "Модуль reachability и diagnostics",
+          "acceptance": [
+            "Начальные состояния и переходы определены явно; недостижимость не выводится без заданной модели старта.",
+            "Переходы с выходящими состояниями требуют явную activation policy: any (OR) или all (AND).",
+            "При неопределённой семантике анализ возвращает incomplete и unresolved, не выдавая ложные unreachable выводы."
+          ]
+        },
+        {
+          "id": "NW-02-02",
+          "title": "Реализовать поиск компонент сильной связности и классификацию циклов",
+          "status": "completed",
+          "deliverable": "Модуль SCC/cycle analysis",
+          "acceptance": [
+            "Циклы отличаются от гарантированно бесконечного исполнения; учитываются bounded repetition и termination policy.",
+            "SCC выявляет многовершинные компоненты и self-loop, рассматривая только causes relations.",
+            "Политика цикла классифицируется отдельно от доказательства завершения; termination declaration явно помечается unverified."
+          ]
+        },
+        {
+          "id": "NW-02-03",
+          "title": "Реализовать анализ причинных путей и объяснимые трассы",
+          "status": "completed",
+          "deliverable": "Path explanation API",
+          "acceptance": [
+            "Для результата возвращаются упорядоченные связи, узлы и причины выбора пути.",
+            "Путь содержит упорядоченные node/relation records и per-step explanation.",
+            "Альтернативы ограничены кратчайшими маршрутами и детерминированно сортируются по relation ID; ограничение числа альтернатив явно отражается в searchSummary."
+          ]
+        },
+        {
+          "id": "NW-02-04",
+          "title": "Реализовать impact analysis для изменяемого узла/связи",
+          "status": "completed",
+          "deliverable": "Impact analysis API",
+          "acceptance": [
+            "Возвращаются затронутые downstream-элементы, ограничения и наблюдения с объяснением зависимости.",
+            "Impact report distinguishes direct seeds, downstream dependencies, affected constraints and observations.",
+            "Each affected item has a reason and the relevant relation IDs are included in the impact set."
+          ]
+        },
+        {
+          "id": "NW-02-05",
+          "title": "Добавить диагностику противоречивых ограничений",
+          "status": "completed",
+          "deliverable": "Constraint conflict analyzer",
+          "acceptance": [
+            "Поддерживаются только формально определённые типы ограничений; неизвестные выражения не исполняются через eval.",
+            "Противоречие path-vs-block выявляется только при наличии топологического пути и блокировке всех маршрутов unconditional blocks.",
+            "Ненулевые guards не интерпретируются; при зависимости от них результат помечается incomplete."
+          ]
+        },
+        {
+          "id": "NW-02-06",
+          "title": "Ввести структурированные диагностические сообщения",
+          "status": "completed",
+          "deliverable": "Diagnostic contract",
+          "acceptance": [
+            "Каждая диагностика имеет code, severity, explanation, affectedIds, trace и remediation.",
+            "Model, reachability, cycle, path, impact, constraint, migration and history diagnostics conform to one shared shape.",
+            "Legacy message/elementIds aliases are adapted without changing machine-readable codes."
+          ]
+        },
+        {
+          "id": "NW-02-07",
+          "title": "Добавить предложения исправлений без автоматического применения",
+          "status": "completed",
+          "deliverable": "Remediation proposal API",
+          "acceptance": [
+            "Предложения содержат diagnostic rationale, affected IDs, suggested actions, alternatives, risks и expected outcome.",
+            "Каждое предложение требует явного human approval/rejection; review фиксирует reviewer и timestamp.",
+            "В schema 0.1 proposedChanges принудительно пустой массив: API не исполняет и не применяет патчи.",
+            "Любой будущий отдельный механизм применения обязан повторно валидировать модель после явного применения."
+          ]
+        },
+        {
+          "id": "NW-02-08",
+          "title": "Покрыть анализатор тестами и граничными сценариями",
+          "status": "completed",
+          "deliverable": "Расширенный набор unit/property tests",
+          "acceptance": [
+            "Проверены циклы, недостижимость, конфликты, impact, пустые графы и некорректные ссылки."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "NW-P3",
+      "name": "Scenario Simulation и Evidence",
+      "status": "completed",
+      "goal": "Проверять модель на сценариях до компиляции и реального исполнения, исследовать альтернативные будущие и явно локализовать неопределённость.",
+      "tasks": [
+        {
+          "id": "NW-03-01",
+          "title": "Определить язык сценариев Given/When/Then",
+          "status": "completed",
+          "deliverable": "Scenario specification",
+          "acceptance": [
+            "Сценарии типизированы и имеют детерминированную семантику.",
+            "Scenario envelope is typed and references one canonical model schema.",
+            "Given initial states, ordered When requests, Then assertions and logical time limits are validated deterministically."
+          ]
+        },
+        {
+          "id": "NW-03-02",
+          "title": "Реализовать пошаговую симуляцию причинной цепочки",
+          "status": "completed",
+          "deliverable": "Simulation engine",
+          "acceptance": [
+            "Симуляция изолирована от внешних побочных эффектов и воспроизводима.",
+            "Transition requests execute in deterministic array order, including same-tick requests.",
+            "Activation uses explicit any/all semantics; blocked requests emit diagnostics; state and transition activation ticks are recorded.",
+            "The engine performs no external side effects and never mutates model/scenario inputs.",
+            "Successful activations carry deterministic causal witness certificates linking transition, witness states, relation IDs, outputs and logical tick.",
+            "Unknown guards, effects, unsupported temporal policies and missing capability grants yield indeterminate rather than guessed pass/fail.",
+            "Unconditional constraint blocks are enforced during simulation."
+          ]
+        },
+        {
+          "id": "NW-03-03",
+          "title": "Создать execution trace и временную шкалу",
+          "status": "completed",
+          "deliverable": "Trace/evidence model",
+          "acceptance": [
+            "Каждый execution event имеет sequence, logical tick, scenario step/assertion reference и source model node/relation IDs.",
+            "Timeline группирует события по tick; flatten timeline точно совпадает с каноническим event sequence.",
+            "Успешные transition events сохраняют causal witness certificate с входными/выходными state IDs и relation IDs.",
+            "Blocked и indeterminate переходы различаются и сохраняют diagnostic provenance.",
+            "Trace immutable, deterministic, versioned и проверяется отдельным validator."
+          ]
+        },
+        {
+          "id": "NW-03-04",
+          "title": "Связать требования с тестами и доказательствами",
+          "status": "completed",
+          "deliverable": "Evidence mapping",
+          "acceptance": [
+            "Intent nodes declare stable acceptanceCriteria IDs and descriptions; required criteria default to true.",
+            "Explicit evidence links map Intent/criterion/scenario/assertion IDs without changing the canonical model 0.1 contract.",
+            "Each linked assertion must have a matching result and immutable assertion-evaluated trace event.",
+            "Coverage statuses remain distinct: covered, failed, indeterminate, unproven; invalid source/link contracts produce invalid.",
+            "Missing evidence never counts as success; optional criteria do not inflate required coverage denominator.",
+            "Evidence Map 0.1 has a normative JSON Schema and zero-dependency tests."
+          ]
+        },
+        {
+          "id": "NW-03-05",
+          "title": "Добавить анализ ресурсов и предельных условий",
+          "status": "completed",
+          "deliverable": "Resource analysis",
+          "acceptance": [
+            "Resource profiles are version-bound overlays and do not mutate canonical model 0.1.",
+            "CPU, memory, network, time, cost, energy, storage and custom dimensions carry explicit units.",
+            "Capacity/demand use non-negative intervals with measured/estimated/assumed/unknown provenance.",
+            "Certain overrun is reported only when demand lower bound exceeds capacity upper bound; within only when demand upper bound is at or below capacity lower bound.",
+            "Overlapping/unknown intervals are indeterminate; incomplete transition coverage is unproven; no matching events are not-applicable.",
+            "Explicitly covered transitions without a demand entry represent zero demand; uncovered transitions never silently become zero.",
+            "Requested-vs-activated charging is configurable; repeated events are accounted for; JSON Schema and tests are published."
+          ]
+        },
+        {
+          "id": "NW-03-06",
+          "title": "Спроектировать Counterfactual Branch Lattice для альтернативных сценариев",
+          "status": "completed",
+          "deliverable": "Implemented Counterfactual Branch Lattice 0.1: typed scenario interventions, immutable branch snapshots, exact shared-prefix checkpoint reuse, deterministic branch comparison, JSON Schema and adversarial tests.",
+          "acceptance": [
+            "Branches fork from immutable checkpoints and declare typed interventions.",
+            "Shared-prefix reuse is invalidated whenever model/scenario/runtime identity differs.",
+            "Branch comparison reports first divergence and causal witness differences; no unsupported probability claims."
+          ],
+          "evidence": [
+            "packages/neuro-weave-core/src/counterfactual.js",
+            "packages/neuro-weave-core/src/fingerprint.js",
+            "packages/neuro-weave-core/src/simulation.js",
+            "packages/neuro-weave-core/schema/neuro-weave-counterfactual-branch.schema.json",
+            "packages/neuro-weave-core/test/counterfactual.test.js",
+            "packages/neuro-weave-core/COUNTERFACTUAL.md"
+          ],
+          "verification": "GitHub Actions run 47532334880: syntax check passed; 187/187 tests passed."
+        },
+        {
+          "id": "NW-03-07",
+          "title": "Разработать Uncertainty Surface с трёхзначной логикой",
+          "status": "completed",
+          "deliverable": "Uncertainty Surface 0.1: typed epistemic states, trace-bound joins, explicit true/false/unknown assertion truth, source attribution, direction-aware propagation, decision blockers and explicit truncation.",
+          "acceptance": [
+            "true/false/unknown are distinct states.",
+            "Every indeterminate assertion can identify its unresolved source elements.",
+            "Unknown is never silently coerced to false or passed."
+          ],
+          "evidence": [
+            "packages/neuro-weave-core/src/uncertainty.js",
+            "packages/neuro-weave-core/schema/neuro-weave-uncertainty-surface.schema.json",
+            "packages/neuro-weave-core/test/uncertainty.test.js",
+            "packages/neuro-weave-core/UNCERTAINTY.md",
+            "research/neuro-weave-2050/NOVEL-MECHANISMS.md"
+          ],
+          "verification": "GitHub Actions run 47534737071: syntax check passed; 208/208 tests passed."
+        },
+        {
+          "id": "NW-03-08",
+          "title": "Спроектировать Intent Drift Radar",
+          "status": "completed",
+          "deliverable": "Intent Drift Radar 0.1: immutable SHA-256 baselines, separate Intent contract/semantic/presentation/evidence fingerprints, exact scenario/trace binding, causal-witness comparison, typed drift events and preserved/violated/unproven/out-of-scope classification.",
+          "acceptance": [
+            "Intent criteria are linked to scenarios and evidence.",
+            "Model changes re-evaluate affected criteria and report preserved/violated/unproven.",
+            "Semantic drift can be detected even when structural dependencies remain connected.",
+            "Baselines are immutable, content-addressed and internally fingerprint-validated.",
+            "Every evidence-linked scenario trace is supplied and validated against the exact model/scenario revision.",
+            "Causal witness changes are detected by stable scenario-step identity, even when the dependency path remains connected.",
+            "Presentation-only changes do not alter semantic fingerprints; changed criterion meaning is unproven until revalidated."
+          ],
+          "evidence": [
+            "packages/neuro-weave-core/src/intent-drift.js",
+            "packages/neuro-weave-core/schema/neuro-weave-intent-baseline.schema.json",
+            "packages/neuro-weave-core/schema/neuro-weave-intent-drift.schema.json",
+            "packages/neuro-weave-core/test/intent-drift.test.js",
+            "packages/neuro-weave-core/INTENT-DRIFT.md",
+            "research/neuro-weave-2050/NOVEL-MECHANISMS.md"
+          ],
+          "verification": "GitHub Actions run 47536462540: syntax check passed; 223/223 tests passed. Controlled user research experiments remain outstanding."
+        }
+      ],
+      "note": "NW-03-01—NW-03-08 завершены: сценарии, симуляция, trace/evidence, ресурсы, counterfactual branches, uncertainty surface и Intent Drift Radar прошли CI."
+    },
+    {
+      "id": "NW-P4",
+      "name": "NeuroWeave IR и компиляционный конвейер",
+      "status": "completed",
+      "goal": "Преобразовывать проверенную модель в платформенно-независимое промежуточное представление.",
+      "tasks": [
+        {
+          "id": "NW-04-01",
+          "title": "Специфицировать NeuroWeave IR",
+          "status": "completed",
+          "deliverable": "NeuroWeave IR 0.1 specification and normative Draft 2020-12 schema: Four-Rail separation of dataflow, execution order, causal justification and evidence/provenance; typed operations, effects, capabilities, resource units, observability, deterministic policy and unresolved semantics.",
+          "acceptance": [
+            "Описаны операции, типы, эффекты, зависимости, ресурсы, provenance и наблюдаемость.",
+            "Four independent rails are specified and cannot be collapsed into a generic dependency edge.",
+            "Unresolved guards, effects and temporal policies are preserved explicitly and cannot be executed permissively.",
+            "IR identity binds to exact model/scenario content digests and deterministic serialization rules.",
+            "Backend capability manifest and fail-closed unsupported-operation rules are specified."
+          ],
+          "evidence": [
+            "packages/neuro-weave-core/IR.md",
+            "packages/neuro-weave-core/schema/neuro-weave-ir.schema.json",
+            "packages/neuro-weave-core/test/ir-schema.test.js",
+            "research/neuro-weave-2050/ARCHITECTURE.md",
+            "research/neuro-weave-2050/NOVEL-MECHANISMS.md"
+          ],
+          "verification": "GitHub Actions run 47537103840: syntax check passed; 228/228 tests passed. Schema is structurally tested; no external Draft 2020-12 validator is integrated."
+        },
+        {
+          "id": "NW-04-02",
+          "title": "Реализовать lowering из модели в IR",
+          "status": "completed",
+          "deliverable": "Initial deterministic, fail-closed model-to-IR lowering compiler with Four-Rail preservation, source maps, scenario/resource overlays and structured diagnostics.",
+          "acceptance": [
+            "Невалидная модель, сценарий или resource profile не компилируется; diagnostics ссылаются на исходные ID.",
+            "Четыре независимые полосы IR сохраняются: typed dataflow, execution dependencies, causal bindings и evidence/provenance.",
+            "Каждая IR operation имеет source-map запись; все executionDependencies и entrypoints ссылаются на существующие operation IDs.",
+            "Идентификаторы IR и операций детерминированы для неизменных входных данных; входная модель не мутируется.",
+            "Неподдерживаемые guards, effects, temporal policies и неизвестные resource bounds остаются unresolved/analysis-only и не становятся исполняемой семантикой.",
+            "Предел операций и неизвестные параметры lowering отклоняются с диагностикой; частичный IR не возвращается при ошибке."
+          ],
+          "evidence": [
+            "packages/neuro-weave-core/src/lowering.js",
+            "packages/neuro-weave-core/test/lowering.test.js",
+            "packages/neuro-weave-core/API.md",
+            "packages/neuro-weave-core/IR.md",
+            "packages/neuro-weave-core/README.md"
+          ],
+          "verification": "GitHub Actions run 47539378663: syntax check passed; 240/240 tests passed. Includes source-map completeness, execution dependency and entrypoint reference integrity tests."
+        },
+        {
+          "id": "NW-04-03",
+          "title": "Добавить IR verifier",
+          "status": "completed",
+          "deliverable": "Standalone fail-closed IR 0.1 semantic verifier with deterministic diagnostics, content identity checks and executable-readiness gating.",
+          "acceptance": [
+            "Проверяются IR schema/version, envelope fields, source model/scenario references, content digest and content-addressed IR identity.",
+            "Проверяются uniqueness of type, symbol, operation, entrypoint and source-map identities; symbol/type/port consistency.",
+            "Execution dependencies resolve, self-dependencies are rejected, and the dependency graph is checked for cycles with iterative topological traversal.",
+            "Causal bindings, capability requirements, entrypoints, observability/evidence references and source-map coverage are checked against declared IR entities.",
+            "Unknown opcodes, malformed semantic bindings and invalid deterministic execution policy fail closed.",
+            "Unresolved guards/effects/temporal policies and unknown resource bounds can never produce executable readiness; analysis-only IR remains non-executable.",
+            "Verifier does not mutate input and reports stable structured issue codes; it explicitly does not claim complete JSON Schema Draft 2020-12 validation."
+          ],
+          "evidence": [
+            "packages/neuro-weave-core/src/ir-verifier.js",
+            "packages/neuro-weave-core/test/lowering.test.js",
+            "packages/neuro-weave-core/src/index.js",
+            "packages/neuro-weave-core/API.md",
+            "packages/neuro-weave-core/IR.md",
+            "packages/neuro-weave-core/README.md"
+          ],
+          "verification": "GitHub Actions run 47540614700: syntax check passed; 247/247 tests passed. Verifier is semantic/structural and does not claim complete JSON Schema Draft 2020-12 validation."
+        },
+        {
+          "id": "NW-04-04",
+          "title": "Создать первый ограниченный backend",
+          "status": "completed",
+          "deliverable": "packages/neuro-weave-core/src/reference-backend.js; deterministic side-effect-free reference execution profile with capability checks, selected entrypoint closure, topological scheduling, strict opcode allowlist, operation bounds and provenance-linked results.",
+          "acceptance": [
+            "Backend всегда запускает verifyIR и отклоняет invalid или analysis-only IR до выполнения.",
+            "Профиль capabilities явно перечисляет поддерживаемые IR 0.1 opcodes и side-effect boundary.",
+            "Поддерживаются только state.read, capability.require, relation.evaluate и observation.record; любой неизвестный или неподдерживаемый opcode отклоняет весь модуль до первой операции.",
+            "Запускается только dependency closure выбранных entrypoints; порядок определяется топологической сортировкой с tie-break по sequence и operationId.",
+            "Явные capability grants обязательны; отсутствие grant останавливает запуск с blocked result.",
+            "Ограничение операций caller не может превышать IR executionPolicy.maxOperationCount.",
+            "Результат включает детерминированный executionId, операции, logical events и source-map provenance; входной IR не мутируется.",
+            "Позитивные и негативные тесты покрывают повторяемость, unsupported opcodes, invalid/analysis-only IR, grants, entrypoints и лимиты."
+          ],
+          "evidence": [
+            "packages/neuro-weave-core/src/reference-backend.js",
+            "packages/neuro-weave-core/test/lowering.test.js",
+            "packages/neuro-weave-core/src/index.js",
+            "packages/neuro-weave-core/REFERENCE-BACKEND.md",
+            "packages/neuro-weave-core/API.md"
+          ],
+          "verification": "GitHub Actions run 47541765654: syntax check passed; 253/253 tests passed. The reference profile is intentionally restricted and side-effect-free; it does not execute transition semantics or external effects."
+        },
+        {
+          "id": "NW-04-05",
+          "title": "Обеспечить детерминированное воспроизведение",
+          "status": "completed",
+          "deliverable": "packages/neuro-weave-core/src/replay.js; versioned content-addressed replay envelope; execution digests; replay verifier and deterministic replay API; adversarial replay tests; REPLAY.md.",
+          "acceptance": [
+            "Completed execution results bind the exact IR digest, backend identity, selected entrypoints, explicit capability grants and operation limit.",
+            "Execution digest covers ordered operations, values, logical events, logical ticks, summary and source provenance.",
+            "Replay envelope is versioned, strict, content-addressed and deterministic; no wall-clock or random fields enter the identity.",
+            "Replay verification rejects invalid/analysis-only IR, blocked/rejected executions, wrong IR/backend identity, malformed envelopes and content tampering.",
+            "Replay reconstructs the exact result by re-evaluating only the side-effect-free reference backend and comparing the full canonical result, including event order and provenance.",
+            "Replay never performs external I/O or repeats external actions; this guarantee is explicitly limited to reference-backend 0.1.",
+            "Unit tests cover deterministic replay identity, exact result reproduction, event/provenance tampering, IR mismatch, blocked run rejection and malformed records."
+          ],
+          "evidence": [
+            "packages/neuro-weave-core/src/replay.js",
+            "packages/neuro-weave-core/src/reference-backend.js",
+            "packages/neuro-weave-core/test/lowering.test.js",
+            "packages/neuro-weave-core/test/api.test.js",
+            "packages/neuro-weave-core/REPLAY.md"
+          ],
+          "verification": "GitHub Actions run 47542144787: syntax check passed; 256/256 tests passed. Replay validates full canonical execution equivalence for the side-effect-free reference backend 0.1 only."
+        }
+      ],
+      "note": "NW-04-01—NW-04-05 завершены: IR, lowering, verifier, ограниченный reference backend и детерминированное replay проверены CI."
+    },
+    {
+      "id": "NW-P5",
+      "name": "Визуальная среда NeuroWeave",
+      "status": "in_progress",
+      "goal": "Создать интерактивную визуальную рабочую среду, где пять линз показывают одну семантическую модель.",
+      "tasks": [
+        {
+          "id": "NW-05-01",
+          "title": "Спроектировать UX архитектуру пяти синхронизированных линз",
+          "status": "completed",
+          "deliverable": "research/neuro-weave-2050/VISUAL-ENVIRONMENT-UX.md",
+          "acceptance": [
+            "Пять линз описаны как проекции одной canonical model; независимые семантические хранилища запрещены.",
+            "Lens Relay сохраняет canonical element IDs и объясняет отсутствие/выход элемента за scope активной линзы.",
+            "Общее состояние selection/modelVersion/command state отделено от локального camera/filter/layout state.",
+            "Редактирование проходит через version-checked commands, validation и append-only history.",
+            "Для каждой линзы определены визуальная грамматика, основной вопрос и допустимый фокус редактирования.",
+            "Wireframes описывают workspace shell и все пять проекций.",
+            "Определены keyboard/accessibility contracts и non-graph alternatives.",
+            "Presentation/layout metadata изолированы от model digest и compiler semantics."
+          ],
+          "verification": "UX specification reviewed against canonical model, IR, history, validation, reference backend and replay contracts. Documentation-only task; no frontend implementation claimed."
+        },
+        {
+          "id": "NW-05-02",
+          "title": "Создать рабочее поле с перемещением, масштабированием и навигацией",
+          "status": "completed",
+          "deliverable": "packages/neuro-weave-workspace — zero-dependency browser prototype, session/projection API, canvas field, keyboard and pointer navigation, contract tests.",
+          "acceptance": [
+            "Workspace session neuro-weave/workspace@0.1 binds a model ID/version and keeps selection, active lens, camera and layout outside the canonical model.",
+            "Five lens projection adapters expose only canonical node/relation IDs and include context nodes only through declared one-hop relations.",
+            "Lens Relay preserves canonical selected IDs across lens switches and explicitly reports out-of-scope selections.",
+            "Field supports pointer pan, wheel/toolbar zoom, deterministic keyboard navigation and 1–5 lens switching.",
+            "Canvas culls offscreen elements and accessible canonical element list provides an alternative to graph-only interaction.",
+            "Tests cover model immutability, projection identity, lens relay, navigation, camera bounds and stale/unknown session rejection.",
+            "GitHub Actions runs syntax checks and unit tests for both core and workspace packages."
+          ],
+          "verification": "GitHub Actions run 47543731383: workspace syntax check passed; 7/7 workspace tests passed, including a 10,000-position spatial-index viewport query. Core syntax check passed; 256/256 core tests passed. Browser frame-rate benchmarking and formal accessibility audit remain NW-05-07."
+        },
+        {
+          "id": "NW-05-03",
+          "title": "Реализовать создание и редактирование семантических элементов",
+          "status": "completed",
+          "deliverable": "packages/neuro-weave-workspace/src/commands.js plus browser-integrated create/edit/delete controls, canonical projection refresh and append-only in-memory history.",
+          "acceptance": [
+            "Create/update/delete commands exist for canonical nodes and relations.",
+            "Every command pins expectedVersion and rejects stale versions without mutation.",
+            "Complete resulting model passes validateModel before any result is returned.",
+            "Successful commands increment model version and append immutable neuro-weave/history@0.1 events with actor/provenance.",
+            "Deleting a node with incident relations is rejected until relations are explicitly removed.",
+            "Unknown fields, invalid payloads, duplicate IDs, missing targets and invalid history are rejected atomically.",
+            "Positive and negative tests cover command semantics and input immutability.",
+            "Workspace CI syntax checks include command module and command tests.",
+            "Browser workspace exposes create/edit forms for nodes and relations, and destructive delete confirmation.",
+            "Successful browser commands update the canonical model version, rebuild indexes/projections and refresh the inspector without losing the active lens.",
+            "Browser command errors are surfaced to the user and rejected changes do not mutate the active model."
+          ],
+          "verification": "GitHub Actions run 47545795414: browser app syntax check and 27/27 workspace tests passed; core 256/256 passed. UI DOM contract test confirms all static app selectors exist in index.html and edit/create/delete handlers are wired. Manual interactive browser automation is not yet performed; it remains part of NW-05-07 validation."
+        },
+        {
+          "id": "NW-05-04",
+          "title": "Создать панель свойств и объяснение семантики",
+          "status": "completed",
+          "deliverable": "packages/neuro-weave-workspace/src/explanation.js — canonical-ID-linked semantic explanation combining declared role/provenance, directed relations, structural impact, linked constraints/capabilities and explicit uncertainty/interpretation boundaries; integrated inspector UI.",
+          "acceptance": [
+            "Inspector explanation is generated from a validated canonical model and selected canonical element ID.",
+            "Node and relation explanations distinguish element kind, semantic type, directed endpoints, declared role and provenance.",
+            "Incoming/outgoing relations, linked constraints and linked capabilities are grounded in actual canonical IDs.",
+            "Impact analysis reports structural downstream effects and related constraints/observations without claiming runtime proof.",
+            "Constraint analysis preserves satisfied/conditional/conflict/incomplete distinctions and linked diagnostics.",
+            "Unknown IDs, malformed model and invalid target produce explicit unavailable states rather than fabricated explanations.",
+            "Capability presence is not described as authorization; guards/effects and real-world causality are not inferred.",
+            "Positive and negative tests cover node/relation explanations, provenance/source references and interpretation boundaries.",
+            "Workspace and core GitHub Actions syntax checks and full tests pass."
+          ],
+          "verification": "GitHub Actions run 47545795414: workspace 27/27 and core 256/256 tests passed. Inspector renders explainWorkspaceElement output for selected canonical node/relation, including declared role, provenance, structural impact, linked constraints/capabilities and explicit limitations. Static DOM contract confirms semantic explanation container exists."
+        },
+        {
+          "id": "NW-05-05",
+          "title": "Добавить undo/redo и журнал изменений",
+          "status": "completed",
+          "deliverable": "packages/neuro-weave-workspace/src/command-history.js — append-only compensating undo/redo controller; UI controls and persisted history view remain to be integrated.",
+          "acceptance": [
+            "Undo reverses the latest supported node/relation create, update or delete by issuing a new validated command.",
+            "Redo reapplies the reverted command as a new validated command.",
+            "Past history events are never removed or rewritten; undo/redo append attributable events with canonical provenance and timestamps.",
+            "Every undo/redo checks current model version and full canonical model validation through applySemanticCommand.",
+            "New user command after undo clears the redo branch without deleting history.",
+            "Unsupported multi-change events and malformed history fail closed.",
+            "Tests cover create/update/delete undo/redo, append-only event count, branch clearing, empty stacks and invalid history.",
+            "Workspace UI exposes history/undo/redo affordances and clearly reports current history state.",
+            "Workspace and core CI syntax checks and full test suites pass."
+          ],
+          "verification": "GitHub Actions run 47545795414: workspace 27/27 and core 256/256 tests passed. Browser UI exposes Undo/Redo, current-session event journal and status. Controller uses captured inverse/forward payloads, provenance-tagged compensation events, branch reconstruction and append-only history. Multi-step undo/redo regression test passes."
+        },
+        {
+          "id": "NW-05-06",
+          "title": "Реализовать импорт, экспорт и сохранение проектов",
+          "status": "completed",
+          "deliverable": "packages/neuro-weave-workspace/src/project-store.js, schema/neuro-weave-project.schema.json, PROJECT-FORMAT.md and browser JSON import/export + localStorage save/restore.",
+          "acceptance": [
+            "Project envelope uses an explicit schema identifier and format version; unknown envelope fields and unsupported versions are rejected.",
+            "Envelope includes canonical model, matching append-only history and optional separate workspace presentation state.",
+            "SHA-256 integrity digest covers canonical model and history plus envelope schema/version; presentation state is excluded from canonical model fingerprinting.",
+            "Import verifies digest, model schema/semantics, history chain, model/history identity/version and reconstructs history changes to prove the final model matches.",
+            "Malformed, tampered, inconsistent or unsupported multi-change history is rejected atomically before replacing the active workspace.",
+            "Export/import round-trips model and history without loss; optional workspace state is separately validated against model identity/version.",
+            "Browser UI supports JSON export, JSON import and durable local project save/load with clear failure feedback.",
+            "Tests cover round-trip, tampering, malformed fields, schema/version mismatch, stale model/history, history/model divergence and presentation-state separation."
+          ],
+          "verification": "GitHub Actions run 47546944584: workspace syntax check passed and 37/37 tests passed; core syntax check passed and 256/256 tests passed. Coverage includes envelope round-trip, model/history SHA-256 integrity, separate presentation digest, export timestamp integrity, history reverse/forward consistency, deletion ordering, undo/redo history replay, malformed/unknown/version mismatch rejection, local storage adapters and schema references. Browser UI DOM wiring checks include Save/Export/Import controls. Manual browser E2E and performance/accessibility audit remain NW-05-07."
+        },
+        {
+          "id": "NW-05-07",
+          "title": "Проверить доступность и производительность интерфейса",
+          "status": "in_progress",
+          "deliverable": "CI-hosted Chromium E2E smoke workflow plus a measured, explicitly scoped browser/accessibility/performance audit report; full keyboard, assistive-technology and comprehensive contrast checks remain open.",
+          "acceptance": [
+            "Browser E2E exercises create/edit/delete for nodes and relations, validation rejection, undo/redo and Lens Relay continuity.",
+            "Browser E2E verifies local save/restore, JSON export/import round-trip and tampered import rejection without replacing the active model.",
+            "Browser console/runtime exceptions and failed network requests are captured and must be zero for the smoke path.",
+            "Keyboard-only path reaches and operates all primary controls, including import, editor form, history and lens switching.",
+            "Interactive controls expose accessible names, visible focus, semantic status announcements and usable non-canvas navigation.",
+            "Contrast and responsive behavior are audited against the workspace palette and supported viewport widths.",
+            "Performance is measured on representative graph sizes; the report records environment, graph size, timings and limitations rather than claiming unsupported scale.",
+            "Any verified blockers found by browser tests are fixed and retested; CI syntax/unit/browser jobs pass."
+          ],
+          "verification": "Latest GitHub Actions run 47548776795 passed all jobs: Chromium E2E, core 256/256 tests and workspace 37/37 tests. Browser coverage includes node/relation CRUD, invalid input rejection, undo/redo, Lens Relay, local save/restore, JSON export/import and tamper rejection. Native Tab navigation reaches tested top-level controls; native key 3 switches to Causality. On Ubuntu 26.04 / Node 22.23.5 / Chromium 161, 1,000-node zero-relation import-to-list readiness measured 175.6 ms (prior run: 246.2 ms); 390x844 viewport has no horizontal overflow; sampled footer contrast 4.84:1; zero browser errors/network failures. These are smoke measurements, not stable performance characterization or full WCAG verification. Keyboard-only editor/history completion, screen-reader tests, comprehensive state contrast and broader graph benchmarks remain outstanding. See BROWSER-ACCESSIBILITY-PERFORMANCE-AUDIT.md."
+        }
+      ],
+      "note": "NW-05-01—NW-05-06 завершены: UX, пять линз, редактор, объясняющий инспектор, append-only Undo/Redo и versioned project save/import/export реализованы и CI-проверены. Осталась NW-05-07: браузерная доступность и производительность."
+    },
+    {
+      "id": "NW-P6",
+      "name": "AI-assisted synthesis и совместная работа",
+      "status": "in_progress",
+      "goal": "Подключить AI как объяснимый слой проектирования и контролируемого предложения изменений.",
+      "tasks": [
+        {
+          "id": "NW-06-01",
+          "title": "Специфицировать Patch Proposal",
+          "status": "completed",
+          "deliverable": "packages/neuro-weave-workspace/schema/neuro-weave-patch-proposal.schema.json; src/patch-proposals.js; test/patch-proposals.test.js; PATCH-PROPOSALS.md",
+          "acceptance": [
+            "Предложение содержит base version, operations, assumptions, affected constraints и validation plan."
+          ],
+          "verification": "GitHub Actions run 47551061327 success: workspace 42/42 tests; core 256/256; browser E2E passed. Proposal contract validates base version, attributed author/provider/model/request, assumptions, typed operations, affected IDs, validation plan and draft/review lifecycle fields. Semantic preview remains NW-06-02."
+        },
+        {
+          "id": "NW-06-02",
+          "title": "Реализовать diff, preview и impact review",
+          "status": "completed",
+          "deliverable": "packages/neuro-weave-workspace/src/patch-preview.js; app.js/index.html/styles.css proposal review panel; browser E2E",
+          "acceptance": [
+            "До применения видны все изменения и их последствия."
+          ],
+          "verification": "GitHub Actions run 47551524022 success: workspace 48/48, core 256/256, Chromium browser E2E success. Preview imports an attributed proposal, renders rationale/diff/impact/constraint analysis/validation plan, and proves MODEL 11 and canonical element list remain unchanged. Stale and invalid operations abort preview; five preview unit tests pass."
+        },
+        {
+          "id": "NW-06-03",
+          "title": "Реализовать безопасное применение и отклонение предложений",
+          "status": "in_progress",
+          "deliverable": "Proposal application service",
+          "acceptance": [
+            "Проверяются версия основы, полномочия и все затронутые ограничения."
+          ]
+        },
+        {
+          "id": "NW-06-04",
+          "title": "Добавить конфликт версий и восстановление",
+          "status": "planned",
+          "deliverable": "Conflict resolution",
+          "acceptance": [
+            "Устаревшее предложение не перезаписывает новые изменения молча."
+          ]
+        },
+        {
+          "id": "NW-06-05",
+          "title": "Оценить качество AI-предложений на эталонных задачах",
+          "status": "planned",
+          "deliverable": "Evaluation benchmark",
+          "acceptance": [
+            "Есть воспроизводимые метрики корректности, полезности и частоты ложных предложений."
+          ]
+        },
+        {
+          "id": "NW-06-06",
+          "title": "Определить совместную работу и авторство",
+          "status": "planned",
+          "deliverable": "Collaboration/provenance design",
+          "acceptance": [
+            "Изменения имеют автора, версию, происхождение и разрешимую историю конфликтов."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "NW-P7",
+      "name": "Runtime, безопасность и backend SDK",
+      "status": "planned",
+      "goal": "Обеспечить безопасное выполнение с управлением возможностями, ресурсами и внешними эффектами.",
+      "tasks": [
+        {
+          "id": "NW-07-01",
+          "title": "Специфицировать Capability Broker и модель полномочий",
+          "status": "planned",
+          "deliverable": "Security contract",
+          "acceptance": [
+            "Каждое внешнее действие требует минимальной явной capability."
+          ]
+        },
+        {
+          "id": "NW-07-02",
+          "title": "Реализовать runtime scheduler и отмену",
+          "status": "planned",
+          "deliverable": "Runtime prototype",
+          "acceptance": [
+            "Есть timeout, cancellation, bounded retries и лимиты ресурсов."
+          ]
+        },
+        {
+          "id": "NW-07-03",
+          "title": "Определить идемпотентность, компенсации и обработку частичных отказов",
+          "status": "planned",
+          "deliverable": "Effect/retry semantics",
+          "acceptance": [
+            "Повтор не создаёт неучтённых дубликатов; компенсации явно моделируются."
+          ]
+        },
+        {
+          "id": "NW-07-04",
+          "title": "Создать plugin/backend SDK и sandbox contract",
+          "status": "planned",
+          "deliverable": "SDK specification",
+          "acceptance": [
+            "Плагины изолированы и не получают полномочия по умолчанию."
+          ]
+        },
+        {
+          "id": "NW-07-05",
+          "title": "Добавить audit trail, подпись моделей и политики доступа",
+          "status": "planned",
+          "deliverable": "Security/audit subsystem",
+          "acceptance": [
+            "Критические изменения и внешние действия имеют проверяемый след."
+          ]
+        },
+        {
+          "id": "NW-07-06",
+          "title": "Провести threat modeling и security testing",
+          "status": "planned",
+          "deliverable": "Threat model and security report",
+          "acceptance": [
+            "Угрозы, границы доверия и меры защиты задокументированы и протестированы."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "NW-P8",
+      "name": "Исследовательское развитие к горизонту 2050",
+      "status": "planned",
+      "goal": "Исследовать новые формы взаимодействия и масштабирования без преждевременных обещаний.",
+      "tasks": [
+        {
+          "id": "NW-08-01",
+          "title": "Исследовать пространственное и мультимодальное проектирование",
+          "status": "planned",
+          "deliverable": "Research prototype",
+          "acceptance": [
+            "Новые режимы ввода отображаются в ту же каноническую модель."
+          ]
+        },
+        {
+          "id": "NW-08-02",
+          "title": "Исследовать цифровые двойники и модели реального мира",
+          "status": "planned",
+          "deliverable": "Digital twin research",
+          "acceptance": [
+            "Определены границы симуляции, достоверность данных и неопределённость."
+          ]
+        },
+        {
+          "id": "NW-08-03",
+          "title": "Исследовать инкрементальную формальную верификацию",
+          "status": "planned",
+          "deliverable": "Incremental verification prototype",
+          "acceptance": [
+            "Проверяются только затронутые области без потери корректности."
+          ]
+        },
+        {
+          "id": "NW-08-04",
+          "title": "Исследовать адаптивные интерфейсы и совместное проектирование AI",
+          "status": "planned",
+          "deliverable": "Adaptive collaboration prototype",
+          "acceptance": [
+            "Адаптация интерфейса не меняет семантику модели и сохраняет аудит действий."
+          ]
+        },
+        {
+          "id": "NW-08-05",
+          "title": "Публиковать экспериментальные результаты и пересматривать гипотезы",
+          "status": "planned",
+          "deliverable": "Research reports",
+          "acceptance": [
+            "Каждый вывод подкреплён воспроизводимыми экспериментами и ограничениями."
+          ]
+        }
+      ]
+    }
+  ],
+  "release_gates": [
+    {
+      "id": "GATE-CORE",
+      "required_before": "NW-P2",
+      "checks": [
+        "schema validation",
+        "stable public API",
+        "unit tests",
+        "CI success"
+      ]
+    },
+    {
+      "id": "GATE-ANALYSIS",
+      "required_before": "NW-P3",
+      "checks": [
+        "causal diagnostics",
+        "reachability/cycle tests",
+        "conflict tests",
+        "impact analysis tests"
+      ]
+    },
+    {
+      "id": "GATE-SIMULATION",
+      "required_before": "NW-P4",
+      "checks": [
+        "deterministic scenarios",
+        "isolated side effects",
+        "trace evidence"
+      ]
+    },
+    {
+      "id": "GATE-IR",
+      "required_before": "NW-P5 production integration",
+      "checks": [
+        "IR schema",
+        "compiler validation",
+        "backend conformance",
+        "replay tests"
+      ]
+    },
+    {
+      "id": "GATE-RUNTIME",
+      "required_before": "production release",
+      "checks": [
+        "capability enforcement",
+        "resource limits",
+        "audit trail",
+        "security review"
+      ]
+    }
+  ],
+  "definition_of_done": [
+    "Изменения записаны в целевую ветку.",
+    "Изменения проверены diff и на отсутствие случайных затрагиваний.",
+    "Для новой логики добавлены автоматические тесты.",
+    "Локальные checks и GitHub Actions завершились успешно либо ограничения явно зафиксированы.",
+    "Документация и PROGRESS.json синхронизированы с фактическим результатом."
+  ]
+}
