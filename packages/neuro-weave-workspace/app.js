@@ -3,6 +3,7 @@ import { createModelHistory } from "../neuro-weave-core/src/history.js";
 import { modelVocabulary } from "../neuro-weave-core/src/model.js";
 import { explainWorkspaceElement } from "./src/explanation.js";
 import { createCommandHistoryController } from "./src/command-history.js";
+import { createProjectEnvelope,serializeProject,parseProject,saveProjectToStorage,loadProjectFromStorage } from "./src/project-store.js";
 import {
   createWorkspaceSession, projectLens, resolveLensRelay, switchWorkspaceLens,
   selectWorkspaceElements, navigateWorkspaceSelection, zoomWorkspaceView,
@@ -234,6 +235,47 @@ function deleteSelected(){
   try{commitCommand(node?"node":"relation","delete",id,undefined)}
   catch(error){document.querySelector("#edit-status").textContent="Rejected · "+(error.code||error.message)}
 }
+async function saveProjectLocally(){
+  try{
+    const envelope=await createProjectEnvelope({model,history,workspace:session});
+    const result=await saveProjectToStorage(window.localStorage,envelope);
+    document.querySelector("#edit-status").textContent="Saved locally · model v"+model.version+" · "+history.events.length+" events";
+    return result;
+  }catch(error){document.querySelector("#edit-status").textContent="Save rejected · "+(error.code||error.message);throw error}
+}
+async function exportProjectFile(){
+  try{
+    const envelope=await createProjectEnvelope({model,history,workspace:session});
+    const text=await serializeProject(envelope),blob=new Blob([text],{type:"application/json"});
+    const url=URL.createObjectURL(blob),link=document.createElement("a");
+    link.href=url;link.download=(model.id.replace(/[^a-z0-9._-]/gi,"-")||"neuro-weave-project")+".nwx.json";
+    document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
+    document.querySelector("#edit-status").textContent="Exported verified project · "+envelope.integrity.digest.slice(0,12);
+  }catch(error){document.querySelector("#edit-status").textContent="Export rejected · "+(error.code||error.message)}
+}
+function applyImportedProject(restored,status="Imported"){
+  model=restored.model;history=restored.history;
+  historyController=createCommandHistoryController(model,history);
+  nodeById=new Map(model.nodes.map(node=>[node.id,node]));
+  relationById=new Map(model.relations.map(relation=>[relation.id,relation]));
+  relationIdsByNode.clear();positions.clear();
+  session=restored.workspace??createWorkspaceSession(model);
+  makePositions();render();
+  document.querySelector("#edit-status").textContent=status+" · model v"+model.version+" · "+history.events.length+" events";
+}
+async function importProjectFile(file){
+  try{
+    const restored=await parseProject(await file.text());
+    applyImportedProject(restored,"Imported and verified");
+  }catch(error){document.querySelector("#edit-status").textContent="Import rejected · "+(error.code||error.message)}
+}
+async function restoreSavedProject(){
+  try{
+    const restored=await loadProjectFromStorage(window.localStorage);
+    if(restored)applyImportedProject(restored,"Restored saved project");
+  }catch(error){document.querySelector("#edit-status").textContent="Saved project unavailable · "+(error.code||error.message)}
+}
+
 function renderHistory(){
   const host=document.querySelector("#history-list");host.replaceChildren();
   const recent=history.events.slice(-8).reverse();
@@ -269,6 +311,9 @@ document.querySelector("#zoom-out").addEventListener("click",()=>zoom(1/1.2));
 document.querySelector("#reset-view").addEventListener("click",()=>{session=updateWorkspaceLensView(session,session.activeLens,{zoom:1,panX:0,panY:0});render()});
 document.querySelector("#search").addEventListener("input",event=>{searchTerm=event.target.value.trim().toLowerCase();renderList()});
 document.querySelector("#undo-command").addEventListener("click",()=>runHistoryAction("undo"));
+document.querySelector("#save-project").addEventListener("click",()=>saveProjectLocally());
+document.querySelector("#export-project").addEventListener("click",()=>exportProjectFile());
+document.querySelector("#import-project").addEventListener("change",event=>{const file=event.target.files?.[0];if(file)importProjectFile(file);event.target.value="";});
 document.querySelector("#redo-command").addEventListener("click",()=>runHistoryAction("redo"));
 document.querySelector("#add-node").addEventListener("click",()=>openEditor("node","create"));
 document.querySelector("#add-relation").addEventListener("click",()=>openEditor("relation","create"));
@@ -297,4 +342,4 @@ canvas.addEventListener("pointerup",event=>{
     if(nearest)select(nearest);
   }dragging=null;
 });
-makePositions();new ResizeObserver(resize).observe(wrap);resize();render();
+await restoreSavedProject();makePositions();new ResizeObserver(resize).observe(wrap);resize();render();
