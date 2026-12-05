@@ -51,6 +51,21 @@ jobs:
       - name: Unit tests
         run: npm --prefix packages/neuro-weave-runtime test
 
+  plugin-runner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - name: Check formatting
+        run: cargo fmt --manifest-path packages/neuro-weave-plugin-runner/Cargo.toml -- --check
+      - name: Compile and run Wasmtime adversarial fixtures
+        run: cargo test --manifest-path packages/neuro-weave-plugin-runner/Cargo.toml --locked
+
   workspace:
     runs-on: ubuntu-latest
     steps:
