@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {executeSchedule,validateSchedulePlan} from "../src/scheduler.js";
 const base=(tasks,overrides={})=>({executionId:"exec-1",principalId:"user-1",projectId:"project-1",modelId:"model-1",modelVersion:3,tasks,...overrides});
 const task=(operationId,overrides={})=>({operationId,sequence:1,dependencies:[],effectClass:"none",timeoutMs:1000,maxRetries:0,idempotent:false,resources:{memoryBytes:0,cpuUnits:1},...overrides});
-const validLease=request=>({requestId:request.requestId,principalId:request.principalId,projectId:request.projectId,modelVersion:request.modelVersion,operationId:request.operationId,action:request.action,resource:request.resource,idempotencyKey:request.idempotencyKey,expiresAt:new Date(Date.now()+60000).toISOString(),maxUses:1});
+const validLease=request=>({requestId:request.requestId,principalId:request.principalId,projectId:request.projectId,modelId:request.modelId,modelVersion:request.modelVersion,executionId:request.executionId,operationId:request.operationId,capabilityId:request.capabilityId,effectClass:request.effectClass,action:request.action,resource:request.resource,idempotencyKey:request.idempotencyKey,expiresAt:new Date(Date.now()+60000).toISOString(),maxUses:1});
 test("validates dependency graph, cycle, retry idempotency and hard resource limits",()=>{
  assert.equal(validateSchedulePlan(base([task("a"),task("b",{sequence:2,dependencies:["a"]})])).valid,true);
  assert.equal(validateSchedulePlan(base([task("a",{dependencies:["b"]}),task("b",{sequence:2,dependencies:["a"]})])).issues[0].code,"SCHEDULE_DEPENDENCY_CYCLE");
@@ -54,6 +54,15 @@ test("requires a broker allow decision and exact lease before external executor 
  let captured;
  const result=await executeSchedule(base([external]),{authorizeCapability:async req=>({outcome:"allow",grantId:"grant-1",lease:validLease(req)}),execute:async(_task,context)=>{captured=context.capabilityLease;return {ok:true}}});
  assert.equal(result.status,"completed");assert.equal(captured.operationId,"write");
+});
+test("does not start an external effect when a late broker response arrives after cancellation",async()=>{
+ const controller=new AbortController(),request={capabilityId:"file-write",action:"write",resource:{resourceType:"file",resourceId:"/project/out.txt"},budget:{maxUses:1,maxBytes:100,maxDurationMs:1000,maxConcurrent:1,maxCost:null}};
+ const external=task("write",{effectClass:"write-local",capabilityRequest:request,idempotent:true,idempotencyKey:"write-late"});
+ let executed=0;
+ const promise=executeSchedule(base([external]),{signal:controller.signal,authorizeCapability:async req=>{await new Promise(resolve=>setTimeout(resolve,30));return {outcome:"allow",grantId:"grant-1",lease:validLease(req)}},execute:async()=>{executed++;return {ok:true}}});
+ setTimeout(()=>controller.abort(),5);
+ const result=await promise;await new Promise(resolve=>setTimeout(resolve,40));
+ assert.equal(result.status,"cancelled");assert.equal(executed,0);
 });
 test("does not start dependent work after global cancellation",async()=>{
  const controller=new AbortController(),calls=[];
