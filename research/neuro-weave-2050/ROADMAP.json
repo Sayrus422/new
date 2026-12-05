@@ -561,7 +561,7 @@
         {
           "id": "NW-04-05",
           "title": "Обеспечить детерминированное воспроизведение",
-          "status": "in_progress",
+          "status": "completed",
           "deliverable": "packages/neuro-weave-core/src/replay.js; versioned content-addressed replay envelope; execution digests; replay verifier and deterministic replay API; adversarial replay tests; REPLAY.md.",
           "acceptance": [
             "Completed execution results bind the exact IR digest, backend identity, selected entrypoints, explicit capability grants and operation limit.",
@@ -578,7 +578,8 @@
             "packages/neuro-weave-core/test/lowering.test.js",
             "packages/neuro-weave-core/test/api.test.js",
             "packages/neuro-weave-core/REPLAY.md"
-          ]
+          ],
+          "verification": "GitHub Actions run 47542144787: syntax check passed; 256/256 tests passed. Replay validates full canonical execution equivalence for the side-effect-free reference backend 0.1 only."
         }
       ]
     },
