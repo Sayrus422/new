@@ -239,8 +239,8 @@ export function buildUncertaintySurface(model, {
         resolution: "Resolve the listed semantic or capability inputs, then rerun the scenario.",
         requiredInputs,
         blocking: true,
-        affectedNodeIds: [step.transitionId, ...outputs.map(item => item.target)],
-        affectedRelationIds: step.relationIds ?? []
+        affectedNodeIds: [step.transitionId],
+        affectedRelationIds: [...(step.relationIds ?? []), ...outputs.map(item => item.id)]
       });
     }
     for (const assertion of simulation.assertionResults ?? []) {
@@ -438,8 +438,11 @@ export function buildUncertaintySurface(model, {
         resolution: "Evaluate the guards with a trusted, versioned policy evaluator or provide an alternate unguarded path.",
         requiredInputs: ["guard-expression-semantics", "trusted-policy-evaluator"],
         blocking: true,
-        affectedNodeIds: [constraint.constraintId, ...(constraint.path?.nodeIds ?? [])],
-        affectedRelationIds: constraint.path?.relationIds ?? []
+        affectedNodeIds: [constraint.constraintId],
+        affectedRelationIds: [
+          ...(constraint.path?.relationIds ?? []),
+          ...model.relations.filter(relation => relation.type === "blocks" && relation.source === constraint.constraintId).map(relation => relation.id)
+        ]
       });
     } else if (constraint.status === "conflict") {
       addItem(uncertainties, {
@@ -450,8 +453,11 @@ export function buildUncertaintySurface(model, {
         resolution: "Resolve the conflicting constraint or provide an alternate valid causal path.",
         requiredInputs: ["constraint-resolution"],
         blocking: true,
-        affectedNodeIds: constraint.path?.nodeIds ?? [],
-        affectedRelationIds: constraint.path?.relationIds ?? []
+        affectedNodeIds: [constraint.constraintId],
+        affectedRelationIds: [
+          ...(constraint.path?.relationIds ?? []),
+          ...model.relations.filter(relation => relation.type === "blocks" && relation.source === constraint.constraintId).map(relation => relation.id)
+        ]
       });
     }
   }
