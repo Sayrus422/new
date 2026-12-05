@@ -50,3 +50,5 @@ Detailed SCC classification and cycle policy semantics are in [CYCLES.md](./CYCL
 The path explanation API is `explainCausalPath(model, { from, to, relationTypes, maxAlternatives })`; it returns deterministic shortest paths and explains the tie-break rule. Default relation filter is `causes`, keeping causation distinct from dependency.
 
 Detailed path selection, alternative limits, and interpretation boundaries are in [PATHS.md](./PATHS.md).
+
+The impact analysis API is `analyzeImpact(model, { nodeId })` or `analyzeImpact(model, { relationId })`; it traces downstream dependency relations and separately reports affected constraints and observations.
