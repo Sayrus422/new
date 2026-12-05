@@ -115,7 +115,7 @@ test("published project JSON Schema is strict and references canonical model and
  assert.equal(schema.additionalProperties,false);
  assert.equal(schema.properties.schema.const,"neuro-weave/project@0.1");
  assert.equal(schema.properties.formatVersion.const,1);
- assert.match(schema.properties.model.$ref,/neuro-weave-model\\.schema\\.json$/);
- assert.match(schema.properties.history.$ref,/neuro-weave-history\\.schema\\.json$/);
+ assert.ok(schema.properties.model.$ref.endsWith("neuro-weave-model.schema.json"));
+ assert.ok(schema.properties.history.$ref.endsWith("neuro-weave-history.schema.json"));
  assert.ok(schema.required.includes("presentationIntegrity"));
 });
