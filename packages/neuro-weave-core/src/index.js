@@ -14,3 +14,4 @@ export { explainCausalPath } from "./path-explanation.js";
 export { analyzeImpact } from "./impact-analysis.js";
 export { analyzeConstraintConflicts } from "./constraint-conflicts.js";
 export { createExecutionTrace, validateExecutionTrace } from "./trace.js";
+export { buildEvidenceMap } from "./evidence.js";
