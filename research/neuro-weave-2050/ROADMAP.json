@@ -369,10 +369,15 @@
         {
           "id": "NW-03-04",
           "title": "Связать требования с тестами и доказательствами",
-          "status": "planned",
+          "status": "completed",
           "deliverable": "Evidence mapping",
           "acceptance": [
-            "Для каждого проверяемого intent можно увидеть покрытие и недостающие доказательства."
+            "Intent nodes declare stable acceptanceCriteria IDs and descriptions; required criteria default to true.",
+            "Explicit evidence links map Intent/criterion/scenario/assertion IDs without changing the canonical model 0.1 contract.",
+            "Each linked assertion must have a matching result and immutable assertion-evaluated trace event.",
+            "Coverage statuses remain distinct: covered, failed, indeterminate, unproven; invalid source/link contracts produce invalid.",
+            "Missing evidence never counts as success; optional criteria do not inflate required coverage denominator.",
+            "Evidence Map 0.1 has a normative JSON Schema and zero-dependency tests."
           ]
         },
         {
