@@ -65,7 +65,10 @@ impl AppContainerIdentity {
             }
             return Err(io::Error::new(
                 io::ErrorKind::Other,
-                format!("CreateAppContainerProfile failed (HRESULT 0x{:08X})", result as u32),
+                format!(
+                    "CreateAppContainerProfile failed (HRESULT 0x{:08X})",
+                    result as u32
+                ),
             ));
         }
 
