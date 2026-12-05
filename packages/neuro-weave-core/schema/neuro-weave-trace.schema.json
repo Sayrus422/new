@@ -65,7 +65,8 @@
       "required": [
         "id",
         "schema",
-        "version"
+        "version",
+        "digest"
       ],
       "properties": {
         "id": {
@@ -78,6 +79,10 @@
         "version": {
           "type": "integer",
           "minimum": 1
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
         }
       }
     },
@@ -87,7 +92,8 @@
       "required": [
         "id",
         "schema",
-        "version"
+        "version",
+        "digest"
       ],
       "properties": {
         "id": {
@@ -100,6 +106,10 @@
         "version": {
           "type": "integer",
           "minimum": 1
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
         }
       }
     },
