@@ -60,7 +60,7 @@ function validateConstraintShape(node, issues) {
   const expected = shapes[value.kind];
   const valuesValid = value.kind === "requires-causal-path" ? nonEmpty(value.from) && nonEmpty(value.to)
     : value.kind === "requires-capability" ? nonEmpty(value.capabilityId)
-    : value.kind === "max-retries" ? Number.isInteger(value.value) && value.value >= 0 : false;
+    : value.kind === "max-retries" ? Number.isInteger(value.value) : false;
   if (!expected || !onlyFields(value, new Set(expected)) || expected.some(key => !Object.hasOwn(value, key)) || !valuesValid) {
     issues.push(issue("CONSTRAINT_SHAPE_INVALID", "error", `Constraint ${node.id} does not match the declared shape for '${value.kind}'.`, [node.id]));
   }
