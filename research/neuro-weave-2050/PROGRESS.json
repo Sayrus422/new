@@ -1,7 +1,7 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "PROGRESS",
-  "document_version": "1.4.7",
+  "document_version": "1.4.8",
   "schema_version": "neuro-weave/progress@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
@@ -1023,7 +1023,7 @@
     {
       "task_id": "NW-07-04",
       "status": "in_progress",
-      "evidence": "Embedded Wasmtime runner passed all 8 adversarial WAT tests in CI run 47556025907 (all 6 workflow jobs successful). Added neuro-weave-plugin-supervisor crate with deny-by-default policy validation, bounded budgets/stdin/stdout/stderr, host-controlled absolute executable validation, backend admission fail-closed, timeout termination and child reaping contract. Added six lifecycle/policy tests and CI formatting/test gates. This is orchestration contract only: no native OS sandbox backend is implemented; no production isolation claim. WIN-01 implementation started: cfg(windows) windows-sys Job Object RAII primitive added with kill-on-close, one-process and memory limits plus native create/drop and policy translation tests. Validation is pending in CI run 47558608536; this is not yet a launcher or enforced sandbox."
+      "evidence": "Embedded Wasmtime runner passed all 8 adversarial WAT tests in CI run 47556025907 (all 6 workflow jobs successful). Added neuro-weave-plugin-supervisor crate with deny-by-default policy validation, bounded budgets/stdin/stdout/stderr, host-controlled absolute executable validation, backend admission fail-closed, timeout termination and child reaping contract. Added six lifecycle/policy tests and CI formatting/test gates. This is orchestration contract only: no native OS sandbox backend is implemented; no production isolation claim. WIN-01 implementation started: cfg(windows) windows-sys Job Object RAII primitive added with kill-on-close, one-process and memory limits plus native create/drop and policy translation tests. Validation is pending in CI run 47558608536; this is not yet a launcher or enforced sandbox. First WIN-01 Windows compile attempt 47558608536 exposed a missing windows-sys Win32_System_Threading feature; added it in commit 98d234d6a71ebc2331fa98a644c51577adde152c. Corrected Windows CI run 47558693637 is pending; no native test success is claimed."
     },
     {
       "task_id": "NW-07-05",
@@ -1537,6 +1537,15 @@
       "workflow_run_id": 47557878858,
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47557878858",
       "details": "All 7 jobs passed, including Windows supervisor contract, plugin runner, SDK, core, runtime, workspace and browser. This validates the supervisor orchestration contract on a Windows runner; it does not prove native AppContainer/Job Object isolation."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "windows_win01_compile_attempt",
+      "result": "failed_then_corrected_rerun_pending",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": 47558608536,
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47558608536",
+      "details": "Windows rustfmt passed after formatting. Native compile then found windows-sys 0.59 gates CreateJobObjectW and JOBOBJECT_EXTENDED_LIMIT_INFORMATION behind Win32_System_Threading. Added the missing feature to the target-specific dependency. The corrected workflow run 47558693637 is pending; no native test pass is claimed."
     }
   ],
   "change_log": [
@@ -2447,6 +2456,14 @@
         "packages/neuro-weave-plugin-supervisor/src/windows.rs"
       ],
       "verification": "Новый CI run 47558608536 выполняется после исправления порядка crate docs и rustfmt. Native Windows compilation/runtime tests пока не засчитаны."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "Исправлена конфигурация windows-sys: Windows CI показал, что CreateJobObjectW и JOBOBJECT_EXTENDED_LIMIT_INFORMATION дополнительно gated feature Win32_System_Threading. Feature добавлен в target-specific dependency; повторная проверка ожидается.",
+      "files": [
+        "packages/neuro-weave-plugin-supervisor/Cargo.toml"
+      ],
+      "verification": "Первый native compile attempt 47558608536 failed on missing feature flag; corrected run 47558693637 pending."
     }
   ],
   "status_vocabulary": {
@@ -2755,6 +2772,16 @@
         "packages/neuro-weave-plugin-supervisor/src/windows.rs"
       ],
       "verification": "CI run 47558608536 pending at progress update; earlier orchestration-only Windows run 47557878858 passed 7/7 jobs."
+    },
+    {
+      "date": "2026-12-05",
+      "task_id": "NW-07-04",
+      "status": "in_progress",
+      "change": "По фактической ошибке Windows compile включён windows-sys feature Win32_System_Threading, необходимый для CreateJobObjectW и extended Job Object limits. Никакие проверки не отключались.",
+      "files": [
+        "packages/neuro-weave-plugin-supervisor/Cargo.toml"
+      ],
+      "verification": "Corrected GitHub Actions run 47558693637 pending."
     }
   ]
 }
