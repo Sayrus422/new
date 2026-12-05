@@ -1,7 +1,7 @@
 import { sampleModel } from "./sample-model.js";
 import { createModelHistory } from "../neuro-weave-core/src/history.js";
 import { modelVocabulary } from "../neuro-weave-core/src/model.js";
-import { applySemanticCommand } from "./src/commands.js";
+import { explainWorkspaceElement } from "./src/explanation.js";
 import { createCommandHistoryController } from "./src/command-history.js";
 import {
   createWorkspaceSession, projectLens, resolveLensRelay, switchWorkspaceLens,
