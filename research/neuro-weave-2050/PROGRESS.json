@@ -8,12 +8,12 @@
   "baseline_commit": "5ab8a99c2ebf8a804007f984ce8dfb28eb116832",
   "last_updated": "2026-12-05",
   "overall_status": "in_progress",
-  "overall_completion_percent": 66.13,
+  "overall_completion_percent": 67.74,
   "calculation": {
     "method": "completed_tasks / total_tasks * 100",
-    "completed_tasks": 41,
+    "completed_tasks": 42,
     "total_tasks": 62,
-    "percent_exact": 66.12903225806451,
+    "percent_exact": 67.74193548387096,
     "note": "В знаменатель включены 3 исследовательские задачи NW-03-06—NW-03-08; процент может изменяться при обоснованном расширении объёма."
   },
   "baseline_evidence": {
@@ -747,7 +747,7 @@
     {
       "phase_id": "NW-P5",
       "status": "in_progress",
-      "note": "NW-05-01—NW-05-03 завершены: UX пяти линз, интерактивное рабочее поле и браузерные команды редактирования с проверкой версии/семантики и append-only history. Начат NW-05-04."
+      "note": "NW-05-01—NW-05-04 завершены: UX пяти линз, интерактивное поле, валидированное редактирование и семантический inspector с provenance/impact/constraint explanations. Начат NW-05-05."
     },
     {
       "phase_id": "NW-P6",
@@ -955,7 +955,8 @@
     },
     {
       "task_id": "NW-05-04",
-      "status": "planned"
+      "status": "completed",
+      "evidence": "packages/neuro-weave-workspace/src/explanation.js and test/explanation.test.js; browser inspector integration. Reports declared roles/provenance, directed relations, linked constraints/capabilities, structural impact and constraint statuses with canonical source IDs and explicit interpretation limits. GitHub Actions run 47544731141: workspace 19/19 tests, core 256/256 tests, syntax checks passed."
     },
     {
       "task_id": "NW-05-05",
@@ -1055,8 +1056,8 @@
   ],
   "current_focus": {
     "phase_id": "NW-P5",
-    "task_id": "NW-05-04",
-    "next_action": "Verify the semantic explanation API against the canonical demo model, repair any schema or analysis mismatches, add adversarial tests and complete the full core/workspace CI before closing NW-05-04.",
+    "task_id": "NW-05-05",
+    "next_action": "Implement history UI and safe undo/redo as new validated compensating commands. Preserve append-only history; never delete or rewrite past events. Define event-to-command inversion for node/relation create/update/delete, guard against stale model versions and ensure undo/redo themselves append attributable history events. Add replay/branch tests and UI controls.",
     "blocked_by": []
   },
   "verification_log": [
@@ -1377,6 +1378,15 @@
       "workflow_run_id": "47544416370",
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47544416370",
       "details": "Current branch head 63e421af568c919a268262e84df92859c157914f. Workspace syntax check passed; 14/14 workspace tests passed. Core syntax check passed; 256/256 core tests passed. Browser editing wired to applySemanticCommand; task NW-05-03 closed."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "semantic_inspector_explanation_ci",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47544731141",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47544731141",
+      "details": "Workspace syntax check passed and 19/19 tests passed. Core syntax check passed and 256/256 tests passed. Includes canonical demo fixture validation and explanation tests for nodes, relations, source refs, invalid targets and capability authorization boundary."
     }
   ],
   "change_log": [
@@ -1967,6 +1977,23 @@
         "research/neuro-weave-2050/PROGRESS.json"
       ],
       "verification": "GitHub Actions run 47544416370: workspace syntax check passed; 14/14 workspace tests passed; core syntax check passed; 256/256 core tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-05-04 completed: added explainWorkspaceElement and integrated semantic inspector details. Explanations are bound to canonical IDs and include declared node/relation role, provenance, incoming/outgoing relations, linked constraints/capabilities, structural impact and constraint analysis diagnostics/status. Explicitly states structural-only limitations, unevaluated guards/effects and capability-not-authorization. Corrected demo max-retries constraint fixture to canonical {kind,value} and added validation regression test.",
+      "files": [
+        "packages/neuro-weave-workspace/src/explanation.js",
+        "packages/neuro-weave-workspace/test/explanation.test.js",
+        "packages/neuro-weave-workspace/app.js",
+        "packages/neuro-weave-workspace/index.html",
+        "packages/neuro-weave-workspace/styles.css",
+        "packages/neuro-weave-workspace/sample-model.js",
+        "packages/neuro-weave-workspace/WORKSPACE.md",
+        "packages/neuro-weave-workspace/package.json",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47544731141: workspace 19/19 tests passed; core 256/256 tests passed; syntax checks passed."
     }
   ],
   "status_vocabulary": {
@@ -2028,6 +2055,25 @@
         "research/neuro-weave-2050/PROGRESS.json"
       ],
       "verification": "Initial CI exposed invalid demo constraint shape; fixture corrected to canonical max-retries {kind,value}. Rerun including explicit sample-model validation is pending."
+    },
+    {
+      "date": "2026-12-05",
+      "task_id": "NW-05-04",
+      "status": "completed",
+      "change": "Completed semantic inspector explanation API and UI integration. Composes canonical validation, declared role/provenance, directed relation context, linked constraints/capabilities, structural impact and constraint analysis; renders canonical-ID-backed facts and explicit interpretation limitations. Corrected the sample fixture's max-retries value shape, which had previously made the model invalid for canonical analysis.",
+      "files": [
+        "packages/neuro-weave-workspace/src/explanation.js",
+        "packages/neuro-weave-workspace/test/explanation.test.js",
+        "packages/neuro-weave-workspace/app.js",
+        "packages/neuro-weave-workspace/index.html",
+        "packages/neuro-weave-workspace/styles.css",
+        "packages/neuro-weave-workspace/sample-model.js",
+        "packages/neuro-weave-workspace/WORKSPACE.md",
+        "packages/neuro-weave-workspace/package.json",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47544731141: workspace 19/19 tests passed, core 256/256 tests passed, syntax checks passed."
     }
   ]
 }
