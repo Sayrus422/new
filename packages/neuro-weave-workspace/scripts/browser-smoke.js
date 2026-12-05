@@ -185,6 +185,40 @@ async function main(){
   }
   for(const target of ["export-project","import-project","add-node","add-relation","reset-view","search","zoom-out","zoom-in","semantic-field"])
    assert.ok(tabTargets.includes(target),"Tab navigation must reach "+target+"; visited="+JSON.stringify(tabTargets));
+
+  // Complete a node creation using native keyboard input only, then Undo/Redo.
+  const versionBeforeKeyboard=await cdp.evaluate('document.querySelector("#model-version").textContent');
+  await cdp.evaluate('document.querySelector("#add-node").focus()');
+  await cdp.send("Input.dispatchKeyEvent",{type:"keyDown",key:"Enter",code:"Enter",windowsVirtualKeyCode:13});
+  await cdp.send("Input.dispatchKeyEvent",{type:"keyUp",key:"Enter",code:"Enter",windowsVirtualKeyCode:13});
+  await cdp.waitFor('!document.querySelector("#editor-panel").hidden');
+  assert.equal(await cdp.evaluate('document.activeElement.name'),"id","editor must focus its first field");
+  for(let i=0;i<2;i++){
+   await cdp.send("Input.dispatchKeyEvent",{type:"keyDown",key:"Tab",code:"Tab",windowsVirtualKeyCode:9});
+   await cdp.send("Input.dispatchKeyEvent",{type:"keyUp",key:"Tab",code:"Tab",windowsVirtualKeyCode:9});
+  }
+  assert.equal(await cdp.evaluate('document.activeElement.name'),"label","keyboard focus must reach the node label field");
+  await cdp.send("Input.insertText",{text:"Keyboard-created node"});
+  for(let i=0;i<3;i++){
+   await cdp.send("Input.dispatchKeyEvent",{type:"keyDown",key:"Tab",code:"Tab",windowsVirtualKeyCode:9});
+   await cdp.send("Input.dispatchKeyEvent",{type:"keyUp",key:"Tab",code:"Tab",windowsVirtualKeyCode:9});
+  }
+  assert.equal(await cdp.evaluate('document.activeElement.classList.contains("editor-save")'),true,"Tab order must reach Validate & save");
+  await cdp.send("Input.dispatchKeyEvent",{type:"keyDown",key:"Enter",code:"Enter",windowsVirtualKeyCode:13});
+  await cdp.send("Input.dispatchKeyEvent",{type:"keyUp",key:"Enter",code:"Enter",windowsVirtualKeyCode:13});
+  await cdp.waitFor('document.querySelector("#element-list").textContent.includes("Keyboard-created node")');
+  assert.equal(await cdp.evaluate('document.activeElement.id'),"add-node","saving must restore focus to the invoking control");
+  assert.notEqual(await cdp.evaluate('document.querySelector("#model-version").textContent'),versionBeforeKeyboard);
+  await cdp.evaluate('document.querySelector("#undo-command").focus()');
+  await cdp.send("Input.dispatchKeyEvent",{type:"keyDown",key:"Enter",code:"Enter",windowsVirtualKeyCode:13});
+  await cdp.send("Input.dispatchKeyEvent",{type:"keyUp",key:"Enter",code:"Enter",windowsVirtualKeyCode:13});
+  await cdp.waitFor('!document.querySelector("#element-list").textContent.includes("Keyboard-created node")');
+  await cdp.evaluate('document.querySelector("#redo-command").focus()');
+  await cdp.send("Input.dispatchKeyEvent",{type:"keyDown",key:"Enter",code:"Enter",windowsVirtualKeyCode:13});
+  await cdp.send("Input.dispatchKeyEvent",{type:"keyUp",key:"Enter",code:"Enter",windowsVirtualKeyCode:13});
+  await cdp.waitFor('document.querySelector("#element-list").textContent.includes("Keyboard-created node")');
+  assert.equal(await cdp.evaluate('document.activeElement.id'),"redo-command","Undo/Redo must remain keyboard-operable");
+
   await cdp.evaluate('document.querySelector("#semantic-field").focus()');
   await cdp.send("Input.dispatchKeyEvent",{type:"keyDown",key:"3",code:"Digit3",windowsVirtualKeyCode:51});
   await cdp.send("Input.dispatchKeyEvent",{type:"keyUp",key:"3",code:"Digit3",windowsVirtualKeyCode:51});
