@@ -7,6 +7,8 @@ This package is the first executable visual workspace slice for NeuroWeave. It i
 ## Package layout
 
 - `src/workspace.js`: framework-independent workspace session, validation, five lens projections, Lens Relay, canonical selection, keyboard-order navigation and camera state operations.
+- `src/commands.js`: version-checked semantic node/relation commands, full-model validation and append-only history event creation.
+- `test/commands.test.js`: positive and adversarial semantic command contract tests.
 - `app.js`, `index.html`, `styles.css`: browser workspace and canvas renderer.
 - `sample-model.js`: explicit demonstration model.
 - `server.js`: loopback-only static server.
@@ -56,9 +58,15 @@ npm --prefix packages/neuro-weave-workspace test
 
 Open `http://127.0.0.1:4173`. The server binds to loopback only.
 
+## Semantic command contract
+
+`applySemanticCommand(model, history, command)` accepts `kind` (`node` or `relation`) and `operation` (`create`, `update`, `delete`). The command pins `expectedVersion`, supplies a stable command ID, complete typed value for create/update, actor, provenance and canonical UTC timestamp. A stale base version, invalid history, unknown field, missing target, duplicate ID or invalid resulting model is rejected before returning any new state. Deleting a node with incident relations is blocked; callers must remove the relations explicitly first. Successful commands increment model version and append an immutable `neuro-weave/history@0.1` event. Inputs are never mutated. AI-generated changes remain proposals until explicitly accepted by the caller.
+
+The browser inspector remains read-only; wiring the command API into interactive edit forms is a subsequent UI integration step.
+
 ## Explicit limitations
 
-- The demonstration model is read-only.
-- No semantic commands, history/undo, import/export or persistent project storage are implemented in this slice.
+- The demo model is not yet persisted.
+- No history/undo UI, import/export or persistent project storage are implemented in this slice.
 - The layout is deterministic grid placement, not force-directed layout.
 - Canvas rendering is a prototype; very large graph benchmarks, relation bundling and accessibility audit remain outstanding.
