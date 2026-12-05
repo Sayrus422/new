@@ -1,6 +1,7 @@
 import { createDiagnostic } from "./diagnostics.js";
 import { validateModel } from "./validator.js";
 import { validateScenario } from "./scenario.js";
+import { validateResourceProfile } from "./resources.js";
 import { contentDigest } from "./fingerprint.js";
 
 const NODE_TYPE_TO_IR = Object.freeze({
@@ -32,6 +33,29 @@ const TRACE_EVENTS = new Set([
 ]);
 
 function sorted(values) { return [...new Set(values)].sort((a, b) => a.localeCompare(b)); }
+function decimalString(value) {
+  let text = String(value);
+  if (!text.includes("e") && !text.includes("E")) {
+    if (text.includes(".")) text = text.replace(/0+$/, "").replace(/\\.$/, "");
+    return text;
+  }
+  const [mantissa, exponentText] = text.toLowerCase().split("e");
+  const exponent = Number(exponentText);
+  const negative = mantissa.startsWith("-");
+  const unsigned = negative ? mantissa.slice(1) : mantissa;
+  const [whole, fraction = ""] = unsigned.split(".");
+  const digits = whole + fraction;
+  const point = whole.length + exponent;
+  let result = point <= 0 ? `0.${"0".repeat(-point)}${digits}`
+    : point >= digits.length ? `${digits}${"0".repeat(point - digits.length)}`
+    : `${digits.slice(0, point)}.${digits.slice(point)}`;
+  if (result.includes(".")) result = result.replace(/0+$/, "").replace(/\\.$/, "");
+  result = result.replace(/^0+(?=\\d)/, "");
+  return `${negative ? "-" : ""}${result}`;
+}
+function decimalRange(value) {
+  return { lower: decimalString(value.lower), upper: decimalString(value.upper) };
+}
 function freeze(value) {
   if (value !== null && typeof value === "object" && !Object.isFrozen(value)) {
     for (const nested of Object.values(value)) freeze(nested);
@@ -135,13 +159,15 @@ function mapValidationIssues(issues, remediation) {
 
 export function lowerModelToIR(model, options = {}) {
   if (options === null || typeof options !== "object" || Array.isArray(options) ||
-      Object.keys(options).some(key => !["scenarios", "maxOperationCount"].includes(key))) {
+      Object.keys(options).some(key => !["scenarios", "resourceProfiles", "maxOperationCount"].includes(key))) {
     return failed([diagnostic("IR_LOWERING_OPTIONS_INVALID", "error", "Lowering options must contain only scenarios and maxOperationCount.")]);
   }
   const scenarios = options.scenarios ?? [];
+  const resourceProfiles = options.resourceProfiles ?? [];
   const maxOperationCount = options.maxOperationCount ?? 10000;
-  if (!Array.isArray(scenarios) || !Number.isInteger(maxOperationCount) || maxOperationCount < 1) {
-    return failed([diagnostic("IR_LOWERING_OPTIONS_INVALID", "error", "scenarios must be an array and maxOperationCount must be a positive integer.")]);
+  if (!Array.isArray(scenarios) || !Array.isArray(resourceProfiles) ||
+      !Number.isInteger(maxOperationCount) || maxOperationCount < 1) {
+    return failed([diagnostic("IR_LOWERING_OPTIONS_INVALID", "error", "scenarios and resourceProfiles must be arrays and maxOperationCount must be a positive integer.")]);
   }
 
   const modelValidation = validateModel(model);
@@ -165,6 +191,46 @@ export function lowerModelToIR(model, options = {}) {
     }
   }
   if (scenarioIssues.length > 0) return failed(scenarioIssues);
+  const scenariosById = new Map(validScenarios.map(scenario => [scenario.id, scenario]));
+  const resourceProfilesByScenario = new Map();
+  const resourceProfileIds = new Set();
+  const resourceIdsByScenario = new Map();
+  const resourceIssues = [];
+  for (const profile of resourceProfiles) {
+    const scenario = scenariosById.get(profile?.scenarioId);
+    if (!scenario) {
+      resourceIssues.push(diagnostic(
+        "IR_RESOURCE_SCENARIO_MISSING", "error",
+        "Every resource profile must reference a scenario included in the same lowering request.",
+        [profile?.id, profile?.scenarioId].filter(value => typeof value === "string")
+      ));
+      continue;
+    }
+    const validation = validateResourceProfile(profile, model, scenario);
+    if (!validation.valid) {
+      resourceIssues.push(...mapValidationIssues(validation.issues, "Correct the resource profile and retry lowering."));
+      continue;
+    }
+    if (resourceProfileIds.has(profile.id)) {
+      resourceIssues.push(diagnostic("IR_RESOURCE_PROFILE_DUPLICATE", "error", "Resource profile IDs must be unique.", [profile.id]));
+      continue;
+    }
+    resourceProfileIds.add(profile.id);
+    const usedIds = resourceIdsByScenario.get(scenario.id) ?? new Set();
+    for (const resource of profile.resources) {
+      if (usedIds.has(resource.resourceId)) {
+        resourceIssues.push(diagnostic("IR_RESOURCE_ID_DUPLICATE", "error",
+          `Resource ID '${resource.resourceId}' is duplicated across profiles for scenario '${scenario.id}'.`,
+          [profile.id, resource.resourceId, scenario.id]));
+      }
+      usedIds.add(resource.resourceId);
+    }
+    resourceIdsByScenario.set(scenario.id, usedIds);
+    const list = resourceProfilesByScenario.get(scenario.id) ?? [];
+    list.push(profile);
+    resourceProfilesByScenario.set(scenario.id, list);
+  }
+  if (resourceIssues.length > 0) return failed(resourceIssues);
 
   const modelDigest = contentDigest(model);
   const nodesById = new Map(model.nodes.map(node => [node.id, node]));
@@ -184,6 +250,47 @@ export function lowerModelToIR(model, options = {}) {
   }));
   const entrypoints = [];
   const diagnostics = bindingDiagnostics(model.relations);
+  let hasUnknownResourceValues = false;
+  function resourceRequirementsFor(transitionId, scenarioId, chargeOn) {
+    if (!scenarioId) return [];
+    const requirements = [];
+    for (const profile of resourceProfilesByScenario.get(scenarioId) ?? []) {
+      const profileDigest = contentDigest(profile);
+      for (const resource of profile.resources) {
+        if (resource.chargeOn !== chargeOn || !resource.coveredTransitionIds.includes(transitionId)) continue;
+        const demand = resource.demands.find(item => item.transitionId === transitionId);
+        const amount = demand
+          ? demand.amount === null ? null : decimalRange(demand.amount)
+          : { lower: "0", upper: "0" };
+        const provenance = demand?.provenance ?? "assumed";
+        if (resource.capacityProvenance === "unknown") {
+          hasUnknownResourceValues = true;
+          diagnostics.push(diagnostic("IR_RESOURCE_CAPACITY_UNKNOWN", "warning",
+            `Resource '${resource.resourceId}' has unknown capacity.`, [transitionId, resource.resourceId]));
+        }
+        if (provenance === "unknown") {
+          hasUnknownResourceValues = true;
+          diagnostics.push(diagnostic("IR_RESOURCE_DEMAND_UNKNOWN", "warning",
+            `Resource '${resource.resourceId}' has unknown demand for transition '${transitionId}'.`,
+            [transitionId, resource.resourceId, demand.demandId]));
+        }
+        requirements.push({
+          profileId: profile.id,
+          profileDigest,
+          demandId: demand?.demandId ?? null,
+          resourceId: resource.resourceId,
+          dimension: resource.dimension,
+          unit: resource.unit,
+          chargeOn: resource.chargeOn,
+          amount,
+          capacity: resource.capacity === null ? null : decimalRange(resource.capacity),
+          capacityProvenance: resource.capacityProvenance,
+          provenance
+        });
+      }
+    }
+    return requirements.sort((a, b) => a.resourceId.localeCompare(b.resourceId));
+  }
 
   function addOperation(kind, parts, input) {
     const id = operationId(modelDigest, kind, parts);
@@ -351,7 +458,16 @@ export function lowerModelToIR(model, options = {}) {
       opcode: "transition.request",
       inputs: [symbolPort("transition", transitionId, "read")],
       executionDependencies: previousActivationId ? [previousActivationId] : [],
-      sourceRefs,
+      sourceRefs: [
+        ...sourceRefs,
+        ...(scenarioId ? (resourceProfilesByScenario.get(scenarioId) ?? []).flatMap(profile =>
+          profile.resources.filter(resource => resource.chargeOn === "requested" && resource.coveredTransitionIds.includes(transitionId))
+            .flatMap(resource => [sourceRef("resource-profile", profile.id),
+              ...(resource.demands.some(item => item.transitionId === transitionId)
+                ? [sourceRef("resource-demand", resource.demands.find(item => item.transitionId === transitionId).demandId)] : [])]
+        ) : [])
+      ],
+      resourceRequirements: resourceRequirementsFor(transitionId, scenarioId, "requested"),
       observability: [{ eventKind: "transition-requested", required: true, evidenceObligationIds: [] }]
     });
     const evaluateBindings = bindingsFor(causesIn);
@@ -384,7 +500,16 @@ export function lowerModelToIR(model, options = {}) {
       causalOutputs: causesOut.map(item => causalOutput(item)),
       ...activateBindings,
       capabilityRequirements: capabilities,
-      sourceRefs,
+      resourceRequirements: resourceRequirementsFor(transitionId, scenarioId, "activated"),
+      sourceRefs: [
+        ...sourceRefs,
+        ...(scenarioId ? (resourceProfilesByScenario.get(scenarioId) ?? []).flatMap(profile =>
+          profile.resources.filter(resource => resource.chargeOn === "activated" && resource.coveredTransitionIds.includes(transitionId))
+            .flatMap(resource => [sourceRef("resource-profile", profile.id),
+              ...(resource.demands.some(item => item.transitionId === transitionId)
+                ? [sourceRef("resource-demand", resource.demands.find(item => item.transitionId === transitionId).demandId)] : [])]
+        ) : [])
+      ],
       observability: [
         { eventKind: "transition-activated", required: true, evidenceObligationIds: [] },
         { eventKind: "state-activated", required: true, evidenceObligationIds: [] }
@@ -473,7 +598,7 @@ export function lowerModelToIR(model, options = {}) {
     )]);
   }
 
-  const unresolved = hasUnresolvedBindings(model.relations);
+  const unresolved = hasUnresolvedBindings(model.relations) || hasUnknownResourceValues;
   const sourceMapEntries = sourceMap.sort((a, b) => a.irElementId.localeCompare(b.irElementId));
   const payload = {
     schema: "neuro-weave/ir@0.1",
