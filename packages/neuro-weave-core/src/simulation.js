@@ -3,8 +3,12 @@ import { validateModel } from "./validator.js";
 import { createDiagnostic } from "./diagnostics.js";
 
 function sorted(values) { return [...values].sort((a, b) => a.localeCompare(b)); }
-function diagnostic(code, severity, explanation, affectedIds = [], remediation = "Review the scenario request and model transition topology.") {
-  return createDiagnostic({ code, severity, explanation, affectedIds, remediation });
+function diagnostic(code, severity, explanation, affectedIds = [], relationIds = [], remediation = "Review the scenario request and model transition topology.") {
+  return createDiagnostic({
+    code, severity, explanation, affectedIds,
+    trace: { nodeIds: affectedIds, relationIds },
+    remediation
+  });
 }
 function invalidResult(issues) {
   return {
@@ -16,7 +20,7 @@ function invalidResult(issues) {
     transitionActivationTicks: {},
     assertionResults: [],
     diagnostics: issues,
-    summary: { requestCount: 0, activatedCount: 0, blockedCount: 0, finalLogicalTick: 0 }
+    summary: { requestCount: 0, activatedCount: 0, blockedCount: 0, indeterminateCount: 0, finalLogicalTick: 0 }
   };
 }
 
@@ -25,6 +29,7 @@ export function simulateScenario(model, scenario) {
   if (!modelValidation.valid) {
     return invalidResult(modelValidation.issues.map(item => diagnostic(
       item.code, item.severity, item.message, item.elementIds,
+      item.trace?.relationIds ?? [],
       "Correct the canonical model before simulation."
     )));
   }
@@ -49,106 +54,242 @@ export function simulateScenario(model, scenario) {
   const transitionActivationTicks = new Map();
   const diagnosticTicks = [];
   const stepResults = [];
+  const diagnostics = [];
+  const uncertainTransitions = new Map();
   let finalLogicalTick = 0;
 
-  for (const step of scenario.when) {
-    finalLogicalTick = Math.max(finalLogicalTick, step.atTick);
-    const transition = nodesById.get(step.transitionId);
+  function recordDiagnostic(item, tick) {
+    diagnostics.push(item);
+    diagnosticTicks.push({ code: item.code, tick });
+  }
+  function recordUncertainty(transitionId, tick, possibleOutputIds) {
+    if (!uncertainTransitions.has(transitionId)) uncertainTransitions.set(transitionId, []);
+    uncertainTransitions.get(transitionId).push({ tick, possibleOutputIds: sorted(possibleOutputIds) });
+  }
+  function emitStepDiagnostic(step, code, explanation, relationIds, severity = "warning", remediation) {
+    const item = diagnostic(
+      code, severity, explanation,
+      [step.transitionId, ...step.inputStateIds, ...step.outputStateIds].filter(Boolean),
+      relationIds,
+      remediation ?? "Review the transition's causal inputs, constraints, and execution semantics."
+    );
+    recordDiagnostic(item, step.tick);
+    return item;
+  }
+
+  for (let sequence = 0; sequence < scenario.when.length; sequence += 1) {
+    const request = scenario.when[sequence];
+    finalLogicalTick = Math.max(finalLogicalTick, request.atTick);
+    const transition = nodesById.get(request.transitionId);
     const inputs = inputRelations.get(transition.id) ?? [];
     const outputs = outputRelations.get(transition.id) ?? [];
-    const inputStateIds = sorted(new Set(inputs.map(relation => relation.source)));
+    const inputStateIds = sorted(inputs.map(relation => relation.source));
+    const outputStateIds = sorted(outputs.map(relation => relation.target));
     const activeInputStateIds = inputStateIds.filter(id => activeStates.has(id));
-    const hasInputs = inputStateIds.length > 0;
-    const ready = hasInputs && (transition.properties.activation === "any"
-      ? activeInputStateIds.length > 0
-      : activeInputStateIds.length === inputStateIds.length);
+    const base = {
+      sequence,
+      stepId: request.stepId,
+      transitionId: transition.id,
+      tick: request.atTick,
+      status: "blocked",
+      inputStateIds,
+      activeInputStateIds,
+      witnessStateIds: [],
+      outputStateIds: [],
+      newlyActivatedStateIds: [],
+      relationIds: [],
+      causalWitness: null,
+      diagnosticCodes: []
+    };
 
-    if (!hasInputs) {
-      const item = diagnostic(
-        "SIM_TRANSITION_INPUTS_UNDEFINED", "warning",
-        `Transition ${transition.id} has no incoming causes relation from a state and cannot be activated by this simulator.`,
-        [transition.id],
-        "Add explicit state-to-transition causes relations or model the external trigger in a future scenario/runtime contract."
+    const blockRelations = model.relations.filter(relation =>
+      relation.type === "blocks" && relation.target === transition.id &&
+      nodesById.get(relation.source)?.type === "constraint"
+    ).sort((a, b) => a.id.localeCompare(b.id));
+    const unconditionalBlocks = blockRelations.filter(relation => relation.guard === null);
+    if (unconditionalBlocks.length > 0) {
+      const item = emitStepDiagnostic(
+        { ...base, outputStateIds }, "SIM_TRANSITION_BLOCKED_BY_CONSTRAINT",
+        `Transition ${transition.id} is blocked by unconditional constraint relation(s).`,
+        unconditionalBlocks.map(relation => relation.id),
+        "error",
+        "Resolve the blocking constraint or choose a scenario whose transition is not prohibited."
       );
-      diagnosticTicks.push({ code: item.code, tick: step.atTick });
-      stepResults.push({
-        stepId: step.stepId, transitionId: transition.id, tick: step.atTick,
-        status: "blocked", inputStateIds, activeInputStateIds, outputStateIds: [],
-        diagnosticCodes: [item.code]
-      });
+      stepResults.push({ ...base, status: "blocked", relationIds: unconditionalBlocks.map(relation => relation.id), diagnosticCodes: [item.code] });
       continue;
     }
+    const conditionalBlocks = blockRelations.filter(relation => relation.guard !== null);
+    if (conditionalBlocks.length > 0) {
+      const item = emitStepDiagnostic(
+        { ...base, outputStateIds }, "SIM_BLOCK_GUARD_UNRESOLVED",
+        `Transition ${transition.id} is subject to guarded block relation(s); their truth values are unknown.`,
+        conditionalBlocks.map(relation => relation.id)
+      );
+      recordUncertainty(transition.id, request.atTick, outputStateIds);
+      stepResults.push({ ...base, status: "indeterminate", relationIds: conditionalBlocks.map(relation => relation.id), diagnosticCodes: [item.code] });
+      continue;
+    }
+
+    const requiredCapabilities = model.relations.filter(relation =>
+      relation.type === "requires" && relation.source === transition.id &&
+      nodesById.get(relation.target)?.type === "capability"
+    ).sort((a, b) => a.id.localeCompare(b.id));
+    if (requiredCapabilities.length > 0) {
+      const item = emitStepDiagnostic(
+        { ...base, outputStateIds }, "SIM_CAPABILITY_CONTEXT_MISSING",
+        `Transition ${transition.id} requires capabilities, but scenario 0.1 has no capability-grant contract.`,
+        requiredCapabilities.map(relation => relation.id),
+        "error",
+        "Provide explicit capability grants through a future capability-aware simulation contract; do not infer authorization."
+      );
+      recordUncertainty(transition.id, request.atTick, outputStateIds);
+      stepResults.push({ ...base, status: "indeterminate", relationIds: requiredCapabilities.map(relation => relation.id), diagnosticCodes: [item.code] });
+      continue;
+    }
+
+    const semanticRelations = [...inputs, ...outputs];
+    const unresolvedRelations = semanticRelations.filter(relation =>
+      relation.guard !== null || relation.effect !== null || relation.temporalPolicy !== "once"
+    );
+    if (unresolvedRelations.length > 0) {
+      const item = emitStepDiagnostic(
+        { ...base, outputStateIds }, "SIM_RELATION_SEMANTICS_UNRESOLVED",
+        `Transition ${transition.id} uses guarded, effectful, or non-once causal relation semantics that simulation 0.1 does not interpret.`,
+        unresolvedRelations.map(relation => relation.id),
+        "Define versioned guard/effect/temporal-policy semantics in a trusted evaluator before simulating this transition."
+      );
+      recordUncertainty(transition.id, request.atTick, outputStateIds);
+      stepResults.push({ ...base, status: "indeterminate", relationIds: unresolvedRelations.map(relation => relation.id), diagnosticCodes: [item.code] });
+      continue;
+    }
+
+    if (inputStateIds.length === 0) {
+      const item = emitStepDiagnostic(
+        { ...base, outputStateIds }, "SIM_TRANSITION_INPUTS_UNDEFINED",
+        `Transition ${transition.id} has no incoming causes relation from a state.`,
+        [],
+        "warning",
+        "Add explicit state-to-transition causes relations or define a separate external-trigger contract."
+      );
+      recordUncertainty(transition.id, request.atTick, outputStateIds);
+      stepResults.push({ ...base, status: "indeterminate", diagnosticCodes: [item.code] });
+      continue;
+    }
+
+    const activation = transition.properties.activation;
+    const ready = activation === "any"
+      ? activeInputStateIds.length > 0
+      : activeInputStateIds.length === inputStateIds.length;
     if (!ready) {
-      const item = diagnostic(
-        "SIM_TRANSITION_NOT_READY", "warning",
-        `Transition ${transition.id} was requested but its ${transition.properties.activation} input condition was not satisfied.`,
-        [transition.id, ...inputStateIds],
+      const item = emitStepDiagnostic(
+        { ...base, outputStateIds }, "SIM_TRANSITION_NOT_READY",
+        `Transition ${transition.id} was requested but its ${activation} input condition was not satisfied at logical tick ${request.atTick}.`,
+        inputs.map(relation => relation.id),
+        "warning",
         "Activate the required input states before requesting this transition."
       );
-      diagnosticTicks.push({ code: item.code, tick: step.atTick });
       stepResults.push({
-        stepId: step.stepId, transitionId: transition.id, tick: step.atTick,
-        status: "blocked", inputStateIds, activeInputStateIds, outputStateIds: [],
+        ...base,
+        status: "blocked",
+        relationIds: inputs.map(relation => relation.id),
         diagnosticCodes: [item.code]
       });
       continue;
     }
 
-    const newlyActivatedStates = [];
-    const outputStateIds = sorted(new Set(outputs.map(relation => relation.target)));
+    // A causal witness is a minimal, deterministic certificate for why this
+    // request was allowed to activate under the declared any/all semantics.
+    const witnessStateIds = activation === "any" ? [activeInputStateIds[0]] : inputStateIds;
+    const witnessRelations = inputs.filter(relation => witnessStateIds.includes(relation.source));
+    const newlyActivatedStateIds = [];
     for (const stateId of outputStateIds) {
       if (!activeStates.has(stateId)) {
         activeStates.add(stateId);
-        stateActivationTicks.set(stateId, step.atTick);
-        newlyActivatedStates.push(stateId);
+        stateActivationTicks.set(stateId, request.atTick);
+        newlyActivatedStateIds.push(stateId);
       }
     }
     if (!transitionActivationTicks.has(transition.id)) transitionActivationTicks.set(transition.id, []);
-    transitionActivationTicks.get(transition.id).push(step.atTick);
+    transitionActivationTicks.get(transition.id).push(request.atTick);
+    const outputRelationsUsed = outputs.map(relation => relation.id);
+    const causalWitness = {
+      rule: activation,
+      logicalTick: request.atTick,
+      transitionId: transition.id,
+      inputStateIds: witnessStateIds,
+      inputRelationIds: witnessRelations.map(relation => relation.id),
+      outputStateIds,
+      outputRelationIds: outputRelationsUsed
+    };
     stepResults.push({
-      stepId: step.stepId, transitionId: transition.id, tick: step.atTick,
-      status: "activated", inputStateIds, activeInputStateIds,
-      outputStateIds, newlyActivatedStateIds: newlyActivatedStates,
+      ...base,
+      status: "activated",
+      witnessStateIds,
+      outputStateIds,
+      newlyActivatedStateIds: sorted(newlyActivatedStateIds),
+      relationIds: [...witnessRelations.map(relation => relation.id), ...outputRelationsUsed],
+      causalWitness,
       diagnosticCodes: []
     });
   }
 
   const hasOccurredBy = (ticks, withinTicks) =>
     ticks !== undefined && ticks.some(tick => withinTicks === undefined || tick <= withinTicks);
+  const uncertaintyCanAffect = (transitionId, withinTicks, stateId) =>
+    (uncertainTransitions.get(transitionId) ?? []).some(item =>
+      (withinTicks === undefined || item.tick <= withinTicks) &&
+      (stateId === undefined || item.possibleOutputIds.includes(stateId))
+    );
   const assertionResults = scenario.then.map(assertion => {
     const withinTicks = assertion.withinTicks;
-    let observed;
-    let expected;
+    let observed = false;
+    let passed = false;
+    let indeterminate = false;
     switch (assertion.kind) {
-      case "state-active":
-        observed = hasOccurredBy(stateActivationTicks.has(assertion.stateId) ? [stateActivationTicks.get(assertion.stateId)] : undefined, withinTicks);
-        expected = true;
+      case "state-active": {
+        const tick = stateActivationTicks.get(assertion.stateId);
+        observed = tick !== undefined && (withinTicks === undefined || tick <= withinTicks);
+        passed = observed;
+        indeterminate = !observed && [...uncertainTransitions.keys()].some(id =>
+          uncertaintyCanAffect(id, withinTicks, assertion.stateId)
+        );
         break;
-      case "state-inactive":
-        observed = !hasOccurredBy(stateActivationTicks.has(assertion.stateId) ? [stateActivationTicks.get(assertion.stateId)] : undefined, withinTicks);
-        expected = true;
+      }
+      case "state-inactive": {
+        const tick = stateActivationTicks.get(assertion.stateId);
+        observed = tick === undefined || (withinTicks !== undefined && tick > withinTicks);
+        passed = observed;
+        indeterminate = observed && [...uncertainTransitions.keys()].some(id =>
+          uncertaintyCanAffect(id, withinTicks, assertion.stateId)
+        );
         break;
-      case "transition-activated":
-        observed = hasOccurredBy(transitionActivationTicks.get(assertion.transitionId), withinTicks);
-        expected = true;
+      }
+      case "transition-activated": {
+        const ticks = transitionActivationTicks.get(assertion.transitionId);
+        observed = hasOccurredBy(ticks, withinTicks);
+        passed = observed;
+        indeterminate = !observed && uncertaintyCanAffect(assertion.transitionId, withinTicks);
         break;
-      case "transition-not-activated":
-        observed = !hasOccurredBy(transitionActivationTicks.get(assertion.transitionId), withinTicks);
-        expected = true;
+      }
+      case "transition-not-activated": {
+        const ticks = transitionActivationTicks.get(assertion.transitionId);
+        observed = !hasOccurredBy(ticks, withinTicks);
+        passed = observed;
+        indeterminate = observed && uncertaintyCanAffect(assertion.transitionId, withinTicks);
         break;
+      }
       case "diagnostic-present":
         observed = diagnosticTicks.some(item => item.code === assertion.diagnosticCode &&
           (withinTicks === undefined || item.tick <= withinTicks));
-        expected = true;
+        passed = observed;
         break;
       case "diagnostic-absent":
         observed = !diagnosticTicks.some(item => item.code === assertion.diagnosticCode &&
           (withinTicks === undefined || item.tick <= withinTicks));
-        expected = true;
+        passed = observed;
         break;
       default:
-        observed = false;
-        expected = true;
+        indeterminate = true;
     }
     return {
       assertionId: assertion.assertionId,
@@ -156,39 +297,37 @@ export function simulateScenario(model, scenario) {
       targetId: assertion.stateId ?? assertion.transitionId ?? assertion.diagnosticCode,
       withinTicks: withinTicks ?? null,
       observed,
-      expected,
-      passed: observed === expected
+      passed: indeterminate ? null : passed,
+      status: indeterminate ? "indeterminate" : passed ? "passed" : "failed"
     };
   });
 
   const activatedCount = stepResults.filter(item => item.status === "activated").length;
   const blockedCount = stepResults.filter(item => item.status === "blocked").length;
+  const indeterminateCount = stepResults.filter(item => item.status === "indeterminate").length;
   const stateTicks = Object.fromEntries(sorted(stateActivationTicks.keys()).map(id => [id, stateActivationTicks.get(id)]));
   const transitionTicks = Object.fromEntries(sorted(transitionActivationTicks.keys()).map(id => [id, transitionActivationTicks.get(id)]));
+  const hasFailure = assertionResults.some(item => item.status === "failed");
+  const hasIndeterminate = assertionResults.some(item => item.status === "indeterminate") || indeterminateCount > 0;
   return {
-    status: assertionResults.every(item => item.passed) ? "passed" : "failed",
+    status: hasFailure ? "failed" : hasIndeterminate ? "indeterminate" : "passed",
     analysisKind: "deterministic-scenario-simulation",
+    simulationVersion: "neuro-weave/simulation@0.1",
     scenarioId: scenario.id,
+    scenarioVersion: scenario.version,
     modelId: model.id,
+    modelVersion: model.version,
     stepResults,
     finalActiveStateIds: sorted(activeStates),
     stateActivationTicks: stateTicks,
     transitionActivationTicks: transitionTicks,
     assertionResults,
-    diagnostics: stepResults.flatMap(step => step.diagnosticCodes.map(code => {
-      return diagnostic(
-        code, "warning",
-        code === "SIM_TRANSITION_INPUTS_UNDEFINED"
-          ? `Transition ${step.transitionId} has no state inputs.`
-          : `Transition ${step.transitionId} was not activated because its input condition was not met.`,
-        [step.transitionId, ...step.inputStateIds],
-        "Review the input states and transition activation policy."
-      );
-    })),
+    diagnostics,
     summary: {
       requestCount: stepResults.length,
       activatedCount,
       blockedCount,
+      indeterminateCount,
       finalLogicalTick
     }
   };
