@@ -8,13 +8,13 @@
   "baseline_commit": "5ab8a99c2ebf8a804007f984ce8dfb28eb116832",
   "last_updated": "2026-12-05",
   "overall_status": "in_progress",
-  "overall_completion_percent": 67.74,
+  "overall_completion_percent": 64.51612903225806,
   "calculation": {
     "method": "completed_tasks / total_tasks * 100",
-    "completed_tasks": 42,
+    "completed_tasks": 40,
     "total_tasks": 62,
-    "percent_exact": 67.74193548387096,
-    "note": "В знаменатель включены 3 исследовательские задачи NW-03-06—NW-03-08; процент может изменяться при обоснованном расширении объёма."
+    "percent_exact": 64.51612903225806,
+    "note": "В знаменатель включены 3 исследовательские задачи NW-03-06—NW-03-08. NW-05-03—NW-05-05 остаются in_progress до интеграции и проверки browser UI."
   },
   "baseline_evidence": {
     "concept_documents": [
@@ -747,7 +747,7 @@
     {
       "phase_id": "NW-P5",
       "status": "in_progress",
-      "note": "NW-05-01—NW-05-04 завершены: UX пяти линз, интерактивное поле, валидированное редактирование и семантический inspector с provenance/impact/constraint explanations. Начат NW-05-05."
+      "note": "NW-05-01—NW-05-02 завершены. NW-05-03—NW-05-05 имеют готовые API/тестовые основы, но требуют полной интеграции в browser UI и проверки интерактивного сценария; не засчитываются завершёнными."
     },
     {
       "phase_id": "NW-P6",
@@ -950,17 +950,18 @@
     },
     {
       "task_id": "NW-05-03",
-      "status": "completed",
-      "evidence": "packages/neuro-weave-workspace/src/commands.js; browser forms in app.js/index.html; create/edit/delete controls for nodes/relations; model version refresh, index rebuild and in-memory append-only history. GitHub Actions run 47544416370: workspace 14/14 tests, core 256/256 tests, syntax checks passed."
+      "status": "in_progress",
+      "evidence": "Semantic command API and tests are implemented (workspace CI run 47544160018: 14/14 workspace, 256/256 core). Browser form wiring is not yet verified in the current branch; keep open."
     },
     {
       "task_id": "NW-05-04",
-      "status": "completed",
-      "evidence": "packages/neuro-weave-workspace/src/explanation.js and test/explanation.test.js; browser inspector integration. Reports declared roles/provenance, directed relations, linked constraints/capabilities, structural impact and constraint statuses with canonical source IDs and explicit interpretation limits. GitHub Actions run 47544731141: workspace 19/19 tests, core 256/256 tests, syntax checks passed."
+      "status": "in_progress",
+      "evidence": "explainWorkspaceElement API and tests are implemented (workspace CI run 47544731141: 19/19 workspace, 256/256 core). Browser inspector rendering is not yet verified in the current branch; keep open."
     },
     {
       "task_id": "NW-05-05",
-      "status": "planned"
+      "status": "in_progress",
+      "evidence": "createCommandHistoryController and five undo/redo contract tests implemented; GitHub Actions run 47544882791 passed (24/24 workspace, 256/256 core). Browser UI integration remains pending."
     },
     {
       "task_id": "NW-05-06",
@@ -1056,8 +1057,8 @@
   ],
   "current_focus": {
     "phase_id": "NW-P5",
-    "task_id": "NW-05-05",
-    "next_action": "Integrate createCommandHistoryController into app.js; add Undo/Redo controls and a compact append-only event journal, then verify the browser path and full CI. The controller API and its five contract tests are already green.",
+    "task_id": "NW-05-03",
+    "next_action": "Complete and browser-verify the semantic editor and explanation integration in app.js/index.html. Then wire the command-history controller to Undo/Redo and the append-only journal. Do not mark NW-05-03—NW-05-05 complete until the browser flow is genuinely connected and CI passes.",
     "blocked_by": []
   },
   "verification_log": [
@@ -1994,6 +1995,21 @@
         "research/neuro-weave-2050/PROGRESS.json"
       ],
       "verification": "GitHub Actions run 47544731141: workspace 19/19 tests passed; core 256/256 tests passed; syntax checks passed."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "Progress audit: API-level command, explanation and undo/redo work is present and CI-tested, but browser UI wiring is not yet verified in the current branch. Corrected roadmap/progress statuses so NW-05-03—NW-05-05 remain in_progress rather than overstating completion. Current verified latest CI run 47544882791 passes 24/24 workspace and 256/256 core tests; this is contract/API verification, not browser interaction verification.",
+      "files": [
+        "packages/neuro-weave-workspace/src/commands.js",
+        "packages/neuro-weave-workspace/src/explanation.js",
+        "packages/neuro-weave-workspace/src/command-history.js",
+        "packages/neuro-weave-workspace/test/commands.test.js",
+        "packages/neuro-weave-workspace/test/explanation.test.js",
+        "packages/neuro-weave-workspace/test/command-history.test.js",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47544882791: workspace 24/24 tests, core 256/256 tests, syntax checks passed. Browser UI wiring is explicitly not claimed."
     }
   ],
   "status_vocabulary": {
