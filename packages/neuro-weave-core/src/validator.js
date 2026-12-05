@@ -1,4 +1,5 @@
 import { findCycles, findPath } from "./graph.js";
+import { createDiagnostic } from "./diagnostics.js";
 
 const MODEL_FIELDS = new Set(["schema", "id", "name", "version", "nodes", "relations", "metadata"]);
 const NODE_FIELDS = new Set(["id", "type", "label", "properties", "provenance"]);
@@ -39,7 +40,14 @@ function isJsonValue(value, ancestors = new Set()) {
   ancestors.delete(value);
   return valid;
 }
-function issue(code, severity, message, elementIds = []) { return { code, severity, message, elementIds }; }
+function issue(code, severity, message, elementIds = []) {
+  const diagnostic = createDiagnostic({
+    code, severity, explanation: message, affectedIds: elementIds,
+    trace: { nodeIds: elementIds, relationIds: [] },
+    remediation: "Resolve this model contract or semantic issue, then validate the model again."
+  });
+  return { ...diagnostic, message, elementIds: diagnostic.affectedIds };
+}
 function report(issues) {
   const errors = issues.filter(item => item.severity === "error");
   const warnings = issues.filter(item => item.severity === "warning");
