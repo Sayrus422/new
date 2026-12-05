@@ -1,7 +1,7 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "ROADMAP",
-  "document_version": "1.0.3",
+  "document_version": "1.0.4",
   "schema_version": "neuro-weave/roadmap@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
