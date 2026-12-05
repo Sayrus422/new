@@ -112,6 +112,8 @@ function renderList(){
 }
 function renderInspector(){
   const id=currentSelection(),node=nodeById.get(id),relation=relationById.get(id),item=node||relation;
+  document.querySelector("#edit-selected").disabled=!item;
+  document.querySelector("#delete-selected").disabled=!item;
   document.querySelector("#selection-empty").hidden=Boolean(item);
   document.querySelector("#selection-details").hidden=!item;
   if(!item)return;
