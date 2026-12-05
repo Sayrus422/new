@@ -429,9 +429,10 @@
             "packages/neuro-weave-core/src/uncertainty.js",
             "packages/neuro-weave-core/schema/neuro-weave-uncertainty-surface.schema.json",
             "packages/neuro-weave-core/test/uncertainty.test.js",
-            "packages/neuro-weave-core/UNCERTAINTY.md"
+            "packages/neuro-weave-core/UNCERTAINTY.md",
+            "research/neuro-weave-2050/NOVEL-MECHANISMS.md"
           ],
-          "verification": "Incremental CI run 47534026917: syntax check passed; 203/203 tests passed. Task remains in progress pending broader adversarial and contract review."
+          "verification": "Incremental CI run 47534303704: syntax check passed; 204/204 tests passed. Task remains in progress pending broader adversarial and contract review."
         },
         {
           "id": "NW-03-08",
