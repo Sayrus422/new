@@ -737,7 +737,26 @@
             "depends-on"
           ]
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "opcode": {
+                "const": "relation.evaluate"
+              }
+            },
+            "required": [
+              "opcode"
+            ]
+          },
+          "then": {
+            "required": [
+              "relationType"
+            ]
+          }
+        }
+      ]
     },
     "entrypoint": {
       "type": "object",
