@@ -48,3 +48,5 @@ The next causal-analysis API is `analyzeCausalCycles(model)`; it reports SCCs an
 Detailed SCC classification and cycle policy semantics are in [CYCLES.md](./CYCLES.md).
 
 The path explanation API is `explainCausalPath(model, { from, to, relationTypes, maxAlternatives })`; it returns deterministic shortest paths and explains the tie-break rule. Default relation filter is `causes`, keeping causation distinct from dependency.
+
+Detailed path selection, alternative limits, and interpretation boundaries are in [PATHS.md](./PATHS.md).
