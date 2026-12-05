@@ -760,16 +760,21 @@
         {
           "id": "NW-06-04",
           "title": "Добавить конфликт версий и восстановление",
-          "status": "in_progress",
-          "deliverable": "Conflict resolution",
+          "status": "completed",
+          "deliverable": "packages/neuro-weave-workspace/src/patch-conflicts.js; conflict/rebase UI; rebase lineage in proposal schema; unit and Chromium E2E",
           "acceptance": [
-            "Устаревшее предложение не перезаписывает новые изменения молча."
-          ]
+            "The proposal base version is compared against the complete append-only event suffix; incomplete history is reported as a conflict.",
+            "Conflict analysis reports changed canonical IDs, proposal references, overlapping IDs, create-ID collisions and missing targets.",
+            "Automatic rebase is permitted only when the complete history proves no overlap or ID collision.",
+            "A safe rebase creates a distinct new draft with current base version and explicit supersedes/rebase lineage; the original proposal remains unchanged and the new draft requires fresh human review.",
+            "Overlapping changes, history gaps and future base versions never trigger guessed merges or silent overwrites; the workspace displays the conflict and blocks rebase."
+          ],
+          "verification": "GitHub Actions run 47552547596 success: workspace 60/60, core 256/256, Chromium browser E2E success. Unit tests cover non-overlap, overlapping edit, history gap, create-ID collision, future base and model mismatch. Browser E2E applies a patch, loads a stale proposal, proves non-overlapping history is classified rebase-safe, rebases into a new draft at v12, then requires separate human acceptance and Apply to reach v13."
         },
         {
           "id": "NW-06-05",
           "title": "Оценить качество AI-предложений на эталонных задачах",
-          "status": "planned",
+          "status": "in_progress",
           "deliverable": "Evaluation benchmark",
           "acceptance": [
             "Есть воспроизводимые метрики корректности, полезности и частоты ложных предложений."
