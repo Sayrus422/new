@@ -4,7 +4,9 @@ import {createEffectJournal,planEffect,transitionEffect,lookupIdempotency,buildC
 const actor={id:"user-1",type:"user"},system={id:"runtime",type:"system"};
 const stamp="2026-12-05T12:00:00.000Z";
 const journal=()=>createEffectJournal({executionId:"exec-1",projectId:"project-1",modelId:"model-1",modelVersion:4});
-const plan=(j,overrides={})=>planEffect(j,{operationId:"write-a",idempotencyKey:"idem-a",effectClass:"write-local",operationPayload:{action:"write",path:"/project/a.txt",contentDigest:"abc"},dependencies:[],compensation:{action:"restore",effectClass:"write-local",resource:{resourceType:"file",resourceId:"/project/a.txt"},operationPayload:{action:"restore",snapshot:"snapshot-1"},idempotencyKey:"idem-a:compensate"},occurredAt:stamp,actor,...overrides});
+const payload={action:"write",path:"/project/a.txt",contentDigest:"abc"};
+const compensation={action:"restore",effectClass:"write-local",resource:{resourceType:"file",resourceId:"/project/a.txt"},operationPayload:{action:"restore",snapshot:"snapshot-1"},idempotencyKey:"idem-a:compensate"};
+const plan=(j,overrides={})=>planEffect(j,{operationId:"write-a",idempotencyKey:"idem-a",effectClass:"write-local",operationPayload:payload,dependencies:[],compensation,occurredAt:stamp,actor,...overrides});
 function transition(j,key,toStatus,details={}){return transitionEffect(j,{idempotencyKey:key,toStatus,occurredAt:stamp,actor:system,details})}
 function commit(j,key="idem-a"){
  let result=transition(j,key,"reserved",{reservationId:"reservation-1"});
@@ -21,6 +23,12 @@ test("rejects reuse of an idempotency key for a different operation fingerprint"
  const first=plan(journal());
  assert.throws(()=>plan(first.journal,{operationPayload:{action:"delete",path:"/project/a.txt"}}),error=>error.code==="IDEMPOTENCY_KEY_REUSE");
 });
+test("idempotency fingerprint binds dependencies and compensation metadata",()=>{
+ const first=plan(journal());
+ assert.throws(()=>plan(first.journal,{dependencies:["different-prerequisite"]}),error=>error.code==="IDEMPOTENCY_KEY_REUSE");
+ assert.throws(()=>plan(first.journal,{compensation:{...compensation,action:"different-restore"}}),error=>error.code==="IDEMPOTENCY_KEY_REUSE");
+ assert.throws(()=>lookupIdempotency(first.journal,"idem-a",payload,"write-local","write-a",[],{...compensation,action:"different-restore"}),error=>error.code==="IDEMPOTENCY_KEY_REUSE");
+});
 test("committed duplicate returns the original result and never appends a second effect",()=>{
  const result=commit(plan(journal()).journal),duplicate=plan(result.journal);
  assert.equal(duplicate.duplicate,true);assert.equal(duplicate.record.status,"committed");
@@ -31,7 +39,7 @@ test("retry is allowed only after a known not-applied retryable failure",()=>{
  current=transition(current,"idem-a","reserved",{reservationId:"r1"}).journal;
  current=transition(current,"idem-a","started",{attempt:1}).journal;
  current=transition(current,"idem-a","failed",{effectOutcome:"not-applied",retryable:true,attempt:1,errorCode:"TEMPORARY"}).journal;
- assert.equal(lookupIdempotency(current,"idem-a",{action:"write",path:"/project/a.txt",contentDigest:"abc"},"write-local","write-a").replayAllowed,true);
+ assert.equal(lookupIdempotency(current,"idem-a",payload,"write-local","write-a",[],compensation).replayAllowed,true);
  const retry=transition(current,"idem-a","reserved",{reservationId:"r2",attempt:2});
  assert.equal(retry.record.status,"reserved");
 });
