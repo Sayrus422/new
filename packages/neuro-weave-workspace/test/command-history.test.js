@@ -63,3 +63,21 @@ test("rejects undo/redo on empty stacks and invalid initial history",()=>{
  assert.throws(()=>controller.redo(meta()),e=>e.code==="COMMAND_REDO_EMPTY");
  assert.throws(()=>createCommandHistoryController(model,{...history,currentVersion:9}),e=>e.code==="COMMAND_HISTORY_ENVELOPE_INVALID");
 });
+
+test("multiple undo operations invert their own commands and rebuild redo branches",()=>{
+ const {model,history}=fixture(),controller=createCommandHistoryController(model,history);
+ controller.execute(createNodeCommand(model));
+ const afterCreate=controller.model;
+ controller.execute({...meta(),expectedVersion:afterCreate.version,kind:"node",operation:"update",targetId:"state",value:{...afterCreate.nodes.find(x=>x.id==="state"),label:"Updated"},actor:{id:"user",type:"user"},provenance:{source:"user-input",reference:"multi-step-test"}});
+ controller.undo(meta());
+ controller.undo(meta());
+ assert.equal(controller.model.nodes.some(x=>x.id==="new-state"),false);
+ assert.equal(controller.model.nodes.find(x=>x.id==="state").label,"Ready");
+ const restored=createCommandHistoryController(controller.model,controller.history);
+ assert.equal(restored.canRedo,true);
+ restored.redo(meta());
+ assert.equal(restored.model.nodes.some(x=>x.id==="new-state"),true);
+ restored.redo(meta());
+ assert.equal(restored.model.nodes.find(x=>x.id==="state").label,"Updated");
+ assert.equal(validateModelHistory(restored.history).valid,true);
+});
