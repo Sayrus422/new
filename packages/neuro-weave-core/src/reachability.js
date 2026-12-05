@@ -6,8 +6,41 @@ function diagnostic(code, severity, explanation, affectedIds = [], remediation =
 function sorted(values) { return [...values].sort((a, b) => a.localeCompare(b)); }
 
 export function analyzeReachability(model, { initialStateIds } = {}) {
+  const validation = validateModel(model);
   const stateNodes = Array.isArray(model?.nodes) ? model.nodes.filter(node => node?.type === "state") : [];
   const allStateIds = sorted(stateNodes.map(node => node.id).filter(id => typeof id === "string"));
+  if (!validation.valid) {
+    return {
+      status: "invalid",
+      initialStateIds: Array.isArray(initialStateIds) ? sorted(initialStateIds.filter(id => typeof id === "string")) : [],
+      reachableStateIds: [],
+      unreachableStateIds: [],
+      unresolvedStateIds: allStateIds,
+      activatedTransitionIds: [],
+      blockedTransitions: [],
+      stateTraces: [],
+      diagnostics: validation.issues.map(item => diagnostic(
+        item.code,
+        item.severity,
+        item.message,
+        item.elementIds,
+        "Correct the reported model validation issue before reachability analysis."
+      ))
+    };
+  }
+  if (initialStateIds !== undefined && !Array.isArray(initialStateIds)) {
+    return {
+      status: "invalid",
+      initialStateIds: [],
+      reachableStateIds: [],
+      unreachableStateIds: [],
+      unresolvedStateIds: allStateIds,
+      activatedTransitionIds: [],
+      blockedTransitions: [],
+      stateTraces: [],
+      diagnostics: [diagnostic("INITIAL_STATES_INVALID", "error", "initialStateIds must be an array of unique state IDs.", [])]
+    };
+  }
   if (!Array.isArray(initialStateIds) || initialStateIds.length === 0) {
     return {
       status: "indeterminate",
@@ -39,27 +72,6 @@ export function analyzeReachability(model, { initialStateIds } = {}) {
       blockedTransitions: [],
       stateTraces: [],
       diagnostics: [diagnostic("INITIAL_STATES_INVALID", "error", "initialStateIds must contain unique non-empty state IDs.", initialStateIds.filter(id => typeof id === "string"))]
-    };
-  }
-
-  const validation = validateModel(model);
-  if (!validation.valid) {
-    return {
-      status: "invalid",
-      initialStateIds: sorted(initialStateIds),
-      reachableStateIds: [],
-      unreachableStateIds: [],
-      unresolvedStateIds: allStateIds,
-      activatedTransitionIds: [],
-      blockedTransitions: [],
-      stateTraces: [],
-      diagnostics: validation.issues.map(item => diagnostic(
-        item.code,
-        item.severity,
-        item.message,
-        item.elementIds,
-        "Correct the reported model validation issue before reachability analysis."
-      ))
     };
   }
 
