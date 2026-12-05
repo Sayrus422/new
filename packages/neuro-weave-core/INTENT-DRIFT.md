@@ -1,6 +1,6 @@
 # Intent Drift Radar — design 0.1
 
-**Status:** architecture proposal; implementation and experiments have not started.
+**Status:** API 0.1 prototype implemented; automated verification is pending. No controlled research experiment has been run.
 
 ## Purpose
 
@@ -52,13 +52,19 @@ A preserved Intent may still contain reviewable drift events, for example a chan
 
 Every event should include baseline/current fingerprints, stable element IDs, affected criterion IDs, and a path to the changed semantic elements. No opaque AI-generated explanation is accepted as the sole evidence.
 
-## Candidate API
+## Implemented API 0.1
 
-- `createIntentBaseline(model, { scenarios, simulations, evidenceMaps, resourceAnalyses })`
+- `createIntentBaseline(model, { evidenceMaps = [], resourceAnalyses = [] })`
 - `validateIntentBaseline(baseline, model?)`
-- `analyzeIntentDrift(baseline, currentModel, { scenarios, simulations, evidenceMaps, resourceAnalyses })`
+- `analyzeIntentDrift(baseline, currentModel, { evidenceMaps = [], resourceAnalyses = [] })`
 
-The baseline is read-only. Drift analysis does not rewrite criteria, alter models, or auto-approve changes.
+The baseline is immutable and SHA-256 content-addressed. Its integrity digest excludes the derived baseline ID and digest fields themselves. A baseline can only be created when every Intent has at least one valid acceptance criterion. Current-model analysis permits removed/empty criteria so that removals become explicit drift events.
+
+The semantic region follows directed outgoing relations from each Intent, excluding `observes` and `compensates` because those directions are not treated as implementation dependencies in 0.1. Semantic fingerprints include node type/properties and relation endpoints/type/guard/effect/scope/temporal policy. Known presentation keys and node labels are excluded from semantic fingerprints and reported separately as presentation-only changes.
+
+Evidence maps and resource analyses must reference the exact current model ID, schema and revision. Required criteria are preserved only when current evidence status is `covered`; `failed` becomes `violated`, while missing, stale, indeterminate or unproven evidence remains `unproven`. Unrelated model edits are `out-of-scope` only when the Intent's semantic and presentation regions are unchanged and required evidence was complete both before and after the edit.
+
+The baseline is read-only. Drift analysis does not rewrite criteria, alter models, or auto-approve changes. A changed semantic dependency or causal witness is a review event, not an automatic failure. Version 0.1 does not perform natural-language equivalence, infer hidden dependencies, or prove real-world behavior.
 
 ## Key research hypothesis
 
