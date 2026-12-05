@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lumen — Display Editor</title>
+  <link rel="stylesheet" href="./src/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">◐ Lumen <span>display editor</span></div>
+    <div class="tools">
+      <select id="samples" title="Load a sample"></select>
+      <input id="docname" placeholder="untitled" />
+      <button id="save">Save</button>
+      <select id="load" title="Load saved display"></select>
+      <span class="sep"></span>
+      <button id="run" class="primary">Run</button>
+      <button id="format">Format</button>
+      <button id="edit" class="edit-toggle" title="Drag-and-drop layout composer">✥ Edit layout</button>
+      <button id="export">Export</button>
+      <button id="help" title="Language reference">?</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="pane editor-pane">
+      <div class="pane-head">Lumen source (.lum)</div>
+      <div id="editor"></div>
+    </section>
+    <section class="pane preview-pane">
+      <div class="scene-tabs" id="scenetabs"></div>
+      <div class="preview-wrap" id="previewwrap">
+        <div class="stage" id="stage"></div>
+      </div>
+      <div class="diag" id="diag"></div>
+    </section>
+  </main>
+
+  <!-- Export modal -->
+  <div class="modal hidden" id="exportmodal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Export display</h3>
+        <button id="export-close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="export-row">
+          <label>Standalone HTML (snapshot)</label>
+          <div>
+            <button id="copy-html">Copy</button>
+            <button id="download-html">Download .html</button>
+          </div>
+        </div>
+        <pre class="export-code" id="export-html"></pre>
+        <div class="export-row">
+          <label>Resolved layout (JSON — produced by the Lumen core)</label>
+          <div><button id="copy-json">Copy</button></div>
+        </div>
+        <pre class="export-code" id="export-json"></pre>
+        <div class="export-row">
+          <label>Source (.lum)</label>
+          <div><button id="download-lum">Download .lum</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help modal -->
+  <div class="modal hidden" id="helpmodal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Lumen reference</h3>
+        <button id="help-close">✕</button>
+      </div>
+      <div class="modal-body help">
+        <p>Lumen describes <b>displays</b> in a custom DSL. The <b>core</b> is a constraint
+        solver: you declare <i>intent</i> per region, and it computes geometry — no CSS/flex/grid.</p>
+        <pre>
+display "Name" {
+  size: [1024, 640]          // root canvas
+  data { title: "Hi", rows: [..] }
+  scene home {               // a screen
+    region header { pin: top; height: 56 }
+    region body  { below: header; direction: row; gap: 12
+      region side { width: ratio 0.25 }
+      region main { right-of: side }   // fills remainder
+    }
+  }
+}</pre>
+        <ul>
+          <li><b>pin</b>: top | bottom | left | right | center</li>
+          <li><b>below / right-of / above / left-of</b> &lt;id&gt; — relative anchor</li>
+          <li><b>width / height</b>: 200 | ratio 0.25 | fill</li>
+          <li><b>weight</b>: share proportion when several regions fill an axis</li>
+          <li><b>direction</b>: row | column — sequential flow (macro → constraints)</li>
+          <li><b>content = expr</b> — reactive binding (paths, + - * /, sum/count/avg…)</li>
+          <li>components: text, image, list, button, chart, input, spacer, <b>table</b>, <b>tabs</b>, <b>slider</b></li>
+          <li><b>table</b> rows: <code>items: = data</code> with optional <code>columns: [a, b]</code></li>
+          <li><b>tabs</b>: <code>tabs views { tab "One" { … } tab "Two" { … } }</code></li>
+          <li><b>slider</b>: <code>slider s { min: 0; max: 100; value: = v }</code></li>
+          <li><b>on click { scene: other }</b> — navigate between scenes</li>
+          <li><b>✥ Edit layout</b> — toggle the visual composer: drag regions to move, drag edges to resize. Edits write back to the source as <code>x / y / width / height</code>.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
