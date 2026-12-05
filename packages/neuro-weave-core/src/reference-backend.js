@@ -233,7 +233,7 @@ export function executeIR(ir, options = {}) {
     grantedCapabilities: sorted(granted),
     operationIds: executedOperations.map(item => item.operationId)
   }).slice(0, 24)}`;
-  return {
+  const completedResult = {
     status: "completed",
     backendId: BACKEND_ID,
     executionId,
@@ -244,10 +244,22 @@ export function executeIR(ir, options = {}) {
     values,
     events,
     diagnostics: [],
+    executionConfig: {
+      entrypointIds: sorted(selectedIds),
+      grantedCapabilities: sorted(granted),
+      maxOperationCount: limit
+    },
     summary: {
       operationCount: executedOperations.length,
       eventCount: events.length,
       finalLogicalTick: Math.max(0, events.length - 1)
     }
   };
+  completedResult.executionDigest = computeExecutionDigest(completedResult);
+  return completedResult;
+}
+
+export function computeExecutionDigest(result) {
+  const { executionDigest, ...payload } = result;
+  return contentDigest(payload);
 }
