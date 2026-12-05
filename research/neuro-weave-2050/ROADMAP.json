@@ -1,0 +1,716 @@
+{
+  "project": "Vornexis NeuroWeave 2050",
+  "document": "ROADMAP",
+  "document_version": "1.0.0",
+  "schema_version": "neuro-weave/roadmap@1.0",
+  "language": "ru",
+  "branch": "feat/neuro-weave-2050-foundation",
+  "purpose": "Полный план исследования и реализации NeuroWeave: от формальной семантической модели до визуальной среды, компилятора, runtime и исследовательских направлений.",
+  "planning_rules": [
+    "Не переходить к визуальной полировке до стабилизации семантики и контрактов ядра.",
+    "Каждая задача имеет проверяемый результат и критерии приёмки.",
+    "Статус completed допускается только после фактического изменения репозитория и проверки.",
+    "Неизвестная или недоказанная семантика должна быть обозначена явно, а не угадываться.",
+    "AI формирует предложения изменений; применение проходит валидацию, проверку полномочий и контроль версии.",
+    "Исполнение внешних действий запрещено без явных capabilities и определённых политик побочных эффектов.",
+    "Каждый этап должен сохранять совместимость формата модели либо включать миграцию."
+  ],
+  "architecture_baseline": {
+    "paradigm": "Intent Field + Causal Weave",
+    "visual_lenses": [
+      "intent",
+      "world",
+      "causality",
+      "constraints",
+      "evidence"
+    ],
+    "core_node_types": [
+      "intent",
+      "entity",
+      "state",
+      "transition",
+      "constraint",
+      "observation",
+      "capability"
+    ],
+    "core_relation_types": [
+      "causes",
+      "permits",
+      "requires",
+      "blocks",
+      "transforms",
+      "observes",
+      "compensates",
+      "depends-on"
+    ],
+    "implementation_baseline": {
+      "language": "JavaScript ESM",
+      "dependencies": "zero runtime dependencies",
+      "minimum_node": "20",
+      "package_path": "packages/neuro-weave-core"
+    }
+  },
+  "phases": [
+    {
+      "id": "NW-P0",
+      "name": "Формализация концепции и исследовательская база",
+      "status": "in_progress",
+      "goal": "Зафиксировать терминологию, принципы и отличия NeuroWeave, определить проверяемые гипотезы.",
+      "tasks": [
+        {
+          "id": "NW-00-01",
+          "title": "Зафиксировать парадигму Intent Field + Causal Weave",
+          "status": "completed",
+          "deliverable": "research/neuro-weave-2050/MANIFESTO.md и README.md",
+          "acceptance": [
+            "Определены намерения, сущности, причинность, ограничения и доказательства."
+          ]
+        },
+        {
+          "id": "NW-00-02",
+          "title": "Определить пять визуальных линз",
+          "status": "completed",
+          "deliverable": "Манифест и архитектурная документация",
+          "acceptance": [
+            "Intent, World, Causality, Constraints и Evidence описаны как согласованные представления одной модели."
+          ]
+        },
+        {
+          "id": "NW-00-03",
+          "title": "Описать архитектурные слои и границы AI",
+          "status": "completed",
+          "deliverable": "research/neuro-weave-2050/ARCHITECTURE.md",
+          "acceptance": [
+            "AI не может обходить валидатор и применять неподтверждённые изменения напрямую."
+          ]
+        },
+        {
+          "id": "NW-00-04",
+          "title": "Зафиксировать концепцию первого прототипа",
+          "status": "completed",
+          "deliverable": "research/neuro-weave-2050/PROTOTYPE.md",
+          "acceptance": [
+            "Есть ограниченный предметный сценарий для проверки семантики."
+          ]
+        },
+        {
+          "id": "NW-00-05",
+          "title": "Сформировать терминологический словарь",
+          "status": "planned",
+          "deliverable": "research/neuro-weave-2050/GLOSSARY.md",
+          "acceptance": [
+            "Для ключевых терминов заданы определения, допустимые синонимы и запрещённые неоднозначности."
+          ]
+        },
+        {
+          "id": "NW-00-06",
+          "title": "Провести сравнительный обзор визуальных, декларативных и причинных парадигм",
+          "status": "planned",
+          "deliverable": "research/neuro-weave-2050/RELATED-WORK.md",
+          "acceptance": [
+            "Сравнение основано на проверяемых источниках; отличия NeuroWeave не преувеличены."
+          ]
+        },
+        {
+          "id": "NW-00-07",
+          "title": "Сформулировать исследовательские гипотезы и метрики",
+          "status": "planned",
+          "deliverable": "research/neuro-weave-2050/RESEARCH-HYPOTHESES.md",
+          "acceptance": [
+            "Для каждой гипотезы указаны эксперимент, метрика и критерий опровержения."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "NW-P1",
+      "name": "Семантическое ядро и формальный контракт модели",
+      "status": "in_progress",
+      "goal": "Сделать каноническую модель детерминированной, типизированной, валидируемой и версионируемой.",
+      "tasks": [
+        {
+          "id": "NW-01-01",
+          "title": "Создать zero-dependency пакет и публичный API",
+          "status": "completed",
+          "deliverable": "packages/neuro-weave-core",
+          "acceptance": [
+            "Пакет запускается на Node.js 20+; публичные функции экспортируются через src/index.js."
+          ]
+        },
+        {
+          "id": "NW-01-02",
+          "title": "Реализовать каноническую модель и базовые типы узлов/связей",
+          "status": "completed",
+          "deliverable": "src/model.js",
+          "acceptance": [
+            "Модель содержит schema и version; узлы и связи типизированы."
+          ]
+        },
+        {
+          "id": "NW-01-03",
+          "title": "Реализовать базовые графовые операции",
+          "status": "completed",
+          "deliverable": "src/graph.js",
+          "acceptance": [
+            "Есть построение смежности, поиск пути и обнаружение циклов."
+          ]
+        },
+        {
+          "id": "NW-01-04",
+          "title": "Реализовать базовую структурную и семантическую валидацию",
+          "status": "completed",
+          "deliverable": "src/validator.js",
+          "acceptance": [
+            "Проверяются схема, дубликаты, endpoint, типы связей и поддерживаемые ограничения."
+          ]
+        },
+        {
+          "id": "NW-01-05",
+          "title": "Добавить эталонный сценарий и базовые unit-тесты",
+          "status": "completed",
+          "deliverable": "test/core.test.js",
+          "acceptance": [
+            "8 существующих тестов проходят."
+          ]
+        },
+        {
+          "id": "NW-01-06",
+          "title": "Подключить GitHub Actions для check и test",
+          "status": "completed",
+          "deliverable": ".github/workflows/neuro-weave-core.yml",
+          "acceptance": [
+            "Подтверждён успешный workflow run #47521986767 для первого среза ядра."
+          ]
+        },
+        {
+          "id": "NW-01-07",
+          "title": "Описать полную JSON Schema и правила совместимости версий",
+          "status": "planned",
+          "deliverable": "schema/neuro-weave-model.schema.json",
+          "acceptance": [
+            "Schema валидирует все допустимые типы и запрещает неизвестные поля там, где это требуется контрактом."
+          ]
+        },
+        {
+          "id": "NW-01-08",
+          "title": "Определить миграции моделей между версиями",
+          "status": "planned",
+          "deliverable": "src/migrations/ и тестовые fixtures",
+          "acceptance": [
+            "Миграции детерминированы, обратимо диагностируются и не теряют неизвестные данные молча."
+          ]
+        },
+        {
+          "id": "NW-01-09",
+          "title": "Определить provenance, timestamps и историю изменений модели",
+          "status": "planned",
+          "deliverable": "Расширение контракта модели",
+          "acceptance": [
+            "Происхождение и версия изменений представлены явно; порядок событий воспроизводим."
+          ]
+        },
+        {
+          "id": "NW-01-10",
+          "title": "Стабилизировать публичные API и контракт ошибок",
+          "status": "planned",
+          "deliverable": "API contract и тесты совместимости",
+          "acceptance": [
+            "Публичные функции, входы, выходы и коды ошибок документированы и покрыты тестами."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "NW-P2",
+      "name": "Causal Intelligence Engine",
+      "status": "planned",
+      "goal": "Научить ядро объяснять причинные цепочки, находить логические и структурные проблемы и оценивать последствия изменений.",
+      "tasks": [
+        {
+          "id": "NW-02-01",
+          "title": "Построить анализ достижимости и недостижимых состояний",
+          "status": "planned",
+          "deliverable": "Модуль reachability и diagnostics",
+          "acceptance": [
+            "Начальные состояния и переходы определены явно; недостижимость не выводится без заданной модели старта."
+          ]
+        },
+        {
+          "id": "NW-02-02",
+          "title": "Реализовать поиск компонент сильной связности и классификацию циклов",
+          "status": "planned",
+          "deliverable": "Модуль SCC/cycle analysis",
+          "acceptance": [
+            "Циклы отличаются от гарантированно бесконечного исполнения; учитываются bounded repetition и termination policy."
+          ]
+        },
+        {
+          "id": "NW-02-03",
+          "title": "Реализовать анализ причинных путей и объяснимые трассы",
+          "status": "planned",
+          "deliverable": "Path explanation API",
+          "acceptance": [
+            "Для результата возвращаются упорядоченные связи, узлы и причины выбора пути."
+          ]
+        },
+        {
+          "id": "NW-02-04",
+          "title": "Реализовать impact analysis для изменяемого узла/связи",
+          "status": "planned",
+          "deliverable": "Impact analysis API",
+          "acceptance": [
+            "Возвращаются затронутые downstream-элементы, ограничения и наблюдения с объяснением зависимости."
+          ]
+        },
+        {
+          "id": "NW-02-05",
+          "title": "Добавить диагностику противоречивых ограничений",
+          "status": "planned",
+          "deliverable": "Constraint conflict analyzer",
+          "acceptance": [
+            "Поддерживаются только формально определённые типы ограничений; неизвестные выражения не исполняются через eval."
+          ]
+        },
+        {
+          "id": "NW-02-06",
+          "title": "Ввести структурированные диагностические сообщения",
+          "status": "planned",
+          "deliverable": "Diagnostic contract",
+          "acceptance": [
+            "Каждая диагностика имеет code, severity, explanation, affectedIds, trace и remediation."
+          ]
+        },
+        {
+          "id": "NW-02-07",
+          "title": "Добавить предложения исправлений без автоматического применения",
+          "status": "planned",
+          "deliverable": "Remediation proposal API",
+          "acceptance": [
+            "Предложения содержат обоснование и проходят повторную валидацию после явного применения."
+          ]
+        },
+        {
+          "id": "NW-02-08",
+          "title": "Покрыть анализатор тестами и граничными сценариями",
+          "status": "planned",
+          "deliverable": "Расширенный набор unit/property tests",
+          "acceptance": [
+            "Проверены циклы, недостижимость, конфликты, impact, пустые графы и некорректные ссылки."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "NW-P3",
+      "name": "Scenario Simulation и Evidence",
+      "status": "planned",
+      "goal": "Проверять модель на сценариях до компиляции и реального исполнения.",
+      "tasks": [
+        {
+          "id": "NW-03-01",
+          "title": "Определить язык сценариев Given/When/Then",
+          "status": "planned",
+          "deliverable": "Scenario specification",
+          "acceptance": [
+            "Сценарии типизированы и имеют детерминированную семантику."
+          ]
+        },
+        {
+          "id": "NW-03-02",
+          "title": "Реализовать пошаговую симуляцию причинной цепочки",
+          "status": "planned",
+          "deliverable": "Simulation engine",
+          "acceptance": [
+            "Симуляция изолирована от внешних побочных эффектов и воспроизводима."
+          ]
+        },
+        {
+          "id": "NW-03-03",
+          "title": "Создать execution trace и временную шкалу",
+          "status": "planned",
+          "deliverable": "Trace/evidence model",
+          "acceptance": [
+            "Каждый переход связан с исходным элементом модели и временем симуляции."
+          ]
+        },
+        {
+          "id": "NW-03-04",
+          "title": "Связать требования с тестами и доказательствами",
+          "status": "planned",
+          "deliverable": "Evidence mapping",
+          "acceptance": [
+            "Для каждого проверяемого intent можно увидеть покрытие и недостающие доказательства."
+          ]
+        },
+        {
+          "id": "NW-03-05",
+          "title": "Добавить анализ ресурсов и предельных условий",
+          "status": "planned",
+          "deliverable": "Resource analysis",
+          "acceptance": [
+            "Оценки отделены от измерений; неопределённость и допущения отображаются явно."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "NW-P4",
+      "name": "NeuroWeave IR и компиляционный конвейер",
+      "status": "planned",
+      "goal": "Преобразовывать проверенную модель в платформенно-независимое промежуточное представление.",
+      "tasks": [
+        {
+          "id": "NW-04-01",
+          "title": "Специфицировать NeuroWeave IR",
+          "status": "planned",
+          "deliverable": "IR specification и schema",
+          "acceptance": [
+            "Описаны операции, типы, эффекты, зависимости, ресурсы, provenance и наблюдаемость."
+          ]
+        },
+        {
+          "id": "NW-04-02",
+          "title": "Реализовать lowering из модели в IR",
+          "status": "planned",
+          "deliverable": "Model-to-IR compiler",
+          "acceptance": [
+            "Невалидная модель не компилируется; diagnostics ссылаются на исходные ID."
+          ]
+        },
+        {
+          "id": "NW-04-03",
+          "title": "Добавить IR verifier",
+          "status": "planned",
+          "deliverable": "IR validation module",
+          "acceptance": [
+            "Проверяются типы, ссылки, порядок, capabilities и ограничения исполнения."
+          ]
+        },
+        {
+          "id": "NW-04-04",
+          "title": "Создать первый ограниченный backend",
+          "status": "planned",
+          "deliverable": "Reference backend",
+          "acceptance": [
+            "Поддерживаемый поднабор языка задокументирован; неподдерживаемые операции отклоняются."
+          ]
+        },
+        {
+          "id": "NW-04-05",
+          "title": "Обеспечить детерминированное воспроизведение",
+          "status": "planned",
+          "deliverable": "Replay tests",
+          "acceptance": [
+            "Одинаковые входы и версия модели дают одинаковый результат в заданном окружении."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "NW-P5",
+      "name": "Визуальная среда NeuroWeave",
+      "status": "planned",
+      "goal": "Создать интерактивную визуальную рабочую среду, где пять линз показывают одну семантическую модель.",
+      "tasks": [
+        {
+          "id": "NW-05-01",
+          "title": "Спроектировать UX архитектуру пяти синхронизированных линз",
+          "status": "planned",
+          "deliverable": "UX specification и wireframes",
+          "acceptance": [
+            "Переключение линз не создаёт независимые и расходящиеся модели."
+          ]
+        },
+        {
+          "id": "NW-05-02",
+          "title": "Создать рабочее поле с перемещением, масштабированием и навигацией",
+          "status": "planned",
+          "deliverable": "Interactive workspace prototype",
+          "acceptance": [
+            "Поддерживаются большие графы, выбор и навигация с клавиатуры."
+          ]
+        },
+        {
+          "id": "NW-05-03",
+          "title": "Реализовать создание и редактирование семантических элементов",
+          "status": "planned",
+          "deliverable": "Node/relation editor",
+          "acceptance": [
+            "Редактирование проходит через команды application layer и валидируется."
+          ]
+        },
+        {
+          "id": "NW-05-04",
+          "title": "Создать панель свойств и объяснение семантики",
+          "status": "planned",
+          "deliverable": "Inspector and explanation panel",
+          "acceptance": [
+            "Пользователь видит смысл, ограничения, происхождение и последствия элемента."
+          ]
+        },
+        {
+          "id": "NW-05-05",
+          "title": "Добавить undo/redo и журнал изменений",
+          "status": "planned",
+          "deliverable": "Command history",
+          "acceptance": [
+            "История воспроизводима и не нарушает целостность модели."
+          ]
+        },
+        {
+          "id": "NW-05-06",
+          "title": "Реализовать импорт, экспорт и сохранение проектов",
+          "status": "planned",
+          "deliverable": "Project persistence",
+          "acceptance": [
+            "Экспорт соответствует schema; импорт невалидных данных безопасно отклоняется."
+          ]
+        },
+        {
+          "id": "NW-05-07",
+          "title": "Проверить доступность и производительность интерфейса",
+          "status": "planned",
+          "deliverable": "Accessibility/performance report",
+          "acceptance": [
+            "Ключевые операции доступны с клавиатуры; производительность измерена на тестовых графах."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "NW-P6",
+      "name": "AI-assisted synthesis и совместная работа",
+      "status": "planned",
+      "goal": "Подключить AI как объяснимый слой проектирования и контролируемого предложения изменений.",
+      "tasks": [
+        {
+          "id": "NW-06-01",
+          "title": "Специфицировать Patch Proposal",
+          "status": "planned",
+          "deliverable": "Proposal schema",
+          "acceptance": [
+            "Предложение содержит base version, operations, assumptions, affected constraints и validation plan."
+          ]
+        },
+        {
+          "id": "NW-06-02",
+          "title": "Реализовать diff, preview и impact review",
+          "status": "planned",
+          "deliverable": "Proposal review flow",
+          "acceptance": [
+            "До применения видны все изменения и их последствия."
+          ]
+        },
+        {
+          "id": "NW-06-03",
+          "title": "Реализовать безопасное применение и отклонение предложений",
+          "status": "planned",
+          "deliverable": "Proposal application service",
+          "acceptance": [
+            "Проверяются версия основы, полномочия и все затронутые ограничения."
+          ]
+        },
+        {
+          "id": "NW-06-04",
+          "title": "Добавить конфликт версий и восстановление",
+          "status": "planned",
+          "deliverable": "Conflict resolution",
+          "acceptance": [
+            "Устаревшее предложение не перезаписывает новые изменения молча."
+          ]
+        },
+        {
+          "id": "NW-06-05",
+          "title": "Оценить качество AI-предложений на эталонных задачах",
+          "status": "planned",
+          "deliverable": "Evaluation benchmark",
+          "acceptance": [
+            "Есть воспроизводимые метрики корректности, полезности и частоты ложных предложений."
+          ]
+        },
+        {
+          "id": "NW-06-06",
+          "title": "Определить совместную работу и авторство",
+          "status": "planned",
+          "deliverable": "Collaboration/provenance design",
+          "acceptance": [
+            "Изменения имеют автора, версию, происхождение и разрешимую историю конфликтов."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "NW-P7",
+      "name": "Runtime, безопасность и backend SDK",
+      "status": "planned",
+      "goal": "Обеспечить безопасное выполнение с управлением возможностями, ресурсами и внешними эффектами.",
+      "tasks": [
+        {
+          "id": "NW-07-01",
+          "title": "Специфицировать Capability Broker и модель полномочий",
+          "status": "planned",
+          "deliverable": "Security contract",
+          "acceptance": [
+            "Каждое внешнее действие требует минимальной явной capability."
+          ]
+        },
+        {
+          "id": "NW-07-02",
+          "title": "Реализовать runtime scheduler и отмену",
+          "status": "planned",
+          "deliverable": "Runtime prototype",
+          "acceptance": [
+            "Есть timeout, cancellation, bounded retries и лимиты ресурсов."
+          ]
+        },
+        {
+          "id": "NW-07-03",
+          "title": "Определить идемпотентность, компенсации и обработку частичных отказов",
+          "status": "planned",
+          "deliverable": "Effect/retry semantics",
+          "acceptance": [
+            "Повтор не создаёт неучтённых дубликатов; компенсации явно моделируются."
+          ]
+        },
+        {
+          "id": "NW-07-04",
+          "title": "Создать plugin/backend SDK и sandbox contract",
+          "status": "planned",
+          "deliverable": "SDK specification",
+          "acceptance": [
+            "Плагины изолированы и не получают полномочия по умолчанию."
+          ]
+        },
+        {
+          "id": "NW-07-05",
+          "title": "Добавить audit trail, подпись моделей и политики доступа",
+          "status": "planned",
+          "deliverable": "Security/audit subsystem",
+          "acceptance": [
+            "Критические изменения и внешние действия имеют проверяемый след."
+          ]
+        },
+        {
+          "id": "NW-07-06",
+          "title": "Провести threat modeling и security testing",
+          "status": "planned",
+          "deliverable": "Threat model and security report",
+          "acceptance": [
+            "Угрозы, границы доверия и меры защиты задокументированы и протестированы."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "NW-P8",
+      "name": "Исследовательское развитие к горизонту 2050",
+      "status": "planned",
+      "goal": "Исследовать новые формы взаимодействия и масштабирования без преждевременных обещаний.",
+      "tasks": [
+        {
+          "id": "NW-08-01",
+          "title": "Исследовать пространственное и мультимодальное проектирование",
+          "status": "planned",
+          "deliverable": "Research prototype",
+          "acceptance": [
+            "Новые режимы ввода отображаются в ту же каноническую модель."
+          ]
+        },
+        {
+          "id": "NW-08-02",
+          "title": "Исследовать цифровые двойники и модели реального мира",
+          "status": "planned",
+          "deliverable": "Digital twin research",
+          "acceptance": [
+            "Определены границы симуляции, достоверность данных и неопределённость."
+          ]
+        },
+        {
+          "id": "NW-08-03",
+          "title": "Исследовать инкрементальную формальную верификацию",
+          "status": "planned",
+          "deliverable": "Incremental verification prototype",
+          "acceptance": [
+            "Проверяются только затронутые области без потери корректности."
+          ]
+        },
+        {
+          "id": "NW-08-04",
+          "title": "Исследовать адаптивные интерфейсы и совместное проектирование AI",
+          "status": "planned",
+          "deliverable": "Adaptive collaboration prototype",
+          "acceptance": [
+            "Адаптация интерфейса не меняет семантику модели и сохраняет аудит действий."
+          ]
+        },
+        {
+          "id": "NW-08-05",
+          "title": "Публиковать экспериментальные результаты и пересматривать гипотезы",
+          "status": "planned",
+          "deliverable": "Research reports",
+          "acceptance": [
+            "Каждый вывод подкреплён воспроизводимыми экспериментами и ограничениями."
+          ]
+        }
+      ]
+    }
+  ],
+  "release_gates": [
+    {
+      "id": "GATE-CORE",
+      "required_before": "NW-P2",
+      "checks": [
+        "schema validation",
+        "stable public API",
+        "unit tests",
+        "CI success"
+      ]
+    },
+    {
+      "id": "GATE-ANALYSIS",
+      "required_before": "NW-P3",
+      "checks": [
+        "causal diagnostics",
+        "reachability/cycle tests",
+        "conflict tests",
+        "impact analysis tests"
+      ]
+    },
+    {
+      "id": "GATE-SIMULATION",
+      "required_before": "NW-P4",
+      "checks": [
+        "deterministic scenarios",
+        "isolated side effects",
+        "trace evidence"
+      ]
+    },
+    {
+      "id": "GATE-IR",
+      "required_before": "NW-P5 production integration",
+      "checks": [
+        "IR schema",
+        "compiler validation",
+        "backend conformance",
+        "replay tests"
+      ]
+    },
+    {
+      "id": "GATE-RUNTIME",
+      "required_before": "production release",
+      "checks": [
+        "capability enforcement",
+        "resource limits",
+        "audit trail",
+        "security review"
+      ]
+    }
+  ],
+  "definition_of_done": [
+    "Изменения записаны в целевую ветку.",
+    "Изменения проверены diff и на отсутствие случайных затрагиваний.",
+    "Для новой логики добавлены автоматические тесты.",
+    "Локальные checks и GitHub Actions завершились успешно либо ограничения явно зафиксированы.",
+    "Документация и PROGRESS.json синхронизированы с фактическим результатом."
+  ]
+}
