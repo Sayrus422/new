@@ -85,4 +85,4 @@ Counterfactual exploration is documented in [COUNTERFACTUAL.md](./COUNTERFACTUAL
 
 The Uncertainty Surface combines simulation, evidence, resource and constraint uncertainty without collapsing unknown, indeterminate, unproven, conflicting and stale into one score. See [UNCERTAINTY.md](./UNCERTAINTY.md).
 
-Intent preservation and semantic drift detection are specified in [INTENT-DRIFT.md](./INTENT-DRIFT.md); implementation is not started.
+Intent preservation and semantic drift detection are provided by `createIntentBaseline`, `validateIntentBaseline` and `analyzeIntentDrift`. The design, API boundaries and limitations are documented in [INTENT-DRIFT.md](./INTENT-DRIFT.md), with normative baseline and result schemas under `schema/`.
