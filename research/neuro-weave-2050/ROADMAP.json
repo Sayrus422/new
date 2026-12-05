@@ -1,7 +1,7 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "ROADMAP",
-  "document_version": "1.0.0",
+  "document_version": "1.0.1",
   "schema_version": "neuro-weave/roadmap@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
@@ -54,7 +54,7 @@
     {
       "id": "NW-P0",
       "name": "Формализация концепции и исследовательская база",
-      "status": "in_progress",
+      "status": "completed",
       "goal": "Зафиксировать терминологию, принципы и отличия NeuroWeave, определить проверяемые гипотезы.",
       "tasks": [
         {
@@ -96,7 +96,7 @@
         {
           "id": "NW-00-05",
           "title": "Сформировать терминологический словарь",
-          "status": "planned",
+          "status": "completed",
           "deliverable": "research/neuro-weave-2050/GLOSSARY.md",
           "acceptance": [
             "Для ключевых терминов заданы определения, допустимые синонимы и запрещённые неоднозначности."
@@ -105,7 +105,7 @@
         {
           "id": "NW-00-06",
           "title": "Провести сравнительный обзор визуальных, декларативных и причинных парадигм",
-          "status": "planned",
+          "status": "completed",
           "deliverable": "research/neuro-weave-2050/RELATED-WORK.md",
           "acceptance": [
             "Сравнение основано на проверяемых источниках; отличия NeuroWeave не преувеличены."
@@ -114,13 +114,14 @@
         {
           "id": "NW-00-07",
           "title": "Сформулировать исследовательские гипотезы и метрики",
-          "status": "planned",
+          "status": "completed",
           "deliverable": "research/neuro-weave-2050/RESEARCH-HYPOTHESES.md",
           "acceptance": [
             "Для каждой гипотезы указаны эксперимент, метрика и критерий опровержения."
           ]
         }
-      ]
+      ],
+      "completion_note": "Все задачи этапа 0 закрыты: терминология, сравнительный обзор и проверяемые гипотезы записаны в отдельных документах."
     },
     {
       "id": "NW-P1",
