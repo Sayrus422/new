@@ -1,19 +1,19 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "PROGRESS",
-  "document_version": "1.0.3",
+  "document_version": "1.0.4",
   "schema_version": "neuro-weave/progress@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
   "baseline_commit": "5ab8a99c2ebf8a804007f984ce8dfb28eb116832",
   "last_updated": "2026-12-05",
   "overall_status": "in_progress",
-  "overall_completion_percent": 27,
+  "overall_completion_percent": 29,
   "calculation": {
     "method": "completed_tasks / total_tasks * 100",
-    "completed_tasks": 16,
+    "completed_tasks": 17,
     "total_tasks": 59,
-    "percent_exact": 27.12,
+    "percent_exact": 28.81,
     "note": "Подсчёт ведётся по всем задачам ROADMAP.json; этапы и задачи без подтверждённых результатов не засчитываются."
   },
   "baseline_evidence": {
@@ -101,6 +101,27 @@
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47524859763",
       "result": "success",
       "tests_passed": 41
+    },
+    "public_api": {
+      "contract": "packages/neuro-weave-core/API.md",
+      "tests": "packages/neuro-weave-core/test/api.test.js",
+      "shared_error": "packages/neuro-weave-core/src/errors.js",
+      "model_factory": "packages/neuro-weave-core/src/model.js",
+      "graph_api": "packages/neuro-weave-core/src/graph.js",
+      "validator": "packages/neuro-weave-core/src/validator.js",
+      "workflow_run_id": "47525403822",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47525403822",
+      "result": "success",
+      "tests_passed": 51,
+      "capabilities": [
+        "documented ESM export surface",
+        "shared NeuroWeaveError base",
+        "stable factory and graph error codes",
+        "strict model/node/relation field validation",
+        "strict JSON value checks",
+        "stable model validation issue codes",
+        "API export contract tests"
+      ]
     }
   },
   "phase_status": [
@@ -111,12 +132,13 @@
     },
     {
       "phase_id": "NW-P1",
-      "status": "in_progress",
-      "note": "NW-01-07, NW-01-08 и NW-01-09 завершены. Формат модели, миграции и отдельный provenance/history ledger реализованы; остаётся стабилизация публичного API и ошибок."
+      "status": "completed",
+      "note": "Этап P1 завершён: каноническая модель, JSON Schema, миграции, provenance/history и публичный API с единым контрактом ошибок реализованы и проверены."
     },
     {
       "phase_id": "NW-P2",
-      "status": "not_started"
+      "status": "in_progress",
+      "note": "Начат Causal Intelligence Engine. Следующая задача — достижимость и недостижимые состояния с явным описанием начальных состояний."
     },
     {
       "phase_id": "NW-P3",
@@ -226,7 +248,8 @@
     },
     {
       "task_id": "NW-01-10",
-      "status": "planned"
+      "status": "completed",
+      "evidence": "packages/neuro-weave-core/API.md; test/api.test.js; src/errors.js; strict model factory and validator contracts; GitHub Actions run 47525403822 success (51/51 tests)."
     },
     {
       "task_id": "NW-02-01",
@@ -398,11 +421,11 @@
     }
   ],
   "current_focus": {
-    "phase_id": "NW-P1",
-    "task_id": "NW-01-10",
-    "next_action": "Зафиксировать публичный API, сигнатуры, входные/выходные контракты и стабильные error codes; добавить API contract tests и проверить все публичные exports.",
+    "phase_id": "NW-P2",
+    "task_id": "NW-02-01",
+    "next_action": "Спроектировать и реализовать анализ достижимости для явно заданных начальных состояний и переходов; без стартового множества не классифицировать состояния как недостижимые.",
     "blocked_by": [],
-    "not_started_yet": "Causal Intelligence Engine остаётся следующим крупным этапом после завершения формального контракта, миграций, provenance и API stability."
+    "not_started_yet": "Simulation Engine, NeuroWeave IR, runtime и визуальная среда следуют после причинного анализатора."
   },
   "verification_log": [
     {
@@ -452,6 +475,15 @@
       "workflow_run_id": "47524859763",
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47524859763",
       "details": "Добавлен отдельный history@0.1 envelope, event schema, actor/provenance, canonical timestamps, contiguous sequence and version chain, before/after changes, immutable snapshots and strict JSON validation. Исправлен тестовый дефект duplicate event ID после неуспешных CI запусков; итоговый CI прошёл: 41/41 tests."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "public_api_stabilization",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47525403822",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47525403822",
+      "details": "Зафиксирован публичный ESM export surface и API.md; введён NeuroWeaveError, MigrationError/HistoryError наследуются от него; factory/graph errors имеют стабильные codes; validator согласован с основным schema contract и защищён от malformed collection members. GitHub Actions: 51/51 tests passed."
     }
   ],
   "change_log": [
@@ -523,6 +555,20 @@
         "packages/neuro-weave-core/HISTORY.md",
         "packages/neuro-weave-core/README.md",
         "research/neuro-weave-2050/ARCHITECTURE.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-01-10 завершена, этап NW-P1 закрыт. Публичный API и контракт ошибок документированы и покрыты тестами; начат NW-P2 Causal Intelligence Engine.",
+      "files": [
+        "packages/neuro-weave-core/API.md",
+        "packages/neuro-weave-core/test/api.test.js",
+        "packages/neuro-weave-core/src/errors.js",
+        "packages/neuro-weave-core/src/model.js",
+        "packages/neuro-weave-core/src/graph.js",
+        "packages/neuro-weave-core/src/validator.js",
         "research/neuro-weave-2050/ROADMAP.json",
         "research/neuro-weave-2050/PROGRESS.json"
       ]
