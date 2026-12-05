@@ -31,10 +31,13 @@ function equalJson(left, right) {
 function collectRemovedPaths(before, after, path = "") {
   const removed = [];
   if (Array.isArray(before) && Array.isArray(after)) {
+    const matchedAfter = new Set();
     for (let index = 0; index < before.length; index += 1) {
-      const nextPath = `${path}/${index}`;
-      if (index >= after.length) removed.push(nextPath);
-      else removed.push(...collectRemovedPaths(before[index], after[index], nextPath));
+      const match = after.findIndex((candidate, candidateIndex) =>
+        !matchedAfter.has(candidateIndex) && equalJson(before[index], candidate)
+      );
+      if (match === -1) removed.push(`${path}/${index}`);
+      else matchedAfter.add(match);
     }
     return removed;
   }
