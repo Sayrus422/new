@@ -12,7 +12,7 @@ const server=http.createServer(async(request,response)=>{
     const pathname=decodeURIComponent(new URL(request.url,"http://localhost").pathname);
     const relative=pathname==="/"
       ?"packages/neuro-weave-workspace/index.html"
-      :pathname.replace(/^\\/+/, "");
+      :pathname.startsWith("/")?pathname.slice(1):pathname;
     const file=path.resolve(repositoryRoot,relative);
     const allowed=allowedRoots.some(root=>file===root||file.startsWith(root+path.sep));
     if(!allowed){response.writeHead(403);response.end("Forbidden");return}
@@ -24,4 +24,4 @@ const server=http.createServer(async(request,response)=>{
   }
 });
 const port=Number(process.env.PORT??4173);
-server.listen(port,"127.0.0.1",()=>process.stdout.write(`NeuroWeave workspace: http://127.0.0.1:${port}\\n`));
+server.listen(port,"127.0.0.1",()=>process.stdout.write("NeuroWeave workspace: http://127.0.0.1:"+port+"\\n"));
