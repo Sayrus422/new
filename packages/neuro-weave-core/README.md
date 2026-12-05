@@ -3,51 +3,28 @@
 Zero-dependency JavaScript reference implementation of the initial NeuroWeave semantic model.
 
 ## Requirements
-
 - Node.js 20+
 
 ## Run checks
-
 ```bash
-npm test
 npm run check
+npm test
 ```
+
+## Canonical model contract
+The current format is `neuro-weave/model@0.1`. Its normative JSON Schema uses JSON Schema Draft 2020-12: `schema/neuro-weave-model.schema.json`. Compatibility rules are in `schema/COMPATIBILITY.md`.
+
+The schema closes model, node, and relation objects to unknown fields. `metadata` and `node.properties` remain extensible JSON objects, except constraint payloads, which use three declared variants. `model.version` is the revision number of an individual model, not the schema version. An incompatible format change requires a new `schema` identifier and an explicit migration.
 
 ## API
-
 ```js
-import {
-  createModel,
-  createNode,
-  createRelation,
-  validateModel
-} from "./src/index.js";
-
+import { createModel, createNode, createRelation, validateModel } from "./src/index.js";
 const model = createModel({
-  id: "example",
-  name: "Example Intent Field",
-  nodes: [
-    createNode({ id: "goal", type: "intent", label: "Deliver a safe result" }),
-    createNode({ id: "resource", type: "entity", label: "Resource" })
-  ],
-  relations: [
-    createRelation({
-      id: "goal-resource",
-      source: "goal",
-      target: "resource",
-      type: "requires"
-    })
-  ]
+ id: "example", name: "Example Intent Field",
+ nodes: [createNode({ id: "goal", type: "intent", label: "Deliver a safe result" }), createNode({ id: "resource", type: "entity", label: "Resource" })],
+ relations: [createRelation({ id: "goal-resource", source: "goal", target: "resource", type: "requires" })]
 });
-
-const report = validateModel(model);
-console.log(report);
+console.log(validateModel(model));
 ```
 
-## Initial constraint kinds
-
-- `requires-causal-path`: requires a path using causes, requires, or depends-on relations.
-- `requires-capability`: requires a referenced capability node.
-- `max-retries`: requires a non-negative integer retry limit.
-
-The validator is deliberately conservative. It reports unsupported constraint kinds as errors rather than pretending to understand them.
+The semantic validator remains dependency-free. The JSON Schema is the normative interchange contract for external schema validators; its vocabulary and structure are covered by the core test suite.
