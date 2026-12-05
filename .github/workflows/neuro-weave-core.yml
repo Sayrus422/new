@@ -36,6 +36,8 @@ jobs:
         run: npm --prefix packages/neuro-weave-workspace run check
       - name: Unit tests
         run: npm --prefix packages/neuro-weave-workspace test
+      - name: Deterministic Patch Proposal benchmark
+        run: npm --prefix packages/neuro-weave-workspace run benchmark:proposals
 
   browser:
     runs-on: ubuntu-latest
