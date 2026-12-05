@@ -13,6 +13,7 @@ const expected = [
   "createExecutionTrace", "validateExecutionTrace",
   "buildEvidenceMap",
   "createResourceProfile", "validateResourceProfile", "analyzeResourceBudget",
+  "createCounterfactualBranch", "validateCounterfactualCheckpoint", "simulateCounterfactualBranch", "compareCounterfactualBranches",
   "simulateScenario",
   "analyzeConstraintConflicts",
   "appendModelEvent", "buildAdjacency", "createMigrationRegistry",
