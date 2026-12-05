@@ -306,12 +306,15 @@ export function analyzeIntentDrift(baseline, currentModel, { evidenceMaps = [], 
     const baselineEvidenceComplete = prior.evidence.criteria
       .filter(item => item.required)
       .every(item => item.status === "covered");
-    const evidenceUnchanged = prior.fingerprints.evidence === current?.fingerprints.evidence;
+    const presentationUnchanged = prior.fingerprints.presentation === current?.fingerprints.presentation;
     const addedRequiredUnproven = criterionResults.some(item => item.baseline === false && item.required && item.status !== "preserved");
+    const currentEvidenceComplete = required.length > 0 && required.every(item => item.status === "preserved");
+    const outsideIntentRegion = !semanticChanged && presentationUnchanged &&
+      baseline.modelRef.digest !== contentDigest(currentModel) &&
+      baselineEvidenceComplete && currentEvidenceComplete && !addedRequiredUnproven;
     const status = hasContractBreak || hasFailure ? "violated"
+      : outsideIntentRegion ? "out-of-scope"
       : allCovered && !addedRequiredUnproven ? "preserved"
-      : !semanticChanged && baseline.modelRef.digest !== contentDigest(currentModel) &&
-        baselineEvidenceComplete && evidenceUnchanged ? "out-of-scope"
       : "unproven";
     results.push({
       intentId: prior.intentId,
