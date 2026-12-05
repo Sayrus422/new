@@ -1,19 +1,19 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "PROGRESS",
-  "document_version": "1.0.0",
+  "document_version": "1.0.1",
   "schema_version": "neuro-weave/progress@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
   "baseline_commit": "5ab8a99c2ebf8a804007f984ce8dfb28eb116832",
   "last_updated": "2026-12-05",
-  "overall_status": "planning_baseline",
-  "overall_completion_percent": 22,
+  "overall_status": "in_progress",
+  "overall_completion_percent": 24,
   "calculation": {
     "method": "completed_tasks / total_tasks * 100",
-    "completed_tasks": 13,
+    "completed_tasks": 14,
     "total_tasks": 59,
-    "percent_exact": 22.03,
+    "percent_exact": 23.73,
     "note": "Подсчёт ведётся по всем задачам ROADMAP.json; этапы и задачи без подтверждённых результатов не засчитываются."
   },
   "baseline_evidence": {
@@ -41,6 +41,17 @@
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47521986767",
       "result": "success",
       "scope_note": "Успешный workflow проверил первый срез ядра. После него обновлялась документация; новые JSON-файлы ещё не проходили отдельную автоматическую проверку."
+    },
+    "schema_contract": {
+      "schema": "packages/neuro-weave-core/schema/neuro-weave-model.schema.json",
+      "compatibility": "packages/neuro-weave-core/schema/COMPATIBILITY.md",
+      "tests": "packages/neuro-weave-core/test/schema.test.js",
+      "standard": "JSON Schema Draft 2020-12",
+      "model_format": "neuro-weave/model@0.1",
+      "workflow_run_id": "47523872850",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47523872850",
+      "result": "success",
+      "note": "CI проверил синтаксис пакета и тесты контракта; тесты проверяют структуру схемы и согласованность словаря типов. Полноценный запуск внешнего JSON Schema validator пока не подключён."
     }
   },
   "phase_status": [
@@ -52,7 +63,7 @@
     {
       "phase_id": "NW-P1",
       "status": "in_progress",
-      "note": "Есть рабочий первый срез ядра и успешный CI; полная schema, миграции и стабилизация API впереди."
+      "note": "NW-01-07 завершена: формальная JSON Schema 0.1 и правила совместимости добавлены; далее — миграционный механизм."
     },
     {
       "phase_id": "NW-P2",
@@ -151,7 +162,8 @@
     },
     {
       "task_id": "NW-01-07",
-      "status": "planned"
+      "status": "completed",
+      "evidence": "packages/neuro-weave-core/schema/neuro-weave-model.schema.json; schema/COMPATIBILITY.md; test/schema.test.js; GitHub Actions run 47523872850 success."
     },
     {
       "task_id": "NW-01-08",
@@ -336,8 +348,8 @@
   ],
   "current_focus": {
     "phase_id": "NW-P1",
-    "task_id": "NW-01-07",
-    "next_action": "Описать полную JSON Schema модели NeuroWeave и правила совместимости версий, затем добавить проверку schema в тестовый контур.",
+    "task_id": "NW-01-08",
+    "next_action": "Спроектировать и реализовать явный реестр миграций моделей между версиями с диагностикой неизвестных полей и тестовыми fixtures.",
     "blocked_by": [],
     "not_started_yet": "Causal Intelligence Engine остаётся следующим крупным этапом после закрытия формального контракта модели."
   },
@@ -362,6 +374,15 @@
       "workflow_run_id": "47522997043",
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47522997043",
       "details": "Syntax check и unit tests завершились успешно после добавления исследовательских документов и обновления реестра прогресса."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "model_schema_and_compatibility",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47523872850",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47523872850",
+      "details": "Добавлена JSON Schema Draft 2020-12 для neuro-weave/model@0.1, документированы правила совместимости; schema.test.js проверяет JSON Schema contract, vocabulary, strict object boundaries и supported constraint variants. GitHub Actions syntax check и unit tests завершились успешно."
     }
   ],
   "change_log": [
@@ -396,6 +417,18 @@
       "change": "Подтверждён GitHub Actions run #12: syntax check и unit tests успешны.",
       "files": [
         ".github/workflows/neuro-weave-core.yml"
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "change": "Добавлен формальный JSON Schema контракт 0.1 и правила совместимости версий; NW-01-07 закрыта после успешного CI.",
+      "files": [
+        "packages/neuro-weave-core/schema/neuro-weave-model.schema.json",
+        "packages/neuro-weave-core/schema/COMPATIBILITY.md",
+        "packages/neuro-weave-core/test/schema.test.js",
+        "packages/neuro-weave-core/README.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
       ]
     }
   ],
