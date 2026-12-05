@@ -1,0 +1,38 @@
+{
+ "$schema":"https://json-schema.org/draft/2020-12/schema",
+ "$id":"https://vornexis.dev/neuro-weave/schema/history-0.1.json",
+ "title":"NeuroWeave Model History 0.1",
+ "type":"object","additionalProperties":false,
+ "required":["schema","modelId","initialVersion","currentVersion","events"],
+ "properties":{
+  "schema":{"const":"neuro-weave/history@0.1"},
+  "modelId":{"type":"string","minLength":1,"pattern":"\\S"},
+  "initialVersion":{"type":"integer","minimum":1},
+  "currentVersion":{"type":"integer","minimum":1},
+  "events":{"type":"array","items":{"$ref":"#/$defs/event"}}
+ },
+ "$defs":{
+  "jsonValue":{"anyOf":[{"type":"null"},{"type":"boolean"},{"type":"number"},{"type":"string"},{"type":"array","items":{"$ref":"#/$defs/jsonValue"}},{"type":"object","additionalProperties":{"$ref":"#/$defs/jsonValue"}}]},
+  "event":{
+   "type":"object","additionalProperties":false,
+   "required":["eventId","sequence","modelId","baseVersion","modelVersion","occurredAt","actor","provenance","action","changes","previousEventId"],
+   "properties":{
+    "eventId":{"type":"string","minLength":1,"pattern":"\\S"},
+    "sequence":{"type":"integer","minimum":1},
+    "modelId":{"type":"string","minLength":1,"pattern":"\\S"},
+    "baseVersion":{"type":"integer","minimum":1},
+    "modelVersion":{"type":"integer","minimum":2},
+    "occurredAt":{"type":"string","format":"date-time"},
+    "actor":{"type":"object","additionalProperties":false,"required":["id","type"],"properties":{"id":{"type":"string","minLength":1},"type":{"enum":["user","agent","system","import","migration"]}}},
+    "provenance":{"type":"object","additionalProperties":false,"required":["source","reference"],"properties":{"source":{"enum":["user-input","ai-proposal","import","migration","system"]},"reference":{"type":"string","minLength":1}}},
+    "action":{"type":"string","minLength":1},
+    "previousEventId":{"type":["string","null"]},
+    "changes":{"type":"array","minItems":1,"items":{"oneOf":[
+     {"type":"object","additionalProperties":false,"required":["targetId","path","operation","after"],"properties":{"targetId":{"type":"string","minLength":1},"path":{"type":"string","minLength":1},"operation":{"const":"add"},"after":{"$ref":"#/$defs/jsonValue"}}},
+     {"type":"object","additionalProperties":false,"required":["targetId","path","operation","before"],"properties":{"targetId":{"type":"string","minLength":1},"path":{"type":"string","minLength":1},"operation":{"const":"remove"},"before":{"$ref":"#/$defs/jsonValue"}}},
+     {"type":"object","additionalProperties":false,"required":["targetId","path","operation","before","after"],"properties":{"targetId":{"type":"string","minLength":1},"path":{"type":"string","minLength":1},"operation":{"const":"replace"},"before":{"$ref":"#/$defs/jsonValue"},"after":{"$ref":"#/$defs/jsonValue"}}}
+    ]}}
+   }
+  }
+ }
+}
