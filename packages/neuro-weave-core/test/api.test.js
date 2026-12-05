@@ -8,6 +8,7 @@ const expected = [
   "explainCausalPath",
   "analyzeImpact",
   "createDiagnostic", "normalizeDiagnostic", "validateDiagnostic",
+  "generateRemediationProposals", "reviewRemediationProposal", "validateRemediationProposal",
   "analyzeConstraintConflicts",
   "appendModelEvent", "buildAdjacency", "createMigrationRegistry",
   "createModel", "createModelEvent", "createModelHistory", "createNode",
