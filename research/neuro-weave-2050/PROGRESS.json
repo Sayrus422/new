@@ -1059,7 +1059,7 @@
   "current_focus": {
     "phase_id": "NW-P5",
     "task_id": "NW-05-07",
-    "next_action": "Run browser-level verification of the full workspace flow: create/edit/delete, relation constraints, undo/redo, save/restore, JSON export/import and tamper rejection. Then audit keyboard/screen-reader semantics, focus visibility, contrast, responsive layout and graph performance; record measured results and fix verified issues.",
+    "next_action": "Add a Chromium browser E2E job to exercise editor, constraints, Undo/Redo, local save/restore, JSON export/import and tamper rejection. Then capture browser errors and run keyboard/contrast/responsive/performance checks; publish a measured audit report.",
     "blocked_by": []
   },
   "verification_log": [
@@ -2210,6 +2210,17 @@
         "research/neuro-weave-2050/PROGRESS.json"
       ],
       "verification": "GitHub Actions run 47546944584: workspace 37/37 tests, core 256/256 tests, syntax checks passed. Browser E2E and formal accessibility/performance audit remain NW-05-07."
+    },
+    {
+      "date": "2026-12-05",
+      "task_id": "NW-05-07",
+      "status": "in_progress",
+      "change": "Started end-to-end browser validation and accessibility/performance audit. The existing CI only runs Node syntax/unit contracts and static DOM wiring checks; this task adds a real Chromium execution path rather than treating those tests as browser proof.",
+      "files": [
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "Project persistence CI run 47546944584 passed 37/37 workspace tests and 256/256 core tests. Browser automation and audit pending."
     }
   ]
 }
