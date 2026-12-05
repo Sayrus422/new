@@ -1,14 +1,14 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "PROGRESS",
-  "document_version": "1.3.1",
+  "document_version": "1.3.2",
   "schema_version": "neuro-weave/progress@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
   "baseline_commit": "5ab8a99c2ebf8a804007f984ce8dfb28eb116832",
   "last_updated": "2026-12-05",
   "overall_status": "in_progress",
-  "overall_completion_percent": 70.96774193548387,
+  "overall_completion_percent": 72.58064516129032,
   "calculation": {
     "method": "completed_tasks / total_tasks * 100",
     "completed_tasks": 44,
@@ -751,7 +751,8 @@
     },
     {
       "phase_id": "NW-P6",
-      "status": "not_started"
+      "status": "in_progress",
+      "note": "NW-06-01 завершена и прошла CI: строгая схема и runtime-валидация Patch Proposal с attribution, base version, assumptions, operations, affected IDs и validation plan. NW-06-02 начата: preview на изолированной копии через semantic command pipeline; CI-проверка preview ожидается."
     },
     {
       "phase_id": "NW-P7",
@@ -975,11 +976,13 @@
     },
     {
       "task_id": "NW-06-01",
-      "status": "planned"
+      "status": "completed",
+      "evidence": "packages/neuro-weave-workspace/schema/neuro-weave-patch-proposal.schema.json; src/patch-proposals.js; test/patch-proposals.test.js; PATCH-PROPOSALS.md. GitHub Actions run 47551061327: workspace 42/42, core 256/256, Chromium browser E2E success."
     },
     {
       "task_id": "NW-06-02",
-      "status": "planned"
+      "status": "in_progress",
+      "evidence": "Started src/patch-preview.js and test/patch-preview.test.js. Preview replays each operation through applySemanticCommand against isolated model/history snapshots, checks base version, and reports diff/impact/constraint analysis. CI pending."
     },
     {
       "task_id": "NW-06-03",
@@ -1058,9 +1061,9 @@
     }
   ],
   "current_focus": {
-    "phase_id": "NW-P5",
-    "task_id": "NW-05-07",
-    "next_action": "Проверить реальную навигацию и выбор файла в системном диалоге (не только открытие chooser через Enter); провести screen-reader проверки с NVDA/JAWS/VoiceOver или доступным эквивалентом; расширить контрастный аудит на hover/focus/selected/disabled состояния; добавить повторяемые frame-time измерения при pan/zoom и разнообразных распределениях связей.",
+    "phase_id": "NW-P6",
+    "task_id": "NW-06-02",
+    "next_action": "Завершить изолированный Patch Proposal preview: проверить последовательные операции, stale-version conflict, атомарный отказ при семантической ошибке, impact/constraint analysis; затем подключить review UI и отдельное явное принятие.",
     "blocked_by": []
   },
   "verification_log": [
@@ -2203,6 +2206,19 @@
         "research/neuro-weave-2050/PROGRESS.json"
       ],
       "verification": "GitHub Actions run 47550262809: browser/workspace/core all success; workspace 37/37, core 256/256. Native chooser opened by keyboard; automated file selection. Default-state contrast scan 57 elements, zero failures; 19 controls, zero unnamed."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-06-01 завершена: опубликованы строгая JSON Schema и runtime validator для Patch Proposal с model/version pinning, actor and model attribution, rationale, assumptions, typed operations, affected element/constraint IDs, validation plan and lifecycle status. NW-06-02 начата: preview service работает на изолированных копиях и повторно использует validated semantic command pipeline.",
+      "files": [
+        "packages/neuro-weave-workspace/schema/neuro-weave-patch-proposal.schema.json",
+        "packages/neuro-weave-workspace/src/patch-proposals.js",
+        "packages/neuro-weave-workspace/test/patch-proposals.test.js",
+        "packages/neuro-weave-workspace/src/patch-preview.js",
+        "packages/neuro-weave-workspace/test/patch-preview.test.js",
+        "packages/neuro-weave-workspace/PATCH-PROPOSALS.md"
+      ],
+      "verification": "NW-06-01: GitHub Actions run 47551061327 success — workspace 42/42, core 256/256, browser E2E success. NW-06-02 preview tests await CI."
     }
   ],
   "status_vocabulary": {
