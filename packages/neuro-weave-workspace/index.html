@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>NeuroWeave — Semantic Workspace</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">N</span><div><strong>NEUROWEAVE</strong><small>SEMANTIC WORKSPACE · 0.1</small></div></div>
+    <div class="project"><span class="status-dot"></span><span id="project-name">Order intelligence</span><span class="version" id="model-version">MODEL 01</span></div>
+    <div class="top-actions"><span class="readonly">VALIDATED EDITING · LOCAL SESSION</span><button id="add-node" class="quiet">+ Node</button><button id="add-relation" class="quiet">+ Relation</button><button id="reset-view" class="quiet">Reset view</button></div>
+  </header>
+  <main class="shell">
+    <nav class="lens-rail" aria-label="Semantic lenses">
+      <div class="rail-label">PERSPECTIVES</div>
+      <button class="lens active" data-lens="intent"><span class="lens-symbol">◎</span><span><b>Intent</b><small>What must be true</small></span><kbd>1</kbd></button>
+      <button class="lens" data-lens="world"><span class="lens-symbol">◇</span><span><b>World</b><small>What exists</small></span><kbd>2</kbd></button>
+      <button class="lens" data-lens="causality"><span class="lens-symbol">⌁</span><span><b>Causality</b><small>Why change happens</small></span><kbd>3</kbd></button>
+      <button class="lens" data-lens="constraints"><span class="lens-symbol">▣</span><span><b>Constraints</b><small>What must not break</small></span><kbd>4</kbd></button>
+      <button class="lens" data-lens="evidence"><span class="lens-symbol">⌖</span><span><b>Evidence</b><small>What supports a claim</small></span><kbd>5</kbd></button>
+      <div class="rail-foot"><span class="status-dot"></span>ONE CANONICAL MODEL</div>
+    </nav>
+    <section class="field-panel">
+      <div class="field-heading"><div><div class="eyebrow" id="lens-kicker">01 / INTENT FIELD</div><h1 id="lens-title">Desired outcomes</h1><p id="lens-description">Explore the goals and the elements they depend on.</p></div><div class="field-tools"><label class="search"><span>⌕</span><input id="search" type="search" placeholder="Find an element…" aria-label="Find an element"></label><button id="zoom-out" aria-label="Zoom out">−</button><span id="zoom-value">100%</span><button id="zoom-in" aria-label="Zoom in">+</button></div></div>
+      <div class="field-wrap" id="field-wrap">
+        <canvas id="semantic-field" tabindex="0" role="img" aria-label="Interactive semantic graph. Use arrow keys to navigate, plus and minus to zoom, and zero to reset."></canvas>
+        <div class="field-hint">DRAG TO MOVE <span>·</span> SCROLL TO ZOOM <span>·</span> ARROWS TO NAVIGATE</div>
+        <div class="empty-state" id="empty-state" hidden><strong>No primary elements in this lens</strong><span>Switch lenses or add matching canonical elements.</span></div>
+      </div>
+      <div class="field-footer"><span id="element-count">0 ELEMENTS</span><span id="relay-message">Lens Relay ready</span><span>CANONICAL IDS · STABLE SELECTION</span></div>
+    </section>
+    <aside class="inspector">
+      <div class="inspector-head"><div class="eyebrow">LENS RELAY / INSPECTOR</div><h2>Selection</h2><div class="edit-toolbar"><button id="edit-selected" class="quiet" disabled>Edit selected</button><button id="delete-selected" class="quiet danger" disabled>Delete</button></div><p id="edit-status" role="status" aria-live="polite">Changes are validated before commit.</p></div><section id="editor-panel" class="editor-panel" hidden><h3 id="editor-title">Edit element</h3><form id="editor-form"></form></section>
+      <div id="selection-empty" class="selection-empty"><span class="selection-icon">⌁</span><strong>Nothing selected</strong><p>Select a node or relation to inspect its canonical identity and semantic role.</p></div>
+      <div id="selection-details" hidden>
+        <div class="type-chip" id="selected-type">NODE</div><h3 id="selected-label"></h3><code id="selected-id"></code>
+        <div class="detail-section"><label>SEMANTIC TYPE</label><p id="selected-kind"></p></div>
+        <div class="detail-section"><label>PROVENANCE</label><p id="selected-provenance"></p></div>
+        <div class="detail-section"><label>PROPERTIES</label><pre id="selected-properties"></pre></div>
+        <div class="detail-section"><label>RELATIONS</label><div id="selected-relations"></div></div>
+        <div class="detail-section"><label>CROSS-LENS CONTEXT</label><div id="lens-context"></div></div>
+      </div>
+      <div class="inspector-foot"><span class="status-dot"></span>COMMANDS · VALIDATION · APPEND-ONLY HISTORY</div>
+    </aside>
+  </main>
+  <section class="navigator">
+    <div class="navigator-head"><div><div class="eyebrow">ACCESSIBLE NAVIGATION</div><strong>Canonical element list</strong></div><span id="list-count">0 items</span></div>
+    <div id="element-list" class="element-list" role="listbox" aria-label="Elements in current lens"></div>
+  </section>
+  <footer class="bottom"><span>NEUROWEAVE 2050 · INTENT FIELD + CAUSAL WEAVE</span><span>WORKSPACE STATE IS SEPARATE FROM MODEL SEMANTICS</span><span>DEMO MODEL · NO EXTERNAL EFFECTS</span></footer>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
