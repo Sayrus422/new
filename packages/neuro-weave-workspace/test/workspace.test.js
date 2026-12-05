@@ -61,8 +61,9 @@ test("Lens Relay preserves canonical selection across lens changes and explains 
   const constraints = switchWorkspaceLens(model, selected, "constraints");
   const relay = resolveLensRelay(model, constraints);
   assert.deepEqual(constraints.selection, ["charge"]);
-  assert.deepEqual(relay.outsideScope, ["charge"]);
-  assert.match(relay.message, /outside this lens/);
+  assert.deepEqual(relay.contextual, ["charge"]);
+  assert.deepEqual(relay.outsideScope, []);
+  assert.match(relay.message, /contextual element/);
   const causality = switchWorkspaceLens(model, constraints, "causality");
   assert.deepEqual(resolveLensRelay(model, causality).focused, ["charge"]);
 });
@@ -73,7 +74,7 @@ test("keyboard navigation traverses stable canonical IDs in deterministic order"
   session = navigateWorkspaceSelection(model, session, "next");
   assert.deepEqual(session.selection, ["charge"]);
   session = navigateWorkspaceSelection(model, session, "previous");
-  assert.deepEqual(session.selection, ["pending-charge"]);
+  assert.deepEqual(session.selection, ["policy-charge"]);
   session = navigateWorkspaceSelection(model, session, "next");
   assert.deepEqual(session.selection, ["charge"]);
 });
