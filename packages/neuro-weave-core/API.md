@@ -26,7 +26,7 @@ Runtime dependencies: none
   
 Impact-analysis error codes: `IMPACT_TARGET_INVALID`, `IMPACT_RELATION_TYPES_INVALID`, `IMPACT_OPTIONS_INVALID`, `IMPACT_NODE_NOT_FOUND`, `IMPACT_RELATION_NOT_FOUND`.
   
-Reachability diagnostic codes: `INITIAL_STATES_REQUIRED`, `INITIAL_STATES_INVALID`, `INITIAL_STATE_NOT_FOUND`, `TRANSITION_INPUTS_UNDEFINED`, `TRANSITION_ACTIVATION_UNDEFINED`. Cycle-analysis diagnostic codes: `CYCLE_POLICY_MISSING`, `CYCLE_POLICY_MIXED`, `CYCLE_POLICY_INVALID`, `CYCLE_TERMINATION_UNVERIFIED`. Path-explanation diagnostic codes: `PATH_ENDPOINT_INVALID`, `PATH_RELATION_TYPES_INVALID`, `PATH_ALTERNATIVE_LIMIT_INVALID`, `PATH_NOT_FOUND`. The result includes `analysisKind: "structural"`; it does not evaluate guards, effects, timers, or runtime capabilities. Simulation diagnostic codes: `SIM_TRANSITION_INPUTS_UNDEFINED`, `SIM_TRANSITION_NOT_READY`.
+Reachability diagnostic codes: `INITIAL_STATES_REQUIRED`, `INITIAL_STATES_INVALID`, `INITIAL_STATE_NOT_FOUND`, `TRANSITION_INPUTS_UNDEFINED`, `TRANSITION_ACTIVATION_UNDEFINED`. Cycle-analysis diagnostic codes: `CYCLE_POLICY_MISSING`, `CYCLE_POLICY_MIXED`, `CYCLE_POLICY_INVALID`, `CYCLE_TERMINATION_UNVERIFIED`. Path-explanation diagnostic codes: `PATH_ENDPOINT_INVALID`, `PATH_RELATION_TYPES_INVALID`, `PATH_ALTERNATIVE_LIMIT_INVALID`, `PATH_NOT_FOUND`. The result includes `analysisKind: "structural"`; it does not evaluate guards, effects, timers, or runtime capabilities. Simulation diagnostic codes: `SIM_TRANSITION_INPUTS_UNDEFINED`, `SIM_TRANSITION_NOT_READY`, `SIM_TRANSITION_BLOCKED_BY_CONSTRAINT`, `SIM_BLOCK_GUARD_UNRESOLVED`, `SIM_CAPABILITY_CONTEXT_MISSING`, `SIM_RELATION_SEMANTICS_UNRESOLVED`.
 | `createMigrationRegistry(options?)` | Creates an isolated directed migration registry. |
 | `MigrationError` | Error class with stable `code` and `details`. |
 | `createModelHistory(input)` | Creates an immutable `neuro-weave/history@0.1` envelope. |
@@ -43,7 +43,7 @@ Reachability diagnostic codes: `INITIAL_STATES_REQUIRED`, `INITIAL_STATES_INVALI
 | `validateRemediationProposal(proposal)` | Validates the proposal envelope and enforces the non-executable 0.1 contract. |
 | `createScenario(input)` | Creates a typed Given/When/Then scenario specification. |
 | `validateScenario(scenario, model?)` | Validates scenario structure and, when supplied, cross-references against a model. |
-| `simulateScenario(model, scenario)` | Runs deterministic, side-effect-free transition requests and evaluates Then assertions. |
+| `simulateScenario(model, scenario)` | Runs bounded deterministic transition requests; emits causal witness certificates and distinguishes indeterminate semantics. |
 
 ## Error contract
 
