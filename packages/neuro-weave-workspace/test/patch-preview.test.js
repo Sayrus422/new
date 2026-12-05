@@ -4,8 +4,10 @@ import {createModel,createNode,createRelation} from "../../neuro-weave-core/src/
 import {createModelHistory} from "../../neuro-weave-core/src/history.js";
 import {createPatchProposal} from "../src/patch-proposals.js";
 import {previewPatchProposal} from "../src/patch-preview.js";
-function fixture(){
- const model=createModel({id:"orders",name:"Orders",nodes:[createNode({id:"goal",type:"intent",label:"Fulfil orders"}),createNode({id:"order",type:"entity",label:"Order"}),createNode({id:"paid",type:"state",label:"Paid"})],relations:[createRelation({id:"goal-order",source:"goal",target:"order",type:"requires"}),createRelation({id:"order-paid",source:"order",target:"paid",type:"causes"})]});
+function fixture(withConstraint=false){
+ const nodes=[createNode({id:"goal",type:"intent",label:"Fulfil orders"}),createNode({id:"order",type:"entity",label:"Order"}),createNode({id:"paid",type:"state",label:"Paid"})];
+ if(withConstraint)nodes.push(createNode({id:"must-reach-paid",type:"constraint",label:"Paid must be reachable",properties:{kind:"requires-causal-path",from:"goal",to:"paid"}}));
+ const model=createModel({id:"orders",name:"Orders",nodes,relations:[createRelation({id:"goal-order",source:"goal",target:"order",type:"requires"}),createRelation({id:"order-paid",source:"order",target:"paid",type:"causes"})]});
  return {model,history:createModelHistory({modelId:model.id,initialVersion:model.version})};
 }
 function proposal(model,overrides={}){
@@ -34,6 +36,12 @@ test("rejects semantically invalid operations without returning a partial candid
 test("rejects affected IDs that do not exist in base or candidate",()=>{
  const {model,history}=fixture(),draft=proposal(model,{affectedElementIds:["ghost"]});
  assert.throws(()=>previewPatchProposal(model,history,draft),error=>error.code==="PATCH_AFFECTED_ELEMENT_UNKNOWN");
+});
+test("requires every structurally affected constraint to be declared in the review scope",()=>{
+ const {model,history}=fixture(true);
+ const paid=model.nodes.find(node=>node.id==="paid");
+ const draft=proposal(model,{operations:[{kind:"node",operation:"update",targetId:"paid",value:{...paid,label:"Settled"}}],affectedElementIds:["paid"],affectedConstraintIds:[]});
+ assert.throws(()=>previewPatchProposal(model,history,draft),error=>error.code==="PATCH_CONSTRAINT_SCOPE_INCOMPLETE");
 });
 test("applies multiple operations only in isolated sequence and returns per-step versions",()=>{
  const {model,history}=fixture(),draft=proposal(model,{operations:[
