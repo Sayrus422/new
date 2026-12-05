@@ -26,7 +26,7 @@ Runtime dependencies: none
   
 Impact-analysis error codes: `IMPACT_TARGET_INVALID`, `IMPACT_RELATION_TYPES_INVALID`, `IMPACT_OPTIONS_INVALID`, `IMPACT_NODE_NOT_FOUND`, `IMPACT_RELATION_NOT_FOUND`.
   
-Reachability diagnostic codes: `INITIAL_STATES_REQUIRED`, `INITIAL_STATES_INVALID`, `INITIAL_STATE_NOT_FOUND`, `TRANSITION_INPUTS_UNDEFINED`, `TRANSITION_ACTIVATION_UNDEFINED`. Cycle-analysis diagnostic codes: `CYCLE_POLICY_MISSING`, `CYCLE_POLICY_MIXED`, `CYCLE_POLICY_INVALID`, `CYCLE_TERMINATION_UNVERIFIED`. Path-explanation diagnostic codes: `PATH_ENDPOINT_INVALID`, `PATH_RELATION_TYPES_INVALID`, `PATH_ALTERNATIVE_LIMIT_INVALID`, `PATH_NOT_FOUND`. The result includes `analysisKind: "structural"`; it does not evaluate guards, effects, timers, or runtime capabilities.
+Reachability diagnostic codes: `INITIAL_STATES_REQUIRED`, `INITIAL_STATES_INVALID`, `INITIAL_STATE_NOT_FOUND`, `TRANSITION_INPUTS_UNDEFINED`, `TRANSITION_ACTIVATION_UNDEFINED`. Cycle-analysis diagnostic codes: `CYCLE_POLICY_MISSING`, `CYCLE_POLICY_MIXED`, `CYCLE_POLICY_INVALID`, `CYCLE_TERMINATION_UNVERIFIED`. Path-explanation diagnostic codes: `PATH_ENDPOINT_INVALID`, `PATH_RELATION_TYPES_INVALID`, `PATH_ALTERNATIVE_LIMIT_INVALID`, `PATH_NOT_FOUND`. The result includes `analysisKind: "structural"`; it does not evaluate guards, effects, timers, or runtime capabilities. Simulation diagnostic codes: `SIM_TRANSITION_INPUTS_UNDEFINED`, `SIM_TRANSITION_NOT_READY`.
 | `createMigrationRegistry(options?)` | Creates an isolated directed migration registry. |
 | `MigrationError` | Error class with stable `code` and `details`. |
 | `createModelHistory(input)` | Creates an immutable `neuro-weave/history@0.1` envelope. |
