@@ -924,7 +924,8 @@
     },
     {
       "task_id": "NW-04-03",
-      "status": "planned"
+      "status": "in_progress",
+      "evidence": "Implementation added: ir-verifier.js; verifyIR public export; tests for valid and analysis-only IR, dangling dependencies/cycles, invalid ports/capabilities/source maps, unknown resource bounds, schema rejection and input immutability. CI verification pending."
     },
     {
       "task_id": "NW-04-04",
@@ -1049,7 +1050,7 @@
   "current_focus": {
     "phase_id": "NW-P4",
     "task_id": "NW-04-03",
-    "next_action": "Implement a standalone IR verifier that validates the normative IR 0.1 contract: schema/version, symbol/type references, opcode port contracts, operation ID uniqueness, dependency references and DAG order, causal bindings, capability requirements, source-map completeness, entrypoints, deterministic policy and unresolved-semantics execution gating.",
+    "next_action": "Run GitHub Actions for the verifier implementation, inspect and fix any failures, then complete NW-04-03 only after a successful full test run.",
     "blocked_by": [],
     "not_started_yet": "Reference backend and deterministic replay remain after verifier."
   },
@@ -1705,6 +1706,22 @@
         "research/neuro-weave-2050/PROGRESS.json"
       ],
       "verification": "GitHub Actions run 47539378663: syntax check passed; 240/240 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-04-03 implementation started: added fail-closed IR 0.1 verifier, content-addressed identity verification, dependency DAG checks, typed reference/capability/source-map/evidence validation, executable readiness gating, tests and API documentation. CI verification pending.",
+      "files": [
+        "packages/neuro-weave-core/src/ir-verifier.js",
+        "packages/neuro-weave-core/test/lowering.test.js",
+        "packages/neuro-weave-core/src/index.js",
+        "packages/neuro-weave-core/package.json",
+        "packages/neuro-weave-core/API.md",
+        "packages/neuro-weave-core/IR.md",
+        "packages/neuro-weave-core/README.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "Pending GitHub Actions run; do not mark NW-04-03 completed until syntax and full tests pass."
     }
   ],
   "status_vocabulary": {
