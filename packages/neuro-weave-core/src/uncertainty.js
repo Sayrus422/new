@@ -258,14 +258,14 @@ export function buildUncertaintySurface(model, {
       )]);
     }
     simulationByScenarioId.set(scenario.id, simulation);
-    const diagnosticsByCode = new Map();
-    for (const item of simulation.diagnostics ?? []) {
-      if (!diagnosticsByCode.has(item.code)) diagnosticsByCode.set(item.code, item);
+    const diagnosticsByStepAndCode = new Map();
+    for (const event of simulation.trace.events.filter(item => item.kind === "diagnostic-emitted")) {
+      diagnosticsByStepAndCode.set(`${event.scenarioStepId}\\u0000${event.details.code}`, event.details);
     }
     for (const step of simulation.stepResults ?? []) {
       if (step.status !== "indeterminate") continue;
       const codes = sorted(step.diagnosticCodes ?? []);
-      const detail = codes.map(code => diagnosticsByCode.get(code)?.explanation).filter(Boolean).join(" ");
+      const detail = codes.map(code => diagnosticsByStepAndCode.get(`${step.stepId}\\u0000${code}`)?.explanation).filter(Boolean).join(" ");
       const requiredInputs = codes.some(code => code === "SIM_CAPABILITY_CONTEXT_MISSING")
         ? ["explicit-capability-grant"]
         : codes.some(code => code === "SIM_BLOCK_GUARD_UNRESOLVED" || code === "SIM_RELATION_SEMANTICS_UNRESOLVED")
