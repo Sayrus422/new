@@ -19,3 +19,4 @@ export { createResourceProfile, validateResourceProfile, analyzeResourceBudget }
 export { createCounterfactualBranch, validateCounterfactualCheckpoint, simulateCounterfactualBranch, compareCounterfactualBranches } from "./counterfactual.js";
 export { buildUncertaintySurface } from "./uncertainty.js";
 export { createIntentBaseline, validateIntentBaseline, analyzeIntentDrift } from "./intent-drift.js";
+export { lowerModelToIR } from "./lowering.js";
