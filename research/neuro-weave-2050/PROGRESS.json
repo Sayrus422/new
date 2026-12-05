@@ -1057,7 +1057,7 @@
   "current_focus": {
     "phase_id": "NW-P5",
     "task_id": "NW-05-05",
-    "next_action": "Implement history UI and safe undo/redo as new validated compensating commands. Preserve append-only history; never delete or rewrite past events. Define event-to-command inversion for node/relation create/update/delete, guard against stale model versions and ensure undo/redo themselves append attributable history events. Add replay/branch tests and UI controls.",
+    "next_action": "Integrate createCommandHistoryController into app.js; add Undo/Redo controls and a compact append-only event journal, then verify the browser path and full CI. The controller API and its five contract tests are already green.",
     "blocked_by": []
   },
   "verification_log": [
@@ -2074,6 +2074,19 @@
         "research/neuro-weave-2050/PROGRESS.json"
       ],
       "verification": "GitHub Actions run 47544731141: workspace 19/19 tests passed, core 256/256 tests passed, syntax checks passed."
+    },
+    {
+      "date": "2026-12-05",
+      "task_id": "NW-05-05",
+      "status": "in_progress",
+      "change": "Added createCommandHistoryController. It reconstructs undoable actions from append-only history, applies inverse operations as new validated semantic commands, replays redo as new commands, and clears redo after a new command. It rejects malformed history and unsupported multi-change events. Added tests for node create/update, relation delete, append-only event growth, redo invalidation and empty/invalid history. Browser UI integration remains outstanding.",
+      "files": [
+        "packages/neuro-weave-workspace/src/command-history.js",
+        "packages/neuro-weave-workspace/test/command-history.test.js",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47544882791: workspace syntax check passed; 24/24 workspace tests passed; core syntax check passed; 256/256 core tests passed. Controller API verified; UI integration not yet completed."
     }
   ]
 }
