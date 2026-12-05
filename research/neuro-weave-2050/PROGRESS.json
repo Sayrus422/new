@@ -1058,7 +1058,7 @@
   "current_focus": {
     "phase_id": "NW-P5",
     "task_id": "NW-05-06",
-    "next_action": "Implement validated project import/export and durable project/history persistence. Define a versioned project envelope, verify model/history consistency and canonical digest, reject unknown or malformed fields atomically, and add round-trip, tamper, stale-version and migration tests. Do not mix presentation-only lens state into canonical model fingerprints.",
+    "next_action": "Implement a versioned project envelope with canonical SHA-256 integrity over model+history, reverse/forward history-chain consistency verification, separate workspace presentation state, JSON import/export and localStorage persistence. Add strict positive and tamper tests before wiring the UI.",
     "blocked_by": []
   },
   "verification_log": [
@@ -2150,6 +2150,17 @@
         "research/neuro-weave-2050/PROGRESS.json"
       ],
       "verification": "GitHub Actions run 47545795414: workspace 27/27 tests passed; core 256/256 tests passed; syntax checks passed. Browser DOM selector/wiring contracts verified; manual browser E2E and accessibility/performance audit remain NW-05-07."
+    },
+    {
+      "date": "2026-12-05",
+      "task_id": "NW-05-06",
+      "status": "in_progress",
+      "change": "Started project persistence design. Contract will separate canonical model/history integrity from workspace presentation state, verify the append-only event chain against the current model, and reject imports before active workspace replacement.",
+      "files": [
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "Design grounded in existing validateModel, validateModelHistory, canonical fingerprint rules and workspace session schema. Implementation and tests pending."
     }
   ]
 }
