@@ -41,6 +41,9 @@ Runtime dependencies: none
 | `createExecutionTrace(model, scenario, simulation)` | Builds an immutable provenance-linked execution trace and logical timeline. |
 | `validateExecutionTrace(trace, model?, scenario?)` | Validates event order, timeline coverage, and optional source references. |
 | `buildEvidenceMap(model, { scenarios, simulations, links })` | Maps Intent acceptance criteria to scenario assertions and immutable trace events; distinguishes covered, failed, indeterminate, and unproven. |
+| `createResourceProfile(input)` | Creates an immutable, version-bound resource budget/measurement profile. |
+| `validateResourceProfile(profile, model?, scenario?)` | Validates resource dimensions, intervals, provenance and source references. |
+| `analyzeResourceBudget(model, scenario, simulation, profile)` | Computes interval resource envelopes and separates within/exceeded/indeterminate/unproven. |
 | `NeuroWeaveError` | Shared base error class with stable `code` and `details`. |
 
 ## Diagnostic contract
