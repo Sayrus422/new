@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { createDiagnostic, generateRemediationProposals, reviewRemediationProposal, validateRemediationProposal, NeuroWeaveError } from "../src/index.js";
 
 const diagnostic = () => createDiagnostic({
@@ -11,6 +12,12 @@ const diagnostic = () => createDiagnostic({
   remediation: "Choose any or all based on domain semantics."
 });
 
+test("publishes a schema that forbids executable changes in remediation 0.1", async () => {
+  const schema = JSON.parse(await readFile(new URL("../schema/neuro-weave-remediation.schema.json", import.meta.url), "utf8"));
+  assert.equal(schema.$schema, "https://json-schema.org/draft/2020-12/schema");
+  assert.equal(schema.properties.requiresApproval.const, true);
+  assert.equal(schema.properties.proposedChanges.maxItems, 0);
+});
 test("generates a deterministic review proposal without a model patch", () => {
   const proposals = generateRemediationProposals([diagnostic()], { proposalIdPrefix: "review" });
   assert.equal(proposals[0].proposalId, "review-0001");
