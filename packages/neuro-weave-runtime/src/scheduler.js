@@ -70,7 +70,7 @@ export function validateSchedulePlan(plan,limitInput={}){
      Number.isInteger(budget.maxUses)&&budget.maxUses>=1&&Number.isInteger(budget.maxBytes)&&budget.maxBytes>=0&&
      Number.isInteger(budget.maxDurationMs)&&budget.maxDurationMs>=1&&budget.maxDurationMs<=limits.maxDurationMs&&
      Number.isInteger(budget.maxConcurrent)&&budget.maxConcurrent>=1&&budget.maxConcurrent<=limits.maxConcurrent&&
-     (budget.maxCost===null||(typeof budget.maxCost==="string"&&/^(0|[1-9][0-9]*)(\\.[0-9]+)?$/.test(budget.maxCost)));
+     (budget.maxCost===null||(typeof budget.maxCost==="string"&&/^(0|[1-9][0-9]*)(\.[0-9]+)?$/.test(budget.maxCost)));
     if(!record(request)||Object.keys(request).some(key=>!["capabilityId","action","resource","budget","effectClass"].includes(key))||
       !nonEmpty(request.capabilityId)||!nonEmpty(request.action)||request.action.includes("*")||
       !record(request.resource)||!["file","directory","https-origin","process","device","service","account","project"].includes(request.resource.resourceType)||
