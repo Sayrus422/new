@@ -854,11 +854,17 @@
         {
           "id": "NW-07-04",
           "title": "Создать plugin/backend SDK и sandbox contract",
-          "status": "planned",
-          "deliverable": "SDK specification",
+          "status": "in_progress",
+          "deliverable": "packages/neuro-weave-plugin-sdk/; schema/plugin-manifest.schema.json; host-mediated operation context; runtime isolation admission contract",
           "acceptance": [
-            "Плагины изолированы и не получают полномочия по умолчанию."
-          ]
+            "Plugin manifest is strict, versioned and closed: stable plugin identity/version, publisher, artifact digest, API version, runtime profile, typed operations and input/output schemas.",
+            "Every operation declares effect class, finite resource/time budgets, idempotency mode and exact capability requirements; model/plugin declarations are requests, never grants.",
+            "Admission fails closed unless publisher trust, Ed25519 signature, manifest/artifact integrity, revocation status, API compatibility and independently enforced runtime isolation are verified.",
+            "WASI runtime profile requires bounded fuel/memory and a strict NeuroWeave host-import allowlist; process profile requires OS-enforced identity, filesystem/network deny-by-default, resource limits and hard termination.",
+            "Plugin operation context exposes only cooperative cancellation, deadline, bounded progress/diagnostics and host-mediated exact-scope effect requests; no ambient filesystem/network/process handles.",
+            "Untrusted code is never executed in-process. Production WASI/process sandbox implementation and adversarial escape tests are required before marking complete."
+          ],
+          "verification": "GitHub Actions run 47555029988 success on code HEAD 7ec6eda: plugin-sdk 10/10, runtime 26/26, workspace 65/65, core 256/256, Chromium browser E2E success. Implemented strict manifest validator/schema, injected publisher/signature/revocation/runtime admission gates, host-mediated operation context and scope/budget checks. No WASI engine or OS process supervisor is implemented; admission remains fail-closed unless an independently enforced runtime service is supplied. Task intentionally remains in_progress."
         },
         {
           "id": "NW-07-05",
