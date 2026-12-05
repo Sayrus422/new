@@ -66,7 +66,7 @@ async function createBenchmarkProject(file){
  await writeFile(file,JSON.stringify(envelope,null,2));
 }
 async function main(){
- const chrome=findChrome(),serverPort=await freePort(),debugPort=await freePort();
+ const chrome=findChrome(),serverPort=await freePort();let debugPort=await freePort();while(debugPort===serverPort)debugPort=await freePort();
  const temp=await mkdtemp(path.join(os.tmpdir(),"neuro-weave-browser-"));
  const downloadDir=path.join(temp,"downloads"),profileDir=path.join(temp,"chrome-profile");
  await mkdir(downloadDir);await mkdir(profileDir);
@@ -96,7 +96,7 @@ async function main(){
 
   // Create a node and verify the semantic editor commits a new canonical version.
   await cdp.evaluate('document.querySelector("#add-node").click()');
-  await cdp.evaluate(`(()=>{const f=document.querySelector("#editor-form");f.elements.namedItem("id").value="browser-smoke-state";f.elements.namedItem("type").value="state";f.elements.namedItem("label").value="Browser smoke state";f.elements.namedItem("provenance").value="browser-test";f.elements.namedItem("properties").value='{"stage":"create"}';f.requestSubmit();return true})()`);
+  await cdp.evaluate(`(()=>{const f=document.querySelector("#editor-form");f.querySelector('[name="id"]').value="browser-smoke-state";f.querySelector('[name="type"]').value="state";f.querySelector('[name="label"]').value="Browser smoke state";f.querySelector('[name="provenance"]').value="browser-test";f.querySelector('[name="properties"]').value='{"stage":"create"}';f.requestSubmit();return true})()`);
   await cdp.waitFor('document.querySelector("#model-version").textContent==="MODEL 02"');
   await cdp.evaluate('document.querySelector(".lens[data-lens=world]").click()');
   await cdp.waitFor('document.querySelector("#element-list").textContent.includes("Browser smoke state")');
@@ -105,7 +105,7 @@ async function main(){
   await cdp.evaluate('(()=>{const b=[...document.querySelectorAll("#element-list button")].find(x=>x.textContent.includes("Browser smoke state"));b.click();document.querySelector(".lens[data-lens=intent]").click();return document.querySelector("#selected-id").textContent})()');
   assert.equal(await cdp.evaluate('document.querySelector("#selected-id").textContent'),"browser-smoke-state");
   await cdp.evaluate('document.querySelector(".lens[data-lens=world]").click();document.querySelector("#edit-selected").click()');
-  await cdp.evaluate(`(()=>{const f=document.querySelector("#editor-form");f.elements.namedItem("label").value="Browser smoke state edited";f.requestSubmit();return true})()`);
+  await cdp.evaluate(`(()=>{const f=document.querySelector("#editor-form");f.querySelector('[name="label"]').value="Browser smoke state edited";f.requestSubmit();return true})()`);
   await cdp.waitFor('document.querySelector("#model-version").textContent==="MODEL 03"');
   await cdp.evaluate('document.querySelector("#undo-command").click()');
   await cdp.waitFor('document.querySelector("#model-version").textContent==="MODEL 04"');
@@ -119,18 +119,18 @@ async function main(){
 
   // A malformed JSON properties payload is rejected without advancing the model.
   await cdp.evaluate('document.querySelector("#add-node").click()');
-  await cdp.evaluate(`(()=>{const f=document.querySelector("#editor-form");f.elements.namedItem("id").value="browser-invalid-node";f.elements.namedItem("type").value="entity";f.elements.namedItem("label").value="Invalid JSON";f.elements.namedItem("properties").value="{";f.requestSubmit();return true})()`);
+  await cdp.evaluate(`(()=>{const f=document.querySelector("#editor-form");f.querySelector('[name="id"]').value="browser-invalid-node";f.querySelector('[name="type"]').value="entity";f.querySelector('[name="label"]').value="Invalid JSON";f.querySelector('[name="properties"]').value="{";f.requestSubmit();return true})()`);
   await cdp.waitFor('document.querySelector("#edit-status").textContent.startsWith("Rejected")');
   assert.equal(await cdp.evaluate('document.querySelector("#model-version").textContent'),"MODEL 06");
   await cdp.evaluate('document.querySelector("#editor-panel .quiet").click()');
 
   // Create, edit, undo/redo and delete a valid causal relation.
   await cdp.evaluate('document.querySelector("#add-relation").click()');
-  await cdp.evaluate(`(()=>{const f=document.querySelector("#editor-form");f.elements.namedItem("id").value="browser-smoke-relation";f.elements.namedItem("source").value="pending";f.elements.namedItem("target").value="reserve-stock";f.elements.namedItem("type").value="causes";f.elements.namedItem("scope").value="model";f.elements.namedItem("temporalPolicy").value="once";f.elements.namedItem("provenance").value="browser-test";f.elements.namedItem("guard").value="null";f.elements.namedItem("effect").value="null";f.requestSubmit();return true})()`);
+  await cdp.evaluate(`(()=>{const f=document.querySelector("#editor-form");f.querySelector('[name="id"]').value="browser-smoke-relation";f.querySelector('[name="source"]').value="pending";f.querySelector('[name="target"]').value="reserve-stock";f.querySelector('[name="type"]').value="causes";f.querySelector('[name="scope"]').value="model";f.querySelector('[name="temporalPolicy"]').value="once";f.querySelector('[name="provenance"]').value="browser-test";f.querySelector('[name="guard"]').value="null";f.querySelector('[name="effect"]').value="null";f.requestSubmit();return true})()`);
   await cdp.waitFor('document.querySelector("#model-version").textContent==="MODEL 07"');
   await cdp.evaluate('document.querySelector(".lens[data-lens=causality]").click()');
   await cdp.waitFor('document.querySelector("#element-list").textContent.includes("browser-smoke-relation")');
-  await cdp.evaluate('(()=>{const b=[...document.querySelectorAll("#element-list button")].find(x=>x.textContent.includes("browser-smoke-relation"));b.click();document.querySelector("#edit-selected").click();const f=document.querySelector("#editor-form");f.elements.namedItem("scope").value="browser-smoke";f.requestSubmit();return true})()');
+  await cdp.evaluate('(()=>{const b=[...document.querySelectorAll("#element-list button")].find(x=>x.textContent.includes("browser-smoke-relation"));b.click();document.querySelector("#edit-selected").click();const f=document.querySelector("#editor-form");f.querySelector('[name="scope"]').value="browser-smoke";f.requestSubmit();return true})()');
   await cdp.waitFor('document.querySelector("#model-version").textContent==="MODEL 08"');
   await cdp.evaluate('document.querySelector("#undo-command").click()');
   await cdp.waitFor('document.querySelector("#model-version").textContent==="MODEL 09"');
