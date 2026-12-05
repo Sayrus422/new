@@ -247,7 +247,7 @@ export function executeIR(ir, options = {}) {
     summary: {
       operationCount: executedOperations.length,
       eventCount: events.length,
-      finalLogicalTick: events.length
+      finalLogicalTick: Math.max(0, events.length - 1)
     }
   };
 }
