@@ -159,3 +159,49 @@ test("base model and scenario remain unchanged by branch construction and execut
   assert.deepEqual(model, modelBefore);
   assert.deepEqual(scenario, scenarioBefore);
 });
+
+test("rejects malformed checkpoint state and safely falls back to full simulation", () => {
+  const { model, scenario, simulation } = fixture();
+  const branch = structuredClone(createCounterfactualBranch(model, scenario, simulation, {
+    branchId: "tampered-checkpoint",
+    interventions: [{ kind: "remove-transition-request", stepId: "finish" }]
+  }));
+  branch.checkpoint.stateActivationTicks.s1 = "not-a-tick";
+  const result = simulateCounterfactualBranch(model, branch);
+  assert.equal(result.checkpointRejected, true);
+  assert.equal(result.reusedPrefixStepCount, 0);
+  assert.equal(result.simulation.stepResults.length, 1);
+});
+test("rejects a branch whose intervention ledger changed after creation", () => {
+  const { model, scenario, simulation } = fixture();
+  const branch = structuredClone(createCounterfactualBranch(model, scenario, simulation, {
+    branchId: "tampered-intervention-ledger",
+    interventions: [{ kind: "remove-transition-request", stepId: "finish" }]
+  }));
+  branch.interventions[0].stepId = "prepare";
+  const result = simulateCounterfactualBranch(model, branch);
+  assert.equal(result.checkpointRejected, true);
+  assert.equal(result.reusedPrefixStepCount, 0);
+});
+test("does not reuse a checkpoint when branch execution limits drift", () => {
+  const { model, scenario, simulation } = fixture();
+  const branch = structuredClone(createCounterfactualBranch(model, scenario, simulation, {
+    branchId: "changed-limits",
+    interventions: [{ kind: "remove-transition-request", stepId: "finish" }]
+  }));
+  branch.scenario.options.maxLogicalTicks = 99;
+  const result = simulateCounterfactualBranch(model, branch);
+  assert.equal(result.checkpointRejected, true);
+  assert.equal(result.reusedPrefixStepCount, 0);
+});
+test("rejects branch lineage metadata that no longer describes the checkpoint", () => {
+  const { model, scenario, simulation } = fixture();
+  const branch = structuredClone(createCounterfactualBranch(model, scenario, simulation, {
+    branchId: "tampered-lineage",
+    interventions: [{ kind: "remove-transition-request", stepId: "finish" }]
+  }));
+  branch.sharedPrefix.stepIds = [];
+  const result = simulateCounterfactualBranch(model, branch);
+  assert.equal(result.checkpointRejected, true);
+  assert.equal(result.reusedPrefixStepCount, 0);
+});
