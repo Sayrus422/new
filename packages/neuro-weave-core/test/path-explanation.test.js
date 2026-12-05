@@ -55,6 +55,7 @@ test("supports a zero-edge path when source equals target", () => {
 test("rejects unknown endpoints and invalid search options", () => {
   assert.equal(explainCausalPath(pathModel(), { from: "missing", to: "a" }).diagnostics[0].code, "PATH_ENDPOINT_INVALID");
   assert.equal(explainCausalPath(pathModel(), { from: "a", to: "e", relationTypes: [] }).diagnostics[0].code, "PATH_RELATION_TYPES_INVALID");
+  assert.equal(explainCausalPath(pathModel(), { from: "a", to: "e", relationTypes: ["not-a-relation"] }).diagnostics[0].code, "PATH_RELATION_TYPES_INVALID");
   assert.equal(explainCausalPath(pathModel(), { from: "a", to: "e", maxAlternatives: 100 }).diagnostics[0].code, "PATH_ALTERNATIVE_LIMIT_INVALID");
 });
 test("rejects invalid source models before path search", () => {
