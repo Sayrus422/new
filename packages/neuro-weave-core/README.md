@@ -31,3 +31,6 @@ The semantic validator remains dependency-free. The JSON Schema is the normative
 
 ## Model migrations
 The explicit migration registry is exported as `createMigrationRegistry` and `MigrationError`. See [MIGRATIONS.md](./MIGRATIONS.md) for path resolution, deterministic execution, data-loss diagnostics, and examples. No production migration is registered until a previous released schema exists.
+
+## Provenance and change history
+Model history is stored in a separate `neuro-weave/history@0.1` envelope so the canonical `neuro-weave/model@0.1` contract remains backward-compatible. Use `createModelHistory`, `createModelEvent`, `appendModelEvent`, and `validateModelHistory`; see `schema/neuro-weave-history.schema.json`.
