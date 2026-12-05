@@ -7,7 +7,7 @@
 use std::io;
 use std::marker::PhantomData;
 use std::mem::size_of;
-use std::ptr::{null_mut, null};
+use std::ptr::{null, null_mut};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -16,8 +16,8 @@ use windows_sys::Win32::Security::Isolation::{
 };
 use windows_sys::Win32::Security::{FreeSid, PSID, SECURITY_CAPABILITIES};
 use windows_sys::Win32::System::Threading::{
-    DeleteProcThreadAttributeList, InitializeProcThreadAttributeList,
-    UpdateProcThreadAttribute, PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES,
+    DeleteProcThreadAttributeList, InitializeProcThreadAttributeList, UpdateProcThreadAttribute,
+    PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES,
 };
 
 static PROFILE_SEQUENCE: AtomicU64 = AtomicU64::new(0);
@@ -127,16 +127,17 @@ impl<'a> AppContainerLaunchAttributes<'a> {
 
         let word_count = required_size
             .checked_add(size_of::<usize>() - 1)
-            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "attribute list size overflow"))?
+            .ok_or_else(|| {
+                io::Error::new(io::ErrorKind::InvalidInput, "attribute list size overflow")
+            })?
             / size_of::<usize>();
         let mut storage = vec![0usize; word_count];
         let list = storage.as_mut_ptr() as *mut _;
 
         // SAFETY: storage is suitably aligned and large enough as reported by
         // InitializeProcThreadAttributeList's sizing call.
-        let initialized = unsafe {
-            InitializeProcThreadAttributeList(list, 1, 0, &mut required_size)
-        };
+        let initialized =
+            unsafe { InitializeProcThreadAttributeList(list, 1, 0, &mut required_size) };
         if initialized == 0 {
             return Err(io::Error::last_os_error());
         }
