@@ -12,10 +12,14 @@ test("every static app DOM selector resolves to an element in the workspace docu
 });
 
 test("semantic editor, history and explanation controls are present and wired",()=>{
-  for(const id of ["undo-command","redo-command","add-node","add-relation","edit-selected","delete-selected","editor-panel","editor-form","edit-status","history-list","history-count","semantic-explanation"])
+  for(const id of ["undo-command","redo-command","save-project","export-project","import-project","add-node","add-relation","edit-selected","delete-selected","editor-panel","editor-form","edit-status","history-list","history-count","semantic-explanation"])
     assert.ok(html.includes('id="'+id+'"')||html.includes("id='"+id+"'"),"missing HTML control "+id);
-  for(const selector of ["#undo-command","#redo-command","#add-node","#add-relation","#edit-selected","#delete-selected"])
+  for(const selector of ["#undo-command","#redo-command","#save-project","#export-project","#import-project","#add-node","#add-relation","#edit-selected","#delete-selected"])
     assert.ok(app.includes(selector),"missing event wiring for "+selector);
   assert.match(app,/createCommandHistoryController/);
   assert.match(app,/explainWorkspaceElement/);
+  assert.match(app,/createProjectEnvelope/);
+  assert.match(app,/parseProject/);
+  assert.match(app,/saveProjectToStorage/);
+  assert.match(app,/loadProjectFromStorage/);
 });
