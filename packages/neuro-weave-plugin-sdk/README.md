@@ -6,7 +6,9 @@ This package validates plugin manifests and performs fail-closed admission check
 
 - A manifest declares operations and capability requirements. Declarations are requests, never grants.
 - Unknown fields, wildcard actions/resources, unbounded budgets, unsupported API versions and unsafe entrypoints are rejected.
-- Admission requires injected publisher trust resolution, Ed25519 signature verification and revocation lookup.
+- Admission requires injected publisher trust resolution, Ed25519 signature verification, revocation lookup and an independently enforced runtime resolver.
+- WASI admission requires bounded fuel/memory and a strict NeuroWeave host-import allowlist; process admission requires OS-enforced identity, filesystem/network deny-by-default, resource limits and hard termination.
+- If no real isolation runtime is available, admission fails closed.
 - An admitted plugin receives `authority: "none"`. Each effect still requires a host-mediated Capability Broker decision and exact lease.
 - `in-process-test-only` is never admitted. Node.js in-process modules are not a security sandbox.
 
