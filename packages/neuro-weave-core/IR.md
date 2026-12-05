@@ -47,7 +47,7 @@ IR 0.1 is closed-world: unknown top-level fields, opcodes, types, effect kinds o
 The initial built-in types are:
 
 - `nw.bool`, `nw.int64`, `nw.decimal`, `nw.string`;
-- `nw.entity-ref`, `nw.state-ref`, `nw.transition-ref`, `nw.constraint-ref`, `nw.capability-ref`;
+- `nw.intent-ref`, `nw.entity-ref`, `nw.state-ref`, `nw.transition-ref`, `nw.constraint-ref`, `nw.observation-ref`, `nw.capability-ref`;
 - `nw.resource-quantity`.
 
 A symbol binds a stable `symbolId` to a source model node and a semantic kind. Symbols are declarations, not runtime values. Operation ports reference symbols with explicit `typeId` and access mode (`read`, `write`, `consume`, `produce`). A verifier checks that the port type is compatible with the referenced symbol kind and opcode contract.
@@ -69,6 +69,7 @@ Every operation has:
 Initial opcodes:
 
 - `state.read`;
+- `relation.evaluate`;
 - `transition.request`;
 - `transition.evaluate`;
 - `transition.activate`;
