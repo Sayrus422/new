@@ -8,10 +8,13 @@
   "baseline_commit": "5ab8a99c2ebf8a804007f984ce8dfb28eb116832",
   "last_updated": "2026-12-05",
   "overall_status": "planning_baseline",
-  "overall_completion_percent": 0,
+  "overall_completion_percent": 17,
   "calculation": {
     "method": "completed_tasks / total_tasks * 100",
-    "note": "На этом первом срезе создана структура учёта. Процент реализации будет рассчитан по задачам ROADMAP.json после сверки идентификаторов и статусов; текущие концептуальные и кодовые достижения отражены в baseline_evidence."
+    "completed_tasks": 10,
+    "total_tasks": 59,
+    "percent_exact": 16.95,
+    "note": "Подсчёт ведётся по всем задачам ROADMAP.json; этапы и задачи без подтверждённых результатов не засчитываются."
   },
   "baseline_evidence": {
     "concept_documents": [
@@ -158,6 +161,174 @@
     {
       "task_id": "NW-01-10",
       "status": "planned"
+    },
+    {
+      "task_id": "NW-02-01",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-02-02",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-02-03",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-02-04",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-02-05",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-02-06",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-02-07",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-02-08",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-03-01",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-03-02",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-03-03",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-03-04",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-03-05",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-04-01",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-04-02",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-04-03",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-04-04",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-04-05",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-05-01",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-05-02",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-05-03",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-05-04",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-05-05",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-05-06",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-05-07",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-06-01",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-06-02",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-06-03",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-06-04",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-06-05",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-06-06",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-07-01",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-07-02",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-07-03",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-07-04",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-07-05",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-07-06",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-08-01",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-08-02",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-08-03",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-08-04",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-08-05",
+      "status": "planned"
     }
   ],
   "current_focus": {
@@ -181,6 +352,13 @@
       "change": "Создана исходная структура планирования и учёта прогресса.",
       "files": [
         "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "change": "Синхронизирован реестр статусов со всеми задачами дорожной карты; добавлены записи planned для будущих задач.",
+      "files": [
         "research/neuro-weave-2050/PROGRESS.json"
       ]
     }
