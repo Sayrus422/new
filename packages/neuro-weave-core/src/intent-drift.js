@@ -136,7 +136,8 @@ function makeIntentSnapshot(model, intent, evidenceMaps, resourceAnalyses) {
     evidence: { ...evidence, resources },
     fingerprints: {
       contract: contentDigest(contract),
-      semantic: contentDigest(semantic),
+      semantic: contentDigest({ nodeIds: semantic.nodeIds, nodes: semantic.nodes, relations: semantic.relations }),
+      presentation: contentDigest(semantic.presentation),
       evidence: contentDigest({ ...evidence, resources })
     }
   };
@@ -265,6 +266,8 @@ export function analyzeIntentDrift(baseline, currentModel, { evidenceMaps = [], 
         "dependency-added", "dependency-removed", "node-semantics-changed", prior.intentId, events);
       diffById(prior.semantic.relations, current.semantic.relations, "id", ["source", "target", "type", "guard", "effect", "scope", "temporalPolicy"],
         "dependency-relation-added", "dependency-relation-removed", "relation-semantics-changed", prior.intentId, events);
+      diffById(prior.semantic.presentation, current.semantic.presentation, "id", ["label"],
+        "presentation-only-change", "presentation-only-change", "presentation-only-change", prior.intentId, events);
       const oldResources = prior.evidence.resources ?? [];
       const newResources = current.evidence.resources ?? [];
       if (contentDigest(oldResources) !== contentDigest(newResources)) {
@@ -318,6 +321,8 @@ export function analyzeIntentDrift(baseline, currentModel, { evidenceMaps = [], 
         currentContract: current?.fingerprints.contract ?? null,
         baselineSemantic: prior.fingerprints.semantic,
         currentSemantic: current?.fingerprints.semantic ?? null,
+        baselinePresentation: prior.fingerprints.presentation,
+        currentPresentation: current?.fingerprints.presentation ?? null,
         baselineEvidence: prior.fingerprints.evidence,
         currentEvidence: current?.fingerprints.evidence ?? null
       },
@@ -334,6 +339,7 @@ export function analyzeIntentDrift(baseline, currentModel, { evidenceMaps = [], 
       fingerprints: {
         baselineContract: null, currentContract: added.fingerprints.contract,
         baselineSemantic: null, currentSemantic: added.fingerprints.semantic,
+        baselinePresentation: null, currentPresentation: added.fingerprints.presentation,
         baselineEvidence: null, currentEvidence: added.fingerprints.evidence
       },
       criteria: added.contract.criteria.map(item => ({
