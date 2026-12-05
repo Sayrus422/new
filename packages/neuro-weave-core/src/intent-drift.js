@@ -151,7 +151,11 @@ function witnessesForIntent(simulationsByScenarioId, evidence, semantic) {
   const witnesses = [];
   for (const [scenarioId, traceId] of linkedTraceIds) {
     const simulation = simulationsByScenarioId.get(scenarioId);
-    if (!simulation || simulation.trace.traceId !== traceId) continue;
+    if (!simulation || simulation.trace.traceId !== traceId) {
+      fail("INTENT_DRIFT_EVIDENCE_TRACE_MISSING", "Every linked evidence trace must be supplied with its exact validated scenario and simulation.", {
+        scenarioId, expectedTraceId: traceId
+      });
+    }
     for (const event of simulation.trace.events) {
       if (event.kind !== "transition-activated") continue;
       if (!event.sourceNodeIds.some(id => nodeIds.has(id)) &&
