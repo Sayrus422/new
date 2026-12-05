@@ -71,7 +71,8 @@ function sameModelLineage(ref, model) {
 }
 function simulationMatchesTrace(simulation, scenario) {
   if (!Array.isArray(simulation.stepResults) || !Array.isArray(simulation.assertionResults) ||
-      !Array.isArray(simulation.diagnostics) || !isRecord(simulation.summary) ||
+      !Array.isArray(simulation.diagnostics) || simulation.diagnostics.some(item => !isRecord(item) || !nonEmpty(item.code)) ||
+      !isRecord(simulation.summary) ||
       simulation.stepResults.length !== scenario.when.length ||
       simulation.assertionResults.length !== scenario.then.length ||
       simulation.status !== simulation.trace.simulationStatus ||
@@ -91,7 +92,9 @@ function simulationMatchesTrace(simulation, scenario) {
     const request = scenario.when[index];
     const step = simulation.stepResults[index];
     if (!isRecord(step) || step.sequence !== index || step.stepId !== request.stepId ||
-        step.transitionId !== request.transitionId || step.tick !== request.atTick) return false;
+        step.transitionId !== request.transitionId || step.tick !== request.atTick ||
+        !["activated", "blocked", "indeterminate"].includes(step.status) ||
+        !Array.isArray(step.diagnosticCodes) || !Array.isArray(step.relationIds)) return false;
     const events = eventsByStep.get(request.stepId) ?? [];
     const requested = events.filter(event => event.kind === "transition-requested");
     const terminal = events.filter(event => ["transition-activated", "transition-blocked", "transition-indeterminate"].includes(event.kind));
@@ -107,8 +110,9 @@ function simulationMatchesTrace(simulation, scenario) {
     .filter(event => event.kind === "assertion-evaluated")
     .map(event => [event.assertionId, event]));
   for (const assertion of simulation.assertionResults) {
+    if (!isRecord(assertion) || !nonEmpty(assertion.assertionId)) return false;
     const event = assertionEvents.get(assertion.assertionId);
-    if (!isRecord(assertion) || !event || event.details.status !== assertion.status ||
+    if (!event || event.details.status !== assertion.status ||
         event.details.targetId !== assertion.targetId || event.details.kind !== assertion.kind) return false;
   }
   const completed = simulation.trace.events.find(event => event.kind === "scenario-completed");
@@ -218,7 +222,7 @@ export function buildUncertaintySurface(model, {
       addItem(uncertainties, {
         status: "stale", domain: "execution", originCode: "UNCERTAINTY_SCENARIO_SOURCE_MISSING",
         subject: { kind: "scenario", id: simulation.scenarioId },
-        sourceRef: { kind: "simulation", id: simulation.trace?.traceId ?? simulation.scenarioId },
+        sourceRef: { kind: "simulation", id: nonEmpty(simulation.trace?.traceId) ? simulation.trace.traceId : simulation.scenarioId },
         scenarioId: simulation.scenarioId,
         explanation: "Simulation has no matching scenario in the supplied source set; its result cannot be joined to the current model context.",
         resolution: "Provide the exact scenario revision used by this simulation and rebuild the surface.",
@@ -234,7 +238,7 @@ export function buildUncertaintySurface(model, {
       addItem(uncertainties, {
         status: "stale", domain: "execution", originCode: "UNCERTAINTY_SIMULATION_STALE",
         subject: { kind: "scenario", id: scenario.id },
-        sourceRef: { kind: "trace", id: simulation.trace?.traceId ?? "unknown" },
+        sourceRef: { kind: "trace", id: nonEmpty(simulation.trace?.traceId) ? simulation.trace.traceId : "unknown" },
         scenarioId: scenario.id,
         explanation: "Simulation or trace belongs to a different model/scenario revision and is excluded from current evidence.",
         resolution: "Rerun the scenario against the exact current model and scenario revisions.",
