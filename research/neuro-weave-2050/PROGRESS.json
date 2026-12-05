@@ -1,7 +1,7 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "PROGRESS",
-  "document_version": "1.5.2",
+  "document_version": "1.5.3",
   "schema_version": "neuro-weave/progress@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
@@ -1591,6 +1591,15 @@
       "workflow_run_id": 47559618490,
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47559618490",
       "details": "Initial AppContainer profile/SID primitive added. It requests zero capabilities, creates unique per-invocation profile names, and owns SID/profile cleanup. Windows CI validation is pending; no filesystem ACL or process launcher is implemented."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "windows_win02_appcontainer_identity",
+      "result": "format_failure_corrected_validation_pending",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": 47559618490,
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47559618490",
+      "details": "Windows supervisor job stopped at cargo fmt --check due only to line wrapping in HRESULT formatting; Rust compilation and AppContainer tests were not reached. Corrected formatting in commit 6b126c561fe83555ecfc42a187ae2154c82240e9. Corrected CI run 47559674168 is pending."
     }
   ],
   "change_log": [
@@ -2545,6 +2554,14 @@
         "research/neuro-weave-2050/WINDOWS-SANDBOX-DESIGN.md"
       ],
       "verification": "CPU-time extension: run 47558993565 success, 7/7 jobs. AppContainer identity: run 47559618490 pending. Process launch, filesystem ACLs and isolation enforcement remain unimplemented."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "Исправлено форматирование HRESULT error path в AppContainerIdentity после остановки Windows CI на cargo fmt --check. Функциональная компиляция и тесты ещё не запускались; ожидание повторной проверки.",
+      "files": [
+        "packages/neuro-weave-plugin-supervisor/src/appcontainer.rs"
+      ],
+      "verification": "Formatting-only failure in run 47559618490 corrected in commit 6b126c561fe83555ecfc42a187ae2154c82240e9; corrected run 47559674168 pending."
     }
   ],
   "status_vocabulary": {
@@ -2906,6 +2923,16 @@
         "packages/neuro-weave-plugin-supervisor/src/appcontainer.rs"
       ],
       "verification": "Run 47558993565 passed 7/7. AppContainer code validation pending run 47559618490."
+    },
+    {
+      "date": "2026-12-05",
+      "task_id": "NW-07-04",
+      "status": "in_progress",
+      "change": "Исправлена только проверка форматирования нового AppContainer identity slice. Код ещё не прошёл компиляцию/тесты на Windows; не объявляется проверенным.",
+      "files": [
+        "packages/neuro-weave-plugin-supervisor/src/appcontainer.rs"
+      ],
+      "verification": "Run 47559618490 stopped at cargo fmt --check; formatting corrected. Run 47559674168 pending."
     }
   ]
 }
