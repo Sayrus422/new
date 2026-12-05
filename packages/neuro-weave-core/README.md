@@ -78,3 +78,5 @@ Simulation results now include an immutable provenance-linked execution trace an
 Execution trace schema and provenance semantics are documented in [TRACE.md](./TRACE.md).
 
 Intent-to-test evidence coverage is provided by `buildEvidenceMap`; see [EVIDENCE.md](./EVIDENCE.md) and `schema/neuro-weave-evidence-map.schema.json`.
+
+Resource budgets and interval analysis are documented in [RESOURCES.md](./RESOURCES.md).
