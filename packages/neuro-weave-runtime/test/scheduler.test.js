@@ -71,9 +71,13 @@ test("reserves logical memory and CPU budgets across concurrent tasks",async()=>
  assert.equal(result.status,"completed");assert.ok(peakMemory<=100);assert.ok(peakCpu<=2);assert.equal(result.resourceAccounting.reservationsAreLogical,true);
 });
 test("enforces the global execution deadline and cancels cooperative tasks",async()=>{
- const plan=base([task("long",{timeoutMs:100})]);
- const result=await executeSchedule(plan,{limits:{maxDurationMs:20},execute:(_task,{signal})=>new Promise(resolve=>signal.addEventListener("abort",()=>resolve({cancelled:true}),{once:true}))});
- assert.equal(result.status,"timed_out");assert.equal(result.operations[0].status,"timed_out");
+ const plan=base([task("quick",{timeoutMs:20}),task("long",{sequence:2,dependencies:["quick"],timeoutMs:20})]);
+ const result=await executeSchedule(plan,{limits:{maxDurationMs:20},execute:async(item,{signal})=>{
+  if(item.operationId==="quick"){await new Promise(resolve=>setTimeout(resolve,5));return {ok:true}}
+  return new Promise(resolve=>signal.addEventListener("abort",()=>resolve({cancelled:true}),{once:true}));
+ }});
+ assert.equal(result.status,"timed_out");assert.equal(result.operations.find(item=>item.operationId==="quick").status,"completed");
+ assert.equal(result.operations.find(item=>item.operationId==="long").status,"timed_out");
 });
 test("rejects scheduler ceilings that exceed hard safety bounds",()=>{
  const checked=validateSchedulePlan(base([task("a")]),{maxDurationMs:600000});
