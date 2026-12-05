@@ -14,7 +14,7 @@ export const sampleModel = Object.freeze({
     { id: "paid", type: "state", label: "Paid", properties: {}, provenance: "user" },
     { id: "reserve-stock", type: "transition", label: "Reserve stock", properties: {}, provenance: "user" },
     { id: "charge-payment", type: "transition", label: "Charge payment", properties: {}, provenance: "user" },
-    { id: "payment-policy", type: "constraint", label: "Payment must be idempotent", properties: { kind: "max-retries", maxRetries: 1 }, provenance: "user" },
+    { id: "payment-policy", type: "constraint", label: "Payment must be idempotent", properties: { kind: "max-retries", value: 1 }, provenance: "user" },
     { id: "payment-capability", type: "capability", label: "Payment authorization", properties: {}, provenance: "user" },
     { id: "payment-event", type: "observation", label: "Payment confirmation observed", properties: {}, provenance: "trace" }
   ],
