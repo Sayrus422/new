@@ -1,0 +1,401 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vornexis.dev/neuro-weave/schema/intent-baseline-0.1.json",
+  "title": "NeuroWeave Intent Baseline 0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "baselineId",
+    "baselineDigest",
+    "modelRef",
+    "intents"
+  ],
+  "properties": {
+    "schema": {
+      "const": "neuro-weave/intent-baseline@0.1"
+    },
+    "baselineId": {
+      "type": "string",
+      "pattern": "^ib-[a-f0-9]{20}$"
+    },
+    "baselineDigest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "modelRef": {
+      "$ref": "#/$defs/modelRef"
+    },
+    "intents": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/intentSnapshot"
+      }
+    }
+  },
+  "$defs": {
+    "modelRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "schema",
+        "version",
+        "digest"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "schema": {
+          "const": "neuro-weave/model@0.1"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "criterion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "description",
+        "required"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "required": {
+          "type": "boolean"
+        }
+      }
+    },
+    "contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "intentId",
+        "criteria"
+      ],
+      "properties": {
+        "intentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "criteria": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/criterion"
+          }
+        },
+        "scope": {},
+        "nonGoals": {}
+      }
+    },
+    "semanticNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "properties"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "enum": [
+            "intent",
+            "entity",
+            "state",
+            "transition",
+            "constraint",
+            "observation",
+            "capability"
+          ]
+        },
+        "properties": {
+          "type": "object"
+        }
+      }
+    },
+    "semanticRelation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "source",
+        "target",
+        "type",
+        "guard",
+        "effect",
+        "scope",
+        "temporalPolicy"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "enum": [
+            "causes",
+            "permits",
+            "requires",
+            "blocks",
+            "transforms",
+            "depends-on"
+          ]
+        },
+        "guard": {},
+        "effect": {},
+        "scope": {
+          "type": "string",
+          "minLength": 1
+        },
+        "temporalPolicy": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "presentation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "label"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "semantic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "nodeIds",
+        "nodes",
+        "relations",
+        "presentation"
+      ],
+      "properties": {
+        "nodeIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/semanticNode"
+          }
+        },
+        "relations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/semanticRelation"
+          }
+        },
+        "presentation": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/presentation"
+          }
+        }
+      }
+    },
+    "evidenceCriterion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "criterionId",
+        "status",
+        "required",
+        "evidence"
+      ],
+      "properties": {
+        "criterionId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "enum": [
+            "covered",
+            "failed",
+            "indeterminate",
+            "unproven"
+          ]
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "resourceEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scenarioId",
+        "traceId",
+        "resourceId",
+        "status"
+      ],
+      "properties": {
+        "scenarioId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "traceId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "resourceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "enum": [
+            "within",
+            "exceeded",
+            "indeterminate",
+            "unproven",
+            "not-applicable"
+          ]
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mapStatus",
+        "criteria",
+        "resources"
+      ],
+      "properties": {
+        "mapStatus": {
+          "enum": [
+            "covered",
+            "failed",
+            "indeterminate",
+            "unproven",
+            "invalid"
+          ]
+        },
+        "criteria": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/evidenceCriterion"
+          }
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/resourceEvidence"
+          }
+        }
+      }
+    },
+    "fingerprints": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "semantic",
+        "presentation",
+        "evidence"
+      ],
+      "properties": {
+        "contract": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "semantic": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "presentation": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "evidence": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "intentSnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "intentId",
+        "contract",
+        "semantic",
+        "evidence",
+        "fingerprints"
+      ],
+      "properties": {
+        "intentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "contract": {
+          "$ref": "#/$defs/contract"
+        },
+        "semantic": {
+          "$ref": "#/$defs/semantic"
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        },
+        "fingerprints": {
+          "$ref": "#/$defs/fingerprints"
+        }
+      }
+    }
+  }
+}
