@@ -60,7 +60,7 @@ test("unknown fields, unsupported versions and stale history are rejected",async
 test("workspace presentation state has a separate integrity domain",async()=>{
  const {model,history}=fixture(),workspace=createWorkspaceSession(model,{activeLens:"world"});
  const envelope=await createProjectEnvelope({model,history,workspace});
- const tampered=structuredClone(envelope);tampered.workspace.layout.sidebar="collapsed";
+ const tampered=structuredClone(envelope);tampered.workspace=createWorkspaceSession(model,{activeLens:"evidence"});
  assert.equal(tampered.integrity.digest,envelope.integrity.digest);
  assert.notEqual(tampered.presentationIntegrity.digest,envelope.presentationIntegrity.digest);
  await assert.rejects(()=>verifyProjectEnvelope(tampered),error=>error.code==="PROJECT_PRESENTATION_INTEGRITY_MISMATCH");
