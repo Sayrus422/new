@@ -14,6 +14,10 @@ function matchesDigest(value, digest) {
   try { return typeof digest === "string" && contentDigest(value) === digest; }
   catch { return false; }
 }
+function matchesDigest(value, digest) {
+  try { return typeof digest === "string" && contentDigest(value) === digest; }
+  catch { return false; }
+}
 function validateCheckpoint(checkpoint, model, scenario) {
   if (!isRecord(checkpoint) || checkpoint.schema !== "neuro-weave/checkpoint@0.1") return false;
   const { checkpointDigest, ...payload } = checkpoint;
@@ -26,7 +30,7 @@ function validateCheckpoint(checkpoint, model, scenario) {
       checkpoint.prefixSteps.length !== checkpoint.prefixStepIds.length ||
       checkpoint.prefixStepIds.some((id, index) => id !== checkpoint.prefixSteps[index]?.stepId) ||
       checkpoint.prefixSteps.length > scenario.when.length ||
-      contentDigest(checkpoint.prefixSteps) !== contentDigest(scenario.when.slice(0, checkpoint.prefixSteps.length))) return false;
+      !matchesDigest(checkpoint.prefixSteps, contentDigest(scenario.when.slice(0, checkpoint.prefixSteps.length)))) return false;
   if (!isRecord(checkpoint.scenarioOptions) || !matchesDigest(checkpoint.scenarioOptions, contentDigest(scenario.options))) return false;
   const expectedPrefix = contentDigest({
     modelDigest: checkpoint.modelDigest,
@@ -37,8 +41,10 @@ function validateCheckpoint(checkpoint, model, scenario) {
   });
   if (checkpoint.prefixFingerprint !== expectedPrefix) return false;
   if (!Array.isArray(checkpoint.activeStateIds) || checkpoint.activeStateIds.some(id => typeof id !== "string") ||
-      !isRecord(checkpoint.stateActivationTicks) || !isRecord(checkpoint.transitionActivationTicks) ||
-      !Array.isArray(checkpoint.diagnosticTicks) || !Array.isArray(checkpoint.prefixStepResults) ||
+      !isRecord(checkpoint.stateActivationTicks) || Object.values(checkpoint.stateActivationTicks).some(tick => !Number.isInteger(tick) || tick < 0) ||
+      !isRecord(checkpoint.transitionActivationTicks) || Object.values(checkpoint.transitionActivationTicks).some(ticks => !Array.isArray(ticks) || ticks.some(tick => !Number.isInteger(tick) || tick < 0)) ||
+      !Array.isArray(checkpoint.diagnosticTicks) || checkpoint.diagnosticTicks.some(item => !isRecord(item) || typeof item.code !== "string" || !Number.isInteger(item.tick) || item.tick < 0) ||
+      !Array.isArray(checkpoint.prefixStepResults) ||
       checkpoint.prefixStepResults.length !== checkpoint.prefixSteps.length ||
       !Array.isArray(checkpoint.prefixDiagnostics) || !Array.isArray(checkpoint.uncertainTransitions) ||
       !Array.isArray(checkpoint.traceEventIds) || !Number.isInteger(checkpoint.logicalTick) || checkpoint.logicalTick < 0) return false;
