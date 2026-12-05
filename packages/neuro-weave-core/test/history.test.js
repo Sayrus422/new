@@ -92,6 +92,10 @@ test("rejects missing required event fields and unknown event properties", () =>
 test("requires change paths to be JSON Pointers", () => {
   assert.throws(() => event({ changes: [{ targetId: "x", path: "label", operation: "add", after: "New" }] }), error => error.code === "HISTORY_CHANGE_INVALID");
 });
+test("rejects non-JSON values and invalid JSON Pointer escapes", () => {
+  assert.throws(() => event({ changes: [{ targetId: "x", path: "/label", operation: "add", after: new Date() }] }), error => error.code === "HISTORY_CHANGE_INVALID");
+  assert.throws(() => event({ changes: [{ targetId: "x", path: "/bad~2path", operation: "add", after: "value" }] }), error => error.code === "HISTORY_CHANGE_INVALID");
+});
 test("rejects unknown history envelope fields", () => {
   const tampered = { ...history(), unexpected: true };
   assert.equal(validateModelHistory(tampered).issues[0].code, "HISTORY_FIELD_UNKNOWN");
