@@ -971,7 +971,7 @@
     {
       "task_id": "NW-05-07",
       "status": "in_progress",
-      "evidence": "GitHub Actions run 47548624469 success: Chromium E2E covers node/relation CRUD, invalid input rejection, undo/redo, Lens Relay, local save/restore, JSON export/import and tamper rejection. Native Tab test reaches Export/Import/Add Node/Add Relation/Reset/search/zoom/canvas; native keyboard 3 switches to Causality. 1,000-node, zero-relation import-to-list readiness: 246.2 ms on Ubuntu 26.04, Node 22.23.5, Chromium 161; 390x844 no horizontal overflow; tested footer contrast 4.84:1; browser errors/network failures 0. Audit: research/neuro-weave-2050/BROWSER-ACCESSIBILITY-PERFORMANCE-AUDIT.md. Full keyboard editor/history, assistive-technology, comprehensive contrast and broader graph performance remain unverified."
+      "evidence": "Latest GitHub Actions run 47548776795 success: Chromium E2E covers node/relation CRUD, invalid input rejection, undo/redo, Lens Relay, local save/restore, JSON export/import and tamper rejection. Native Tab test reaches Export/Import/Add Node/Add Relation/Reset/search/zoom/canvas; native keyboard 3 switches to Causality. 1,000-node, zero-relation import-to-list readiness: 175.6 ms (prior CI run: 246.2 ms), Ubuntu 26.04, Node 22.23.5, Chromium 161; 390x844 no horizontal overflow; tested footer contrast 4.84:1; browser errors/network failures 0. Audit: research/neuro-weave-2050/BROWSER-ACCESSIBILITY-PERFORMANCE-AUDIT.md. Full keyboard editor/history, assistive-technology, comprehensive contrast and broader graph performance remain unverified."
     },
     {
       "task_id": "NW-06-01",
@@ -1414,9 +1414,9 @@
       "kind": "chromium_browser_e2e_and_initial_accessibility_performance_smoke",
       "result": "success",
       "workflow_name": "NeuroWeave Core",
-      "workflow_run_id": "47548624469",
-      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47548624469",
-      "details": "All jobs completed successfully. Browser smoke verified node/relation CRUD, rejected invalid input without model mutation, undo/redo, Lens Relay, local save/restore, JSON export/import and tamper rejection. Native Tab navigation reaches the tested top-level controls; native key 3 switches to Causality. 1,000-node zero-relation import-to-list readiness 246.2 ms; 390x844 no horizontal overflow; sampled footer contrast 4.84:1; zero browser runtime/console errors and zero network failures. Core 256/256 and workspace 37/37 tests passed. This is not a full WCAG/assistive-technology audit."
+      "workflow_run_id": "47548776795",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47548776795",
+      "details": "Latest GitHub Actions run 47548776795 success: Chromium E2E covers node/relation CRUD, invalid input rejection, undo/redo, Lens Relay, local save/restore, JSON export/import and tamper rejection. Native Tab test reaches Export/Import/Add Node/Add Relation/Reset/search/zoom/canvas; native keyboard 3 switches to Causality. 1,000-node, zero-relation import-to-list readiness: 175.6 ms (prior CI run: 246.2 ms), Ubuntu 26.04, Node 22.23.5, Chromium 161; 390x844 no horizontal overflow; tested footer contrast 4.84:1; browser errors/network failures 0. Audit: research/neuro-weave-2050/BROWSER-ACCESSIBILITY-PERFORMANCE-AUDIT.md. Full keyboard editor/history, assistive-technology, comprehensive contrast and broader graph performance remain unverified."
     }
   ],
   "change_log": [
@@ -2087,7 +2087,7 @@
         "research/neuro-weave-2050/ROADMAP.json",
         "research/neuro-weave-2050/PROGRESS.json"
       ],
-      "verification": "GitHub Actions run 47548624469 success: core 256/256, workspace 37/37, Chromium browser E2E success; 1,000-node import-to-list readiness 246.2 ms; browser errors/network failures 0."
+      "verification": "Latest GitHub Actions run 47548776795 success: browser E2E, core 256/256, workspace 37/37. 1,000-node zero-relation import-to-list readiness 175.6 ms (prior run 246.2 ms); 390x844 no horizontal overflow; sampled footer contrast 4.84:1; browser errors/network failures 0. Full keyboard editor/history, screen-reader, comprehensive contrast and broader performance remain outstanding."
     }
   ],
   "status_vocabulary": {
@@ -2256,7 +2256,7 @@
         "packages/neuro-weave-workspace/scripts/browser-smoke.js",
         "research/neuro-weave-2050/BROWSER-ACCESSIBILITY-PERFORMANCE-AUDIT.md"
       ],
-      "verification": "GitHub Actions run 47548624469 success: browser E2E, core 256/256, workspace 37/37. 1,000-node zero-relation import-to-list readiness 246.2 ms; 390x844 no horizontal overflow; sampled footer contrast 4.84:1; browser errors/network failures 0. Full keyboard editor/history, screen-reader, comprehensive contrast and broader performance remain outstanding."
+      "verification": "Latest GitHub Actions run 47548776795 success: browser E2E, core 256/256, workspace 37/37. 1,000-node zero-relation import-to-list readiness 175.6 ms (prior run 246.2 ms); 390x844 no horizontal overflow; sampled footer contrast 4.84:1; browser errors/network failures 0. Full keyboard editor/history, screen-reader, comprehensive contrast and broader performance remain outstanding."
     }
   ]
 }
