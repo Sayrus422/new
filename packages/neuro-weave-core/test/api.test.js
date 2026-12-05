@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import * as api from "../src/index.js";
 const expected = [
   "HistoryError", "MigrationError", "NeuroWeaveError",
+  "analyzeReachability",
   "appendModelEvent", "buildAdjacency", "createMigrationRegistry",
   "createModel", "createModelEvent", "createModelHistory", "createNode",
   "createRelation", "findCycles", "findPath", "modelVocabulary",
