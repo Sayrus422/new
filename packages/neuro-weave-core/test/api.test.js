@@ -4,6 +4,7 @@ import * as api from "../src/index.js";
 const expected = [
   "HistoryError", "MigrationError", "NeuroWeaveError",
   "analyzeReachability",
+  "analyzeCausalCycles",
   "appendModelEvent", "buildAdjacency", "createMigrationRegistry",
   "createModel", "createModelEvent", "createModelHistory", "createNode",
   "createRelation", "findCycles", "findPath", "modelVocabulary",
