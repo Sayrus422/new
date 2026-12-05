@@ -787,11 +787,17 @@
         {
           "id": "NW-06-06",
           "title": "Определить совместную работу и авторство",
-          "status": "planned",
-          "deliverable": "Collaboration/provenance design",
+          "status": "completed",
+          "deliverable": "research/neuro-weave-2050/COLLABORATION-PROVENANCE.md",
           "acceptance": [
-            "Изменения имеют автора, версию, происхождение и разрешимую историю конфликтов."
-          ]
+            "Principal, author, reviewer and AI generator attribution are separate identity domains.",
+            "The canonical model/history remains the authoritative versioned append-only semantic audit trail; undo/redo are compensating events.",
+            "Proposal lineage preserves author, generator attribution, reviewer, base/applied versions and rebase ancestry.",
+            "Collaboration roles and per-action authorization boundaries are specified; local prototype identity is not represented as authenticated RBAC.",
+            "Concurrency uses optimistic version checks, explicit conflict analysis and no silent merge/overwrite; sync/recovery requirements are specified.",
+            "Implemented prototype capabilities and future unimplemented collaboration-service requirements are explicitly distinguished."
+          ],
+          "verification": "Created research/neuro-weave-2050/COLLABORATION-PROVENANCE.md. Design reviewed against current model/history, semantic command, Patch Proposal, in-session human approval and deterministic rebase contracts. The document explicitly separates implemented local prototype behavior from future authenticated multi-user synchronization/RBAC; no unimplemented collaboration service is claimed."
         }
       ]
     },
