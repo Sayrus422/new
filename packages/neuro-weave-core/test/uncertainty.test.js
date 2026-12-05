@@ -153,3 +153,57 @@ test("does not collapse epistemic states into a confidence or probability score"
   assert.equal("probability" in surface, false);
   assert.deepEqual(new Set(surface.uncertainties.map(item => item.status)), new Set(["unproven"]));
 });
+
+test("propagates missing capability uncertainty backward through requires and forward through causes", () => {
+  const model = createModel({
+    id: "capability-uncertainty", name: "Capability uncertainty",
+    nodes: [
+      createNode({ id: "s0", type: "state", label: "Start" }),
+      createNode({ id: "s1", type: "state", label: "Complete" }),
+      createNode({ id: "t1", type: "transition", label: "Execute", properties: { activation: "any" } }),
+      createNode({ id: "cap", type: "capability", label: "External capability" })
+    ],
+    relations: [
+      createRelation({ id: "input", source: "s0", target: "t1", type: "causes" }),
+      createRelation({ id: "output", source: "t1", target: "s1", type: "causes" }),
+      createRelation({ id: "requires-cap", source: "t1", target: "cap", type: "requires" })
+    ]
+  });
+  const scenario = createScenario({
+    id: "cap-scenario", modelId: model.id, title: "Capability scenario",
+    given: { initialStateIds: ["s0"], context: {} },
+    when: [{ stepId: "execute", kind: "request-transition", transitionId: "t1", atTick: 1 }],
+    then: [{ assertionId: "complete", kind: "state-active", stateId: "s1" }]
+  });
+  const simulation = simulateScenario(model, scenario);
+  const surface = buildUncertaintySurface(model, { scenarios: [scenario], simulations: [simulation] });
+  const root = surface.uncertainties.find(item => item.originCode === "SIM_CAPABILITY_CONTEXT_MISSING");
+  assert.deepEqual(root.affectedNodeIds, ["cap"]);
+  assert.ok(surface.propagation.some(item => item.uncertaintyId === root.uncertaintyId && item.relationType === "requires" && item.toNodeId === "t1"));
+  assert.ok(surface.propagation.some(item => item.uncertaintyId === root.uncertaintyId && item.relationType === "causes" && item.toNodeId === "s1"));
+});
+test("rejects edited simulation results that no longer match their immutable trace", () => {
+  const { model, scenario, simulation } = fixture();
+  const tampered = structuredClone(simulation);
+  tampered.stepResults[0].status = "blocked";
+  const surface = buildUncertaintySurface(model, { scenarios: [scenario], simulations: [tampered] });
+  assert.equal(surface.status, "invalid");
+  assert.ok(surface.diagnostics.some(item => item.code === "UNCERTAINTY_SIMULATION_RESULT_TRACE_MISMATCH"));
+});
+test("propagates a conflicting constraint through its blocks relation", () => {
+  const nodes = [
+    createNode({ id: "s0", type: "state", label: "Start" }),
+    createNode({ id: "s1", type: "state", label: "Finish" }),
+    createNode({ id: "t1", type: "transition", label: "Blocked transition" }),
+    createNode({ id: "constraint", type: "constraint", label: "Require route", properties: { kind: "requires-causal-path", from: "s0", to: "s1" } })
+  ];
+  const model = createModel({ id: "conflict-propagation", name: "Conflict propagation", nodes, relations: [
+    createRelation({ id: "r1", source: "s0", target: "t1", type: "causes" }),
+    createRelation({ id: "r2", source: "t1", target: "s1", type: "causes" }),
+    createRelation({ id: "block", source: "constraint", target: "t1", type: "blocks" })
+  ] });
+  const surface = buildUncertaintySurface(model);
+  const root = surface.uncertainties.find(item => item.status === "conflicting");
+  assert.ok(surface.propagation.some(item => item.uncertaintyId === root.uncertaintyId && item.relationType === "blocks" && item.toNodeId === "t1"));
+  assert.ok(surface.propagation.some(item => item.uncertaintyId === root.uncertaintyId && item.relationType === "causes" && item.toNodeId === "s1"));
+});
