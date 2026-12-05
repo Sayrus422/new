@@ -148,9 +148,9 @@ test("rejects a baseline from a different model lineage", () => {
 });
 
 test("keeps a label-only change preserved when fresh evidence still covers the criterion", () => {
-  const { model, scenario, simulation, evidenceMap } = fixture();
+  const { model, scenario, simulation: baselineSimulation, evidenceMap } = fixture();
   const baseline = createIntentBaseline(model, {
-    scenarios: [scenario], simulations: [simulation], evidenceMaps: [evidenceMap]
+    scenarios: [scenario], simulations: [baselineSimulation], evidenceMaps: [evidenceMap]
   });
   const changed = structuredClone(model);
   changed.nodes.find(item => item.id === "s1").label = "Completed";
