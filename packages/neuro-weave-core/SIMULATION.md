@@ -34,4 +34,4 @@ The result contains status (`passed`, `failed`, `indeterminate`, or `invalid`), 
 
 An activated step includes `causalWitness`, a compact proof object that records the exact input-state witnesses and relation IDs that satisfied the transition's declared `any` or `all` rule. This is stronger than a visual arrow or a generic execution log: a consumer can inspect which model facts justified the activation. It is not a formal proof of real-world causality; it is a reproducible certificate of the simulator's declared semantics.
 
-This is a deterministic transition-topology simulation, not yet a full general-purpose runtime. Detailed evidence traces and timelines are the next task.
+This is a deterministic transition-topology simulation, not yet a full general-purpose runtime. Every successful simulation result now includes an immutable execution trace and logical timeline; see [TRACE.md](./TRACE.md).
