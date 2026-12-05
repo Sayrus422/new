@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {validatePluginManifest,getPluginManifestDigest,evaluatePluginAdmission} from "../src/manifest.js";
+import {validatePluginManifest,getPluginManifestDigest,evaluatePluginAdmission,createPluginOperationContext} from "../src/manifest.js";
 const base=()=>({
  schema:"neuro-weave/plugin-manifest@0.1",pluginId:"dev.vornexis.example",version:"1.0.0",apiVersion:"0.1",publisherId:"publisher-vornexis",
  runtime:"wasm32-wasi",artifact:{sha256:"sha256:"+"a".repeat(64),mediaType:"application/wasm",entrypoint:"plugin.wasm"},
@@ -51,6 +51,36 @@ test("admission requires digest integrity, trusted publisher, signature and non-
  assert.equal((await evaluatePluginAdmission(changed,{resolvePublisher:trust,verifySignature:async()=>true})).code,"PLUGIN_MANIFEST_DIGEST_MISMATCH");
  const revoked=await evaluatePluginAdmission(manifest,{resolvePublisher:trust,verifySignature:async()=>true,isRevoked:async()=>true});
  assert.equal(revoked.code,"PLUGIN_REVOKED");
+});
+test("host context exposes no ambient I/O and mediates exact declared effects",async()=>{
+ const manifest=signedManifest(),controller=new AbortController(),calls=[];
+ const context=createPluginOperationContext(manifest,"analyze",{signal:controller.signal,deadlineAt:new Date(Date.now()+60000).toISOString(),
+  resourceBudget:{memoryBytes:1024,cpuUnits:1},requestEffect:async request=>{calls.push(request);return {receipt:"host-result"}},
+  emitDiagnostic:item=>calls.push(item),reportProgress:item=>calls.push(item)});
+ assert.equal(Object.isFrozen(context),true);assert.equal("filesystem" in context,false);assert.equal("fetch" in context,false);assert.equal("process" in context,false);
+ assert.equal("requestEffect" in context,false);
+ assert.throws(()=>context.reportProgress({fraction:2,message:"bad"}),TypeError);
+ const external=signedManifest();
+ external.operations[0].effectClass="write-local";
+ external.operations[0].capabilityRequirements=[{capabilityId:"file-write",action:"write",resource:{resourceType:"file",resourceId:"/project/out.txt"},budget:{maxUses:2,maxBytes:100,maxDurationMs:5000,maxConcurrent:1,maxCost:null}}];
+ external.signature.manifestDigest=getPluginManifestDigest(external);
+ const effects=[];
+ const host=createPluginOperationContext(external,"analyze",{signal:controller.signal,deadlineAt:new Date(Date.now()+60000).toISOString(),
+  resourceBudget:{memoryBytes:1024,cpuUnits:1},requestEffect:async request=>{effects.push(request);return {written:true}},
+  emitDiagnostic:()=>{},reportProgress:()=>{}});
+ const result=await host.requestEffect({capabilityId:"file-write",action:"write",resource:{resourceType:"file",resourceId:"/project/out.txt"},
+  budget:{maxUses:1,maxBytes:50,maxDurationMs:1000,maxConcurrent:1,maxCost:null},payload:{text:"hello"},idempotencyKey:"idem-1"});
+ assert.deepEqual(result,{written:true});assert.equal(effects.length,1);assert.equal(effects[0].pluginId,external.pluginId);
+ await assert.rejects(()=>host.requestEffect({capabilityId:"file-write",action:"delete",resource:{resourceType:"file",resourceId:"/project/out.txt"},
+  budget:{maxUses:1,maxBytes:50,maxDurationMs:1000,maxConcurrent:1,maxCost:null},payload:{},idempotencyKey:"idem-2"}),error=>error.code==="PLUGIN_EFFECT_OUT_OF_SCOPE");
+ controller.abort();
+ await assert.rejects(()=>host.requestEffect({capabilityId:"file-write",action:"write",resource:{resourceType:"file",resourceId:"/project/out.txt"},
+  budget:{maxUses:1,maxBytes:50,maxDurationMs:1000,maxConcurrent:1,maxCost:null},payload:{},idempotencyKey:"idem-3"}),error=>error.code==="PLUGIN_OPERATION_CANCELLED");
+});
+test("rejects plugin host contexts that exceed declared resource budgets",()=>{
+ const manifest=signedManifest(),controller=new AbortController();
+ assert.throws(()=>createPluginOperationContext(manifest,"analyze",{signal:controller.signal,deadlineAt:new Date(Date.now()+60000).toISOString(),
+  resourceBudget:{memoryBytes:999999999,cpuUnits:1},emitDiagnostic:()=>{},reportProgress:()=>{}}),/resource budget/);
 });
 test("rejects API version mismatch and signature digest mismatch",async()=>{
  const manifest=signedManifest(),trust=async()=>({trusted:true,publisherId:manifest.publisherId,keyId:"key-1"});
