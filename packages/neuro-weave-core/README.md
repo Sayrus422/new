@@ -84,3 +84,5 @@ Resource budgets and interval analysis are documented in [RESOURCES.md](./RESOUR
 Counterfactual exploration is documented in [COUNTERFACTUAL.md](./COUNTERFACTUAL.md).
 
 The Uncertainty Surface combines simulation, evidence, resource and constraint uncertainty without collapsing unknown, indeterminate, unproven, conflicting and stale into one score. See [UNCERTAINTY.md](./UNCERTAINTY.md).
+
+Intent preservation and semantic drift detection are specified in [INTENT-DRIFT.md](./INTENT-DRIFT.md); implementation is not started.
