@@ -165,6 +165,11 @@ test("supports a no-op migration to the model's current schema", async () => {
   assert.deepEqual(result.migrations, []);
 });
 
+test("MigrationError extends the shared public error contract", async () => {
+  const registry = createMigrationRegistry();
+  await assert.rejects(registry.migrate(fixture, targetSchema), error => error instanceof MigrationError && error.name === "MigrationError" && typeof error.code === "string");
+});
+
 test("validates migration definitions and duplicate edges", () => {
   const registry = createMigrationRegistry();
   assert.throws(() => registry.register({ from: sourceSchema, to: sourceSchema, migrate() {} }), error => error.code === "MIGRATION_DEFINITION_INVALID");
