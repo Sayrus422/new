@@ -62,3 +62,5 @@ Formal constraint rules and guard limitations are in [CONSTRAINTS.md](./CONSTRAI
 All model, analysis, migration, and history diagnostics follow the shared contract documented in [DIAGNOSTICS.md](./DIAGNOSTICS.md).
 
 Remediation is proposal-only: `generateRemediationProposals` creates suggestions requiring approval, and `reviewRemediationProposal` records a decision. Neither function changes the model or executes patches.
+
+Proposal generation and review boundaries are documented in [REMEDIATION.md](./REMEDIATION.md).
