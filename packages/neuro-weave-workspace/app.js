@@ -8,7 +8,7 @@ import {
   createWorkspaceSession, projectLens, resolveLensRelay, switchWorkspaceLens,
   selectWorkspaceElements, navigateWorkspaceSelection, zoomWorkspaceView,
   panWorkspaceView, updateWorkspaceLensView, buildWorkspaceSpatialIndex, queryWorkspaceSpatialIndex
-} from "./workspace.js";
+} from "./src/workspace.js";
 
 const lensMeta = {
   intent: ["01 / INTENT FIELD", "Desired outcomes", "Explore the goals and the elements they depend on."],
