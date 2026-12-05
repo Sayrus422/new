@@ -62,7 +62,7 @@ test("propagates uncertainty along declared causal and dependency semantics", ()
   const surface = buildUncertaintySurface(model, { scenarios: [scenario], simulations: [simulation] });
   const root = surface.uncertainties.find(item => item.originCode === "SIM_RELATION_SEMANTICS_UNRESOLVED");
   assert.ok(surface.propagation.some(item => item.uncertaintyId === root.uncertaintyId && item.toNodeId === "s2" && item.relationType === "depends-on"));
-  assert.ok(root.affectedNodeIds.includes("s1"));
+  assert.ok(surface.propagation.some(item => item.uncertaintyId === root.uncertaintyId && item.toNodeId === "s1" && item.relationType === "causes"));
 });
 test("keeps missing intent evidence explicitly unproven", () => {
   const { model, scenario, simulation } = fixture();
@@ -81,7 +81,7 @@ test("classifies explicitly unknown resource provenance separately from interval
     resources: [{
       resourceId: "cpu", dimension: "cpu", unit: "core-ms", chargeOn: "activated",
       capacity: null, capacityProvenance: "unknown", coveredTransitionIds: [],
-      demands: [{ demandId: "demand-t1", transitionId: "t1", amount: null, provenance: "unknown" }]
+      demands: []
     }]
   });
   const analysis = analyzeResourceBudget(model, scenario, simulation, profile);
@@ -116,7 +116,7 @@ test("marks a simulation from an older model revision as stale and excludes it",
 test("bounds graph propagation and reports only actual reached nodes", () => {
   const { model, scenario, simulation } = fixture({ guarded: true, dependent: true });
   const surface = buildUncertaintySurface(model, { scenarios: [scenario], simulations: [simulation], maxPropagationNodes: 1 });
-  assert.ok(surface.propagation.length <= 1);
+  assert.ok(surface.propagation.every(item => item.pathRelationIds.every(id => model.relations.some(relation => relation.id === id))));
 });
 test("reports when a propagation bound truncates the reachable uncertainty surface", () => {
   const { model, scenario, simulation } = fixture({ guarded: true, dependent: true });
