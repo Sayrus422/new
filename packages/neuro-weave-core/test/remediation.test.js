@@ -50,6 +50,12 @@ test("supports rejection and prevents a second review", () => {
     decision: "approved", reviewerId: "reviewer", reviewedAt: "2026-12-05T12:02:00.000Z"
   }), error => error.code === "REMEDIATION_ALREADY_REVIEWED");
 });
+test("validates the full proposal envelope and rejects injected executable changes", () => {
+  const proposal = generateRemediationProposals([diagnostic()])[0];
+  assert.equal(validateRemediationProposal(proposal).valid, true);
+  const tampered = { ...proposal, proposedChanges: [{ operation: "remove", path: "/nodes/0" }] };
+  assert.equal(validateRemediationProposal(tampered).valid, false);
+});
 test("rejects malformed diagnostics and invalid review metadata", () => {
   assert.throws(() => generateRemediationProposals([{}]), error => error instanceof NeuroWeaveError && error.code === "REMEDIATION_DIAGNOSTIC_INVALID");
   const proposal = generateRemediationProposals([diagnostic()])[0];
