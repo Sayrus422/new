@@ -1060,7 +1060,7 @@
   "current_focus": {
     "phase_id": "NW-P5",
     "task_id": "NW-05-07",
-    "next_action": "Провести screen-reader проверки с NVDA/JAWS/VoiceOver или доступным эквивалентом; расширить keyboard-only сценарий на выбор файла импорта и полный workflow; измерить контраст всех текстовых и интерактивных состояний; повторить relation-bearing benchmarks и добавить устойчивые frame-time измерения при pan/zoom.",
+    "next_action": "Провести screen-reader проверки с NVDA/JAWS/VoiceOver или доступным эквивалентом; расширить keyboard-only сценарий на выбор файла импорта и полный workflow; измерить контраст всех текстовых и интерактивных состояний; добавить устойчивые frame-time измерения при pan/zoom и разнообразных распределениях связей.",
     "blocked_by": []
   },
   "verification_log": [
