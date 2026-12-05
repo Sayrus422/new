@@ -23,6 +23,20 @@ jobs:
       - name: Unit tests
         run: npm --prefix packages/neuro-weave-core test
 
+  runtime:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax check
+        run: npm --prefix packages/neuro-weave-runtime run check
+      - name: Unit tests
+        run: npm --prefix packages/neuro-weave-runtime test
+
   workspace:
     runs-on: ubuntu-latest
     steps:
