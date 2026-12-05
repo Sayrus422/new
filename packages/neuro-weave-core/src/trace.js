@@ -1,0 +1,283 @@
+import { NeuroWeaveError } from "./errors.js";
+import { createDiagnostic } from "./diagnostics.js";
+import { validateModel } from "./validator.js";
+import { validateScenario } from "./scenario.js";
+
+const TRACE_SCHEMA = "neuro-weave/trace@0.1";
+const EVENT_KINDS = new Set([
+  "scenario-started", "initial-state-active", "transition-requested",
+  "transition-activated", "transition-blocked", "transition-indeterminate",
+  "state-activated", "diagnostic-emitted", "assertion-evaluated", "scenario-completed"
+]);
+function isRecord(value) {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
+function sorted(values) { return [...new Set(values)].sort((a, b) => a.localeCompare(b)); }
+function freeze(value) {
+  if (value !== null && typeof value === "object" && !Object.isFrozen(value)) {
+    for (const nested of Object.values(value)) freeze(nested);
+    Object.freeze(value);
+  }
+  return value;
+}
+function issue(code, explanation, affectedIds = [], remediation = "Repair the execution trace structure or its source references.") {
+  return createDiagnostic({
+    code, severity: "error", explanation, affectedIds,
+    trace: { nodeIds: affectedIds, relationIds: [] }, remediation
+  });
+}
+
+export function createExecutionTrace(model, scenario, simulation) {
+  if (!validateModel(model).valid || !validateScenario(scenario, model).valid ||
+      !isRecord(simulation) || !["passed", "failed", "indeterminate"].includes(simulation.status) ||
+      simulation.modelId !== model.id || simulation.modelVersion !== model.version ||
+      simulation.scenarioId !== scenario.id || simulation.scenarioVersion !== scenario.version ||
+      !Array.isArray(simulation.stepResults) || !Array.isArray(simulation.assertionResults) ||
+      !Array.isArray(simulation.diagnostics) || !isRecord(simulation.summary)) {
+    throw new NeuroWeaveError("TRACE_INPUT_INVALID", "A valid model, scenario, and completed simulation result are required.");
+  }
+
+  const nodesById = new Map(model.nodes.map(node => [node.id, node]));
+  const relationsById = new Map(model.relations.map(relation => [relation.id, relation]));
+  const events = [];
+  function addEvent(kind, tick, {
+    scenarioStepId = null, assertionId = null,
+    sourceNodeIds = [], sourceRelationIds = [], details = {}
+  } = {}) {
+    events.push({
+      eventId: `evt-${String(events.length + 1).padStart(6, "0")}`,
+      sequence: events.length + 1,
+      tick,
+      kind,
+      scenarioStepId,
+      assertionId,
+      sourceNodeIds: sorted(sourceNodeIds),
+      sourceRelationIds: sorted(sourceRelationIds),
+      details: structuredClone(details)
+    });
+  }
+
+  addEvent("scenario-started", 0, {
+    sourceNodeIds: scenario.given.initialStateIds,
+    details: { initialStateIds: sorted(scenario.given.initialStateIds), scenarioId: scenario.id }
+  });
+  for (const stateId of sorted(scenario.given.initialStateIds)) {
+    addEvent("initial-state-active", 0, {
+      sourceNodeIds: [stateId],
+      details: { stateId, activationTick: 0 }
+    });
+  }
+
+  for (const step of simulation.stepResults) {
+    const incoming = model.relations.filter(relation =>
+      relation.type === "causes" && relation.target === step.transitionId &&
+      step.inputStateIds.includes(relation.source)
+    );
+    const outgoing = model.relations.filter(relation =>
+      relation.type === "causes" && relation.source === step.transitionId
+    );
+    const potentialOutputIds = sorted(outgoing.map(relation => relation.target));
+    const requestRelationIds = [...incoming.map(relation => relation.id), ...step.relationIds];
+    addEvent("transition-requested", step.tick, {
+      scenarioStepId: step.stepId,
+      sourceNodeIds: [step.transitionId, ...step.inputStateIds, ...potentialOutputIds],
+      sourceRelationIds: requestRelationIds,
+      details: {
+        transitionId: step.transitionId,
+        inputStateIds: step.inputStateIds,
+        activeInputStateIds: step.activeInputStateIds,
+        requestSequence: step.sequence
+      }
+    });
+
+    if (step.status === "activated") {
+      const witness = step.causalWitness;
+      addEvent("transition-activated", step.tick, {
+        scenarioStepId: step.stepId,
+        sourceNodeIds: [step.transitionId, ...(witness?.inputStateIds ?? step.witnessStateIds), ...step.outputStateIds],
+        sourceRelationIds: step.relationIds,
+        details: { transitionId: step.transitionId, causalWitness: witness, outputStateIds: step.outputStateIds }
+      });
+      for (const stateId of step.newlyActivatedStateIds ?? []) {
+        const outputRelations = outgoing.filter(relation => relation.target === stateId);
+        addEvent("state-activated", step.tick, {
+          scenarioStepId: step.stepId,
+          sourceNodeIds: [step.transitionId, stateId],
+          sourceRelationIds: outputRelations.map(relation => relation.id),
+          details: { stateId, activatedByTransitionId: step.transitionId, activationTick: step.tick }
+        });
+      }
+    } else if (step.status === "blocked") {
+      addEvent("transition-blocked", step.tick, {
+        scenarioStepId: step.stepId,
+        sourceNodeIds: [step.transitionId, ...step.inputStateIds],
+        sourceRelationIds: step.relationIds,
+        details: { transitionId: step.transitionId, diagnosticCodes: step.diagnosticCodes }
+      });
+    } else {
+      addEvent("transition-indeterminate", step.tick, {
+        scenarioStepId: step.stepId,
+        sourceNodeIds: [step.transitionId, ...step.inputStateIds, ...potentialOutputIds],
+        sourceRelationIds: step.relationIds,
+        details: {
+          transitionId: step.transitionId,
+          diagnosticCodes: step.diagnosticCodes,
+          possibleOutputStateIds: potentialOutputIds
+        }
+      });
+    }
+
+    for (const code of step.diagnosticCodes) {
+      const sourceDiagnostic = simulation.diagnostics.find(item =>
+        item.code === code && item.affectedIds.includes(step.transitionId)
+      );
+      addEvent("diagnostic-emitted", step.tick, {
+        scenarioStepId: step.stepId,
+        sourceNodeIds: sourceDiagnostic?.affectedIds.filter(id => nodesById.has(id)) ?? [step.transitionId],
+        sourceRelationIds: sourceDiagnostic?.trace?.relationIds.filter(id => relationsById.has(id)) ?? [],
+        details: {
+          code,
+          severity: sourceDiagnostic?.severity ?? "warning",
+          explanation: sourceDiagnostic?.explanation ?? "",
+          remediation: sourceDiagnostic?.remediation ?? ""
+        }
+      });
+    }
+  }
+
+  for (const assertion of simulation.assertionResults) {
+    const sourceNodeIds = assertion.targetId && nodesById.has(assertion.targetId) ? [assertion.targetId] : [];
+    addEvent("assertion-evaluated", simulation.summary.finalLogicalTick, {
+      assertionId: assertion.assertionId,
+      sourceNodeIds,
+      details: {
+        kind: assertion.kind,
+        targetId: assertion.targetId,
+        withinTicks: assertion.withinTicks,
+        observed: assertion.observed,
+        passed: assertion.passed,
+        status: assertion.status
+      }
+    });
+  }
+  addEvent("scenario-completed", simulation.summary.finalLogicalTick, {
+    sourceNodeIds: sorted(simulation.finalActiveStateIds),
+    details: {
+      status: simulation.status,
+      finalActiveStateIds: simulation.finalActiveStateIds,
+      summary: simulation.summary
+    }
+  });
+
+  const timelineMap = new Map();
+  for (const event of events) {
+    if (!timelineMap.has(event.tick)) timelineMap.set(event.tick, []);
+    timelineMap.get(event.tick).push(event.eventId);
+  }
+  const timeline = [...timelineMap.entries()].sort((a, b) => a[0] - b[0])
+    .map(([tick, eventIds]) => ({ tick, eventIds }));
+  const trace = {
+    schema: TRACE_SCHEMA,
+    traceId: [
+      encodeURIComponent(scenario.id), scenario.version,
+      encodeURIComponent(model.id), model.version,
+      simulation.simulationVersion ?? "simulation@0.1"
+    ].join(":"),
+    modelRef: { id: model.id, schema: model.schema, version: model.version },
+    scenarioRef: { id: scenario.id, schema: scenario.schema, version: scenario.version },
+    simulationVersion: simulation.simulationVersion ?? "neuro-weave/simulation@0.1",
+    simulationStatus: simulation.status,
+    events,
+    timeline,
+    summary: {
+      eventCount: events.length,
+      tickCount: timeline.length,
+      startTick: 0,
+      endTick: simulation.summary.finalLogicalTick,
+      transitionRequestCount: simulation.summary.requestCount,
+      activatedCount: simulation.summary.activatedCount,
+      blockedCount: simulation.summary.blockedCount,
+      indeterminateCount: simulation.summary.indeterminateCount ?? 0,
+      assertionPassCount: simulation.assertionResults.filter(item => item.status === "passed").length,
+      assertionFailCount: simulation.assertionResults.filter(item => item.status === "failed").length,
+      assertionIndeterminateCount: simulation.assertionResults.filter(item => item.status === "indeterminate").length
+    }
+  };
+  const validation = validateExecutionTrace(trace, model, scenario);
+  if (!validation.valid) {
+    throw new NeuroWeaveError("TRACE_GENERATION_INVALID", "Generated execution trace failed validation.", { issues: validation.issues });
+  }
+  return freeze(trace);
+}
+
+export function validateExecutionTrace(trace, model, scenario) {
+  const issues = [];
+  const fail = (code, explanation, affectedIds = []) => issues.push(issue(code, explanation, affectedIds));
+  if (!isRecord(trace)) return { valid: false, issues: [issue("TRACE_SHAPE_INVALID", "Trace must be a plain object.")] };
+  if (trace.schema !== TRACE_SCHEMA) fail("TRACE_SCHEMA_UNSUPPORTED", "Unsupported execution trace schema.");
+  if (typeof trace.traceId !== "string" || trace.traceId.trim() === "") fail("TRACE_ID_INVALID", "traceId must be a non-empty string.");
+  if (!isRecord(trace.modelRef) || !isRecord(trace.scenarioRef)) fail("TRACE_REFERENCE_INVALID", "Trace must include modelRef and scenarioRef objects.");
+  if (typeof trace.simulationVersion !== "string" || trace.simulationVersion.trim() === "") fail("TRACE_SIMULATION_VERSION_INVALID", "simulationVersion must be a non-empty string.");
+  if (!["passed", "failed", "indeterminate"].includes(trace.simulationStatus)) fail("TRACE_STATUS_INVALID", "simulationStatus must be passed, failed, or indeterminate.");
+  if (!Array.isArray(trace.events) || !Array.isArray(trace.timeline) || !isRecord(trace.summary)) {
+    fail("TRACE_COLLECTION_INVALID", "Trace events, timeline, and summary have invalid shapes.");
+    return { valid: false, issues };
+  }
+
+  const eventIds = new Set();
+  let previousTick = -1;
+  for (let index = 0; index < trace.events.length; index += 1) {
+    const event = trace.events[index];
+    if (!isRecord(event)) { fail("TRACE_EVENT_INVALID", "Every trace event must be an object."); continue; }
+    if (event.eventId !== `evt-${String(index + 1).padStart(6, "0")}` || event.sequence !== index + 1 || eventIds.has(event.eventId)) {
+      fail("TRACE_EVENT_SEQUENCE_INVALID", "Event IDs and sequence numbers must be unique, contiguous, and ordered.", [event.eventId].filter(value => typeof value === "string"));
+    }
+    eventIds.add(event.eventId);
+    if (!Number.isInteger(event.tick) || event.tick < previousTick) fail("TRACE_TICK_ORDER_INVALID", "Event ticks must be non-negative and non-decreasing.", [event.eventId]);
+    if (Number.isInteger(event.tick)) previousTick = event.tick;
+    if (!EVENT_KINDS.has(event.kind)) fail("TRACE_EVENT_KIND_INVALID", "Unsupported trace event kind.", [event.eventId]);
+    if (!Array.isArray(event.sourceNodeIds) || event.sourceNodeIds.some(id => typeof id !== "string")) fail("TRACE_NODE_REFERENCES_INVALID", "sourceNodeIds must be a string array.", [event.eventId]);
+    if (!Array.isArray(event.sourceRelationIds) || event.sourceRelationIds.some(id => typeof id !== "string")) fail("TRACE_RELATION_REFERENCES_INVALID", "sourceRelationIds must be a string array.", [event.eventId]);
+    if (!isRecord(event.details)) fail("TRACE_EVENT_DETAILS_INVALID", "Event details must be a plain object.", [event.eventId]);
+    if (model && Array.isArray(event.sourceNodeIds)) {
+      for (const id of event.sourceNodeIds) if (!model.nodes.some(node => node.id === id)) fail("TRACE_NODE_REFERENCE_MISSING", "Trace references a node that is absent from the model.", [event.eventId, id]);
+    }
+    if (model && Array.isArray(event.sourceRelationIds)) {
+      for (const id of event.sourceRelationIds) if (!model.relations.some(relation => relation.id === id)) fail("TRACE_RELATION_REFERENCE_MISSING", "Trace references a relation that is absent from the model.", [event.eventId, id]);
+    }
+    if (scenario && event.scenarioStepId !== null && !scenario.when.some(step => step.stepId === event.scenarioStepId)) fail("TRACE_SCENARIO_STEP_REFERENCE_INVALID", "Trace event references an unknown scenario step.", [event.eventId, event.scenarioStepId]);
+    if (scenario && event.assertionId !== null && !scenario.then.some(assertion => assertion.assertionId === event.assertionId)) fail("TRACE_ASSERTION_REFERENCE_INVALID", "Trace event references an unknown scenario assertion.", [event.eventId, event.assertionId]);
+  }
+
+  const timelineEventIds = [];
+  let previousTimelineTick = -1;
+  for (const item of trace.timeline) {
+    if (!isRecord(item) || !Number.isInteger(item.tick) || item.tick < previousTimelineTick || !Array.isArray(item.eventIds)) {
+      fail("TRACE_TIMELINE_INVALID", "Timeline entries require ordered ticks and event ID arrays.");
+      continue;
+    }
+    previousTimelineTick = item.tick;
+    for (const id of item.eventIds) timelineEventIds.push(id);
+    for (const id of item.eventIds) {
+      const event = trace.events.find(entry => entry.eventId === id);
+      if (!event || event.tick !== item.tick) fail("TRACE_TIMELINE_EVENT_MISMATCH", "Timeline event IDs must match their event tick.", [id]);
+    }
+  }
+  if (timelineEventIds.length !== eventIds.size ||
+      new Set(timelineEventIds).size !== timelineEventIds.length ||
+      timelineEventIds.some(id => !eventIds.has(id))) {
+    fail("TRACE_TIMELINE_COVERAGE_INVALID", "Timeline must include every event exactly once.");
+  }
+  if (trace.summary.eventCount !== trace.events.length || trace.summary.tickCount !== trace.timeline.length) {
+    fail("TRACE_SUMMARY_INVALID", "Trace summary counts do not match events and timeline.");
+  }
+  if (model && (trace.modelRef?.id !== model.id || trace.modelRef?.schema !== model.schema || trace.modelRef?.version !== model.version)) {
+    fail("TRACE_MODEL_REFERENCE_MISMATCH", "Trace modelRef does not match the supplied model.");
+  }
+  if (scenario && (trace.scenarioRef?.id !== scenario.id || trace.scenarioRef?.schema !== scenario.schema || trace.scenarioRef?.version !== scenario.version)) {
+    fail("TRACE_SCENARIO_REFERENCE_MISMATCH", "Trace scenarioRef does not match the supplied scenario.");
+  }
+  return { valid: issues.length === 0, issues };
+}
