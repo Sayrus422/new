@@ -8,12 +8,12 @@
   "baseline_commit": "5ab8a99c2ebf8a804007f984ce8dfb28eb116832",
   "last_updated": "2026-12-05",
   "overall_status": "in_progress",
-  "overall_completion_percent": 63,
+  "overall_completion_percent": 65,
   "calculation": {
     "method": "completed_tasks / total_tasks * 100",
-    "completed_tasks": 39,
+    "completed_tasks": 40,
     "total_tasks": 62,
-    "percent_exact": 62.903225806451616,
+    "percent_exact": 64.51612903225806,
     "note": "В знаменатель включены 3 исследовательские задачи NW-03-06—NW-03-08; процент может изменяться при обоснованном расширении объёма."
   },
   "baseline_evidence": {
@@ -944,8 +944,8 @@
     },
     {
       "task_id": "NW-05-02",
-      "status": "in_progress",
-      "evidence": "Created packages/neuro-weave-workspace with the workspace session/projection API, five lenses, Lens Relay, pointer/keyboard navigation, pan/zoom canvas prototype, accessible element list, read-only inspector, sample model, local static server and Node tests. CI workflow extended with a workspace job. Final CI verification pending."
+      "status": "completed",
+      "evidence": "Implemented packages/neuro-weave-workspace: canonical workspace session neuro-weave/workspace@0.1; five one-hop lens projections; Lens Relay preserving IDs across lenses and reporting contextual/out-of-scope selections; canvas field with pointer pan, wheel/toolbar zoom and grid spatial-index viewport queries; direct node/relation selection; keyboard navigation and 1–5 lens switching; accessible element list; read-only inspector; loopback static server and demo model. Presentation state is separate from semantic model. GitHub Actions run 47543731383: workspace 7/7 tests passed (including 10,000-position spatial query), core 256/256 passed; both syntax checks passed. Browser frame-rate benchmark and accessibility audit remain NW-05-07."
     },
     {
       "task_id": "NW-05-03",
@@ -1053,10 +1053,10 @@
   ],
   "current_focus": {
     "phase_id": "NW-P5",
-    "task_id": "NW-05-02",
-    "next_action": "Run the expanded GitHub Actions workflow. Fix all workspace/core failures, inspect both job logs, then record exact test counts. Do not mark NW-05-02 complete until CI is green.",
+    "task_id": "NW-05-03",
+    "next_action": "Implement semantic editing through a version-checked application command layer: create/update/delete node and relation commands, validate the resulting canonical model before commit, append immutable history events, reject stale model versions, and add positive/negative tests. AI suggestions remain proposals and cannot bypass command validation.",
     "blocked_by": [],
-    "not_started_yet": "Interactive workspace implementation (NW-05-02—NW-05-07) and broader opcode runtime remain."
+    "not_started_yet": "NW-05-03—NW-05-07 remain: validated semantic editing, inspector explanations, undo/redo history UI, project persistence/import/export, and accessibility/performance verification. Broader opcode runtime also remains."
   },
   "verification_log": [
     {
@@ -1349,6 +1349,15 @@
       "workflow_run_id": "47542438044",
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47542438044",
       "details": "NW-05-01 UX specification committed. GitHub Actions core syntax check passed and 256/256 core tests passed. The UX deliverable is a reviewed design specification and text wireframes; it is not a frontend implementation and has no browser UI test yet."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "interactive_workspace_completion",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47543731383",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47543731383",
+      "details": "NW-05-02 completed. Workspace job syntax check passed and 7/7 tests passed, including spatial-index viewport query over 10,000 positioned elements. Core job syntax check passed and 256/256 tests passed. Browser frame-rate benchmark and formal accessibility audit remain NW-05-07."
     }
   ],
   "change_log": [
@@ -1903,6 +1912,27 @@
         ".github/workflows/neuro-weave-core.yml"
       ],
       "verification": "Pending GitHub Actions syntax checks and test suite for core and workspace packages."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-05-02 completed: implemented the first interactive five-lens workspace prototype, separate version-pinned presentation session, canonical-ID projections and Lens Relay, pointer pan/zoom, keyboard selection/lens switching, accessible element list, read-only inspector and grid spatial index. Added a 10,000-position viewport query test and expanded CI to validate core and workspace packages.",
+      "files": [
+        "packages/neuro-weave-workspace/src/workspace.js",
+        "packages/neuro-weave-workspace/test/workspace.test.js",
+        "packages/neuro-weave-workspace/sample-model.js",
+        "packages/neuro-weave-workspace/index.html",
+        "packages/neuro-weave-workspace/styles.css",
+        "packages/neuro-weave-workspace/app.js",
+        "packages/neuro-weave-workspace/server.js",
+        "packages/neuro-weave-workspace/package.json",
+        "packages/neuro-weave-workspace/README.md",
+        "packages/neuro-weave-workspace/WORKSPACE.md",
+        ".github/workflows/neuro-weave-core.yml",
+        "research/neuro-weave-2050/README.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47543731383: workspace syntax check passed; 7/7 workspace tests passed; core syntax check passed; 256/256 core tests passed. Browser frame-rate benchmark and formal accessibility audit are deferred to NW-05-07."
     }
   ],
   "status_vocabulary": {
