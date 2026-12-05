@@ -202,11 +202,11 @@ export function analyzeResourceBudget(model, scenario, simulation, profile) {
     } else if (resource.capacity && lower > resource.capacity.upper) {
       status = "exceeded";
       comparison = "certain-overrun";
+    } else if (uncoveredTransitionIds.length > 0) {
+      status = "unproven";
     } else if (resource.capacity && upper !== null && upper <= resource.capacity.lower) {
       status = "within";
       comparison = "certain-within";
-    } else if (uncoveredTransitionIds.length > 0) {
-      status = "unproven";
     } else {
       status = "indeterminate";
       comparison = "interval-overlap";
