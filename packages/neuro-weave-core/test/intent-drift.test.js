@@ -228,3 +228,30 @@ test("treats a previously optional criterion becoming required as unproven", () 
   assert.equal(result.intents[0].criteria[0].status, "unproven");
   assert.equal(result.intents[0].status, "unproven");
 });
+
+test("detects causal-witness changes from immutable simulation traces", () => {
+  const initial = fixture();
+  const baseline = createIntentBaseline(initial.model, {
+    scenarios: [initial.scenario], simulations: [initial.simulation], evidenceMaps: [initial.evidenceMap]
+  });
+  assert.equal(baseline.intents[0].evidence.witnesses.length, 1);
+
+  const changed = structuredClone(initial.model);
+  changed.version += 1;
+  changed.nodes.find(item => item.id === "t1").properties.activation = "all";
+  const scenario = createScenario({
+    id: initial.scenario.id, modelId: changed.id, title: initial.scenario.title,
+    given: initial.scenario.given, when: initial.scenario.when, then: initial.scenario.then
+  });
+  const simulation = simulateScenario(changed, scenario);
+  const evidenceMap = buildEvidenceMap(changed, {
+    scenarios: [scenario], simulations: [simulation],
+    links: [{ linkId: "link-ready", intentId: "intent-deliver", criterionId: "criterion-ready",
+      scenarioId: scenario.id, assertionIds: ["assert-ready"] }]
+  });
+  const result = analyzeIntentDrift(baseline, changed, {
+    scenarios: [scenario], simulations: [simulation], evidenceMaps: [evidenceMap]
+  });
+  assert.ok(result.events.some(item => item.type === "causal-witness-changed" && item.scenarioStepId === "make-ready"));
+  assert.equal(result.intents[0].status, "preserved");
+});
