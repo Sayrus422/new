@@ -1,0 +1,192 @@
+import assert from "node:assert/strict";
+import { spawn,spawnSync } from "node:child_process";
+import { createServer } from "node:net";
+import { mkdtemp,mkdir,readFile,writeFile,readdir,rm } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { createModel,createNode,createModelHistory } from "../../neuro-weave-core/src/index.js";
+import { createWorkspaceSession } from "../src/workspace.js";
+import { createProjectEnvelope } from "../src/project-store.js";
+
+const packageRoot=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function freePort(){
+ const server=createServer();await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+ const port=server.address().port;await new Promise(resolve=>server.close(resolve));return port;
+}
+function findChrome(){
+ if(process.env.CHROME_BIN)return process.env.CHROME_BIN;
+ for(const candidate of ["google-chrome","google-chrome-stable","chromium","chromium-browser"]){
+  const found=spawnSync("which",[candidate],{encoding:"utf8"});if(found.status===0)return found.stdout.trim();
+ }
+ throw new Error("Chrome/Chromium executable not found. Set CHROME_BIN.");
+}
+class DevTools{
+ constructor(url){this.url=url;this.socket=null;this.sequence=0;this.pending=new Map();this.errors=[];this.badResponses=[]}
+ async connect(){
+  this.socket=new WebSocket(this.url);
+  await new Promise((resolve,reject)=>{this.socket.addEventListener("open",resolve,{once:true});this.socket.addEventListener("error",reject,{once:true})});
+  this.socket.addEventListener("message",event=>{
+   const message=JSON.parse(event.data);
+   if(message.id){const pending=this.pending.get(message.id);if(pending){this.pending.delete(message.id);message.error?pending.reject(new Error(message.error.message)):pending.resolve(message.result)}}
+   if(message.method==="Runtime.exceptionThrown")this.errors.push(message.params.exceptionDetails?.exception?.description||message.params.exceptionDetails?.text||"Runtime exception");
+   if(message.method==="Runtime.consoleAPICalled"&&message.params.type==="error")this.errors.push(message.params.args?.map(x=>x.value??x.description).join(" ")||"console.error");
+   if(message.method==="Network.loadingFailed")this.badResponses.push(message.params.errorText);
+   if(message.method==="Network.responseReceived"&&message.params.response.status>=400&&!message.params.response.url.includes("favicon"))this.badResponses.push(message.params.response.status+" "+message.params.response.url);
+  });
+ }
+ send(method,params={}){
+  const id=++this.sequence;return new Promise((resolve,reject)=>{this.pending.set(id,{resolve,reject});this.socket.send(JSON.stringify({id,method,params}))});
+ }
+ async evaluate(expression){
+  const result=await this.send("Runtime.evaluate",{expression,awaitPromise:true,returnByValue:true,userGesture:true});
+  if(result.exceptionDetails)throw new Error(result.exceptionDetails.exception?.description||result.exceptionDetails.text);
+  return result.result?.value;
+ }
+ async waitFor(expression,timeout=10000){
+  const until=Date.now()+timeout;let last;
+  while(Date.now()<until){try{last=await this.evaluate(expression);if(last)return last}catch(error){last=error.message}await sleep(100)}
+  throw new Error("Timed out waiting for browser condition: "+expression+"; last="+last);
+ }
+ async setFile(selector,file){
+  const doc=await this.send("DOM.getDocument",{depth:-1});
+  const found=await this.send("DOM.querySelector",{nodeId:doc.root.nodeId,selector});
+  if(!found.nodeId)throw new Error("File input not found: "+selector);
+  await this.send("DOM.setFileInputFiles",{nodeId:found.nodeId,files:[file]});
+ }
+ close(){try{this.socket?.close()}catch{}}
+}
+async function createBenchmarkProject(file){
+ const nodes=Array.from({length:1000},(_,index)=>createNode({id:"bench-"+String(index).padStart(4,"0"),type:"entity",label:"Benchmark entity "+index,properties:{index},provenance:"browser-benchmark"}));
+ const model=createModel({id:"neuro-weave-browser-benchmark",name:"Browser graph benchmark · 1000 nodes",nodes,relations:[]});
+ const history=createModelHistory({modelId:model.id,initialVersion:model.version});
+ const workspace=createWorkspaceSession(model,{activeLens:"world"});
+ const envelope=await createProjectEnvelope({model,history,workspace});
+ await writeFile(file,JSON.stringify(envelope,null,2));
+}
+async function main(){
+ const chrome=findChrome(),serverPort=await freePort(),debugPort=await freePort();
+ const temp=await mkdtemp(path.join(os.tmpdir(),"neuro-weave-browser-"));
+ const downloadDir=path.join(temp,"downloads"),profileDir=path.join(temp,"chrome-profile");
+ await mkdir(downloadDir);await mkdir(profileDir);
+ let server, browser, cdp;
+ try{
+  server=spawn(process.execPath,["server.js"],{cwd:packageRoot,env:{...process.env,PORT:String(serverPort)},stdio:"ignore"});
+  await new Promise((resolve,reject)=>{
+   const deadline=Date.now()+10000;
+   const poll=async()=>{try{const response=await fetch("http://127.0.0.1:"+serverPort);if(response.ok){resolve();return}}catch{}
+    if(Date.now()>deadline){reject(new Error("Workspace server did not start"));return}setTimeout(poll,100)};
+   poll();
+  });
+  browser=spawn(chrome,["--headless=new","--no-sandbox","--disable-gpu","--disable-dev-shm-usage","--no-first-run","--no-default-browser-check","--remote-debugging-port="+debugPort,"--user-data-dir="+profileDir,"http://127.0.0.1:"+serverPort],{stdio:"ignore"});
+  let targets;
+  const deadline=Date.now()+15000;
+  while(Date.now()<deadline){
+   try{const response=await fetch("http://127.0.0.1:"+debugPort+"/json");targets=await response.json();if(targets.some(x=>x.type==="page"&&x.webSocketDebuggerUrl))break}catch{}
+   await sleep(150);
+  }
+  const page=targets?.find(x=>x.type==="page"&&x.webSocketDebuggerUrl);
+  if(!page)throw new Error("Chrome DevTools page target did not become available");
+  cdp=new DevTools(page.webSocketDebuggerUrl);await cdp.connect();
+  await cdp.send("Runtime.enable");await cdp.send("Page.enable");await cdp.send("Network.enable");await cdp.send("DOM.enable");
+  await cdp.send("Browser.setDownloadBehavior",{behavior:"allow",downloadPath:downloadDir});
+  await cdp.waitFor('document.querySelector("#model-version")?.textContent==="MODEL 01"');
+  assert.equal(await cdp.evaluate('document.querySelector("#history-count").textContent'),"0 events");
+
+  // Create a node and verify the semantic editor commits a new canonical version.
+  await cdp.evaluate('document.querySelector("#add-node").click()');
+  await cdp.evaluate(`(()=>{const f=document.querySelector("#editor-form");f.elements.namedItem("id").value="browser-smoke-state";f.elements.namedItem("type").value="state";f.elements.namedItem("label").value="Browser smoke state";f.elements.namedItem("provenance").value="browser-test";f.elements.namedItem("properties").value='{"stage":"create"}';f.requestSubmit();return true})()`);
+  await cdp.waitFor('document.querySelector("#model-version").textContent==="MODEL 02"');
+  await cdp.evaluate('document.querySelector(".lens[data-lens=world]").click()');
+  await cdp.waitFor('document.querySelector("#element-list").textContent.includes("Browser smoke state")');
+
+  // Lens Relay must preserve the selected canonical ID outside the active lens.
+  await cdp.evaluate('(()=>{const b=[...document.querySelectorAll("#element-list button")].find(x=>x.textContent.includes("Browser smoke state"));b.click();document.querySelector(".lens[data-lens=intent]").click();return document.querySelector("#selected-id").textContent})()');
+  assert.equal(await cdp.evaluate('document.querySelector("#selected-id").textContent'),"browser-smoke-state");
+  await cdp.evaluate('document.querySelector(".lens[data-lens=world]").click();document.querySelector("#edit-selected").click()');
+  await cdp.evaluate(`(()=>{const f=document.querySelector("#editor-form");f.elements.namedItem("label").value="Browser smoke state edited";f.requestSubmit();return true})()`);
+  await cdp.waitFor('document.querySelector("#model-version").textContent==="MODEL 03"');
+  await cdp.evaluate('document.querySelector("#undo-command").click()');
+  await cdp.waitFor('document.querySelector("#model-version").textContent==="MODEL 04"');
+  assert.equal(await cdp.evaluate('document.querySelector("#element-list").textContent.includes("Browser smoke state edited")'),false);
+  await cdp.evaluate('document.querySelector("#redo-command").click()');
+  await cdp.waitFor('document.querySelector("#model-version").textContent==="MODEL 05"');
+  assert.equal(await cdp.evaluate('document.querySelector("#element-list").textContent.includes("Browser smoke state edited")'),true);
+  await cdp.evaluate('window.confirm=()=>true;document.querySelector("#delete-selected").click()');
+  await cdp.waitFor('document.querySelector("#model-version").textContent==="MODEL 06"');
+  assert.equal(await cdp.evaluate('document.querySelector("#element-list").textContent.includes("Browser smoke state edited")'),false);
+
+  // A malformed JSON properties payload is rejected without advancing the model.
+  await cdp.evaluate('document.querySelector("#add-node").click()');
+  await cdp.evaluate(`(()=>{const f=document.querySelector("#editor-form");f.elements.namedItem("id").value="browser-invalid-node";f.elements.namedItem("type").value="entity";f.elements.namedItem("label").value="Invalid JSON";f.elements.namedItem("properties").value="{";f.requestSubmit();return true})()`);
+  await cdp.waitFor('document.querySelector("#edit-status").textContent.startsWith("Rejected")');
+  assert.equal(await cdp.evaluate('document.querySelector("#model-version").textContent'),"MODEL 06");
+  await cdp.evaluate('document.querySelector("#editor-panel .quiet").click()');
+
+  // Create, edit, undo/redo and delete a valid causal relation.
+  await cdp.evaluate('document.querySelector("#add-relation").click()');
+  await cdp.evaluate(`(()=>{const f=document.querySelector("#editor-form");f.elements.namedItem("id").value="browser-smoke-relation";f.elements.namedItem("source").value="pending";f.elements.namedItem("target").value="reserve-stock";f.elements.namedItem("type").value="causes";f.elements.namedItem("scope").value="model";f.elements.namedItem("temporalPolicy").value="once";f.elements.namedItem("provenance").value="browser-test";f.elements.namedItem("guard").value="null";f.elements.namedItem("effect").value="null";f.requestSubmit();return true})()`);
+  await cdp.waitFor('document.querySelector("#model-version").textContent==="MODEL 07"');
+  await cdp.evaluate('document.querySelector(".lens[data-lens=causality]").click()');
+  await cdp.waitFor('document.querySelector("#element-list").textContent.includes("browser-smoke-relation")');
+  await cdp.evaluate('(()=>{const b=[...document.querySelectorAll("#element-list button")].find(x=>x.textContent.includes("browser-smoke-relation"));b.click();document.querySelector("#edit-selected").click();const f=document.querySelector("#editor-form");f.elements.namedItem("scope").value="browser-smoke";f.requestSubmit();return true})()');
+  await cdp.waitFor('document.querySelector("#model-version").textContent==="MODEL 08"');
+  await cdp.evaluate('document.querySelector("#undo-command").click()');
+  await cdp.waitFor('document.querySelector("#model-version").textContent==="MODEL 09"');
+  await cdp.evaluate('document.querySelector("#redo-command").click()');
+  await cdp.waitFor('document.querySelector("#model-version").textContent==="MODEL 10"');
+  await cdp.evaluate('window.confirm=()=>true;document.querySelector("#delete-selected").click()');
+  await cdp.waitFor('document.querySelector("#model-version").textContent==="MODEL 11"');
+  assert.equal(await cdp.evaluate('document.querySelector("#element-list").textContent.includes("browser-smoke-relation")'),false);
+
+  // Save, export, reject a tampered import, then import the original envelope.
+  await cdp.evaluate('document.querySelector("#save-project").click()');
+  await cdp.waitFor('document.querySelector("#edit-status").textContent.startsWith("Saved locally")');
+  assert.ok(await cdp.evaluate('localStorage.getItem("neuro-weave/last-project")'));
+  await cdp.evaluate('document.querySelector("#export-project").click()');
+  await cdp.waitFor('document.querySelector("#edit-status").textContent.startsWith("Exported verified project")');
+  const expectedExport=path.join(downloadDir,"neuro-weave-demo.nwx.json");
+  const downloadDeadline=Date.now()+10000;
+  while(Date.now()<downloadDeadline){try{await readFile(expectedExport);break}catch{await sleep(100)}}
+  const exported=JSON.parse(await readFile(expectedExport,"utf8"));
+  exported.model.name="Tampered browser import";
+  const tamperedFile=path.join(temp,"tampered-project.json");
+  await writeFile(tamperedFile,JSON.stringify(exported));
+  await cdp.setFile("#import-project",tamperedFile);
+  await cdp.waitFor('document.querySelector("#edit-status").textContent.includes("PROJECT_INTEGRITY_MISMATCH")');
+  assert.equal(await cdp.evaluate('document.querySelector("#model-version").textContent'),"MODEL 11");
+  await cdp.setFile("#import-project",expectedExport);
+  await cdp.waitFor('document.querySelector("#edit-status").textContent.startsWith("Imported and verified")');
+  await cdp.send("Page.reload",{ignoreCache:true});
+  await cdp.waitFor('document.querySelector("#edit-status").textContent.startsWith("Restored saved project")');
+
+  // Browser-scale smoke benchmark on a 1,000-node world projection.
+  const benchmarkFile=path.join(temp,"benchmark-1000.json");
+  await createBenchmarkProject(benchmarkFile);
+  await cdp.evaluate("window.__nwBenchmarkStart=performance.now()");
+  await cdp.setFile("#import-project",benchmarkFile);
+  await cdp.waitFor('document.querySelector("#list-count").textContent==="1000 items"',20000);
+  const renderMs=await cdp.evaluate("performance.now()-window.__nwBenchmarkStart");
+
+  // Responsive and keyboard smoke checks.
+  await cdp.send("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:true});
+  const responsive=await cdp.evaluate("document.documentElement.scrollWidth<=window.innerWidth");
+  assert.equal(responsive,true,"mobile viewport must not introduce horizontal page overflow");
+  const keyboardLens=await cdp.evaluate('(()=>{const canvas=document.querySelector("#semantic-field");canvas.focus();canvas.dispatchEvent(new KeyboardEvent("keydown",{key:"3",bubbles:true}));return document.querySelector(".lens.active").dataset.lens})()');
+  assert.equal(keyboardLens,"causality");
+  const statusLive=await cdp.evaluate('document.querySelector("#edit-status").getAttribute("aria-live")');
+  assert.equal(statusLive,"polite");
+  const unnamed=await cdp.evaluate('[...document.querySelectorAll("button")].filter(button=>!button.textContent.trim()&&!button.getAttribute("aria-label")).length');
+  assert.equal(unnamed,0,"all visible buttons must have a text or aria label");
+  const contrast=await cdp.evaluate(`(()=>{const parse=s=>s.match(/[\\d.]+/g).slice(0,3).map(Number).map(v=>{v/=255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)});const lum=v=>.2126*v[0]+.7152*v[1]+.0722*v[2];const fg=lum(parse(getComputedStyle(document.querySelector(".bottom")).color)),bg=lum(parse(getComputedStyle(document.body).backgroundColor));return (Math.max(fg,bg)+.05)/(Math.min(fg,bg)+.05)})()`);
+  assert.ok(contrast>=4.5,"footer text contrast must meet WCAG AA for normal text");
+  assert.deepEqual(cdp.errors,[],"browser runtime/console errors");
+  assert.deepEqual(cdp.badResponses,[],"browser network failures");
+  process.stdout.write(JSON.stringify({result:"success",workspaceModelVersion:"MODEL 11",projectImportExport:"passed",tamperRejection:"passed",localRestore:"passed",undoRedo:"passed",lensRelay:"passed",benchmarkNodes:1000,benchmarkImportRenderMs:Number(renderMs.toFixed(2)),mobileNoHorizontalOverflow:responsive,keyboardLensSwitch:keyboardLens,liveStatus:statusLive,footerContrast:Number(contrast.toFixed(2)),browserErrors:cdp.errors.length,networkFailures:cdp.badResponses.length},null,2)+"\n");
+ }finally{
+  cdp?.close();browser?.kill("SIGTERM");server?.kill("SIGTERM");
+  await sleep(250);await rm(temp,{recursive:true,force:true});
+ }
+}
+main().catch(error=>{process.stderr.write((error.stack||error.message)+"\n");process.exitCode=1});
