@@ -1,7 +1,7 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "PROGRESS",
-  "document_version": "1.2.8",
+  "document_version": "1.2.9",
   "schema_version": "neuro-weave/progress@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
@@ -971,7 +971,7 @@
     {
       "task_id": "NW-05-07",
       "status": "in_progress",
-      "evidence": "CI run 47549627979: all browser/workspace/core jobs success; workspace 37/37, core 256/256. Chromium E2E passed keyboard editor create, focus restoration, keyboard Undo/Redo, CRUD, Lens Relay, save/restore, export/import and tamper rejection. Two CI samples per benchmark: 1,000/0 nodes/relations 211.3–252.5 ms; 250/500 329.6–346.7 ms; 1,000/2,000 543.4–681.7 ms. 390x844 no horizontal overflow; sampled footer contrast 4.84:1; browser errors/network failures 0. Timings are end-to-end import-to-list smoke measurements, not frame-time or production benchmarks. Screen-reader, keyboard-only import chooser, comprehensive contrast, varied edge distributions and sustained pan/zoom frame-time remain open."
+      "evidence": "CI run 47549737935: all browser/workspace/core jobs success; workspace 37/37, core 256/256. Chromium E2E passed keyboard editor create, focus restoration, keyboard Undo/Redo, CRUD, Lens Relay, save/restore, export/import and tamper rejection. Three CI samples per benchmark: 1,000/0 nodes/relations 169.1–252.5 ms; 250/500 230.7–346.7 ms; 1,000/2,000 469.6–681.7 ms. 390x844 no horizontal overflow; sampled footer contrast 4.84:1; browser errors/network failures 0. Timings are end-to-end import-to-list smoke measurements, not frame-time or production benchmarks. Screen-reader, keyboard-only import chooser, comprehensive contrast, varied edge distributions and sustained pan/zoom frame-time remain open."
     },
     {
       "task_id": "NW-06-01",
@@ -1444,6 +1444,15 @@
       "workflow_run_id": "47549627979",
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47549627979",
       "details": "All browser/workspace/core jobs success; workspace 37/37 and core 256/256. Keyboard-only editor create, focus restoration and Undo/Redo passed. Second sample for each import-to-list case: 1,000/0 nodes/relations 252.5 ms; 250/500 346.7 ms; 1,000/2,000 681.7 ms. Combined two-run ranges: 211.3–252.5, 329.6–346.7 and 543.4–681.7 ms respectively. 390x844 no overflow; sampled footer contrast 4.84:1; browser errors/network failures 0. Not a stable performance or frame-time claim."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "chromium_third_sample_graph_benchmark",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47549737935",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47549737935",
+      "details": "All browser/workspace/core jobs success; workspace 37/37 and core 256/256. Keyboard-only editor create, focus restoration and Undo/Redo passed. Third import-to-list sample: 1,000/0 nodes/relations 169.1 ms; 250/500 230.7 ms; 1,000/2,000 469.6 ms. Three-run ranges: 169.1–252.5, 230.7–346.7 and 469.6–681.7 ms respectively. 390x844 no overflow; sampled footer contrast 4.84:1; browser errors/network failures 0. Not a stable performance or frame-time claim."
     }
   ],
   "change_log": [
@@ -2146,6 +2155,15 @@
         "research/neuro-weave-2050/PROGRESS.json"
       ],
       "verification": "GitHub Actions run 47549627979: browser/workspace/core success; workspace 37/37 and core 256/256. Second benchmark sample 1,000/0 252.5 ms, 250/500 346.7 ms, 1,000/2,000 681.7 ms. Two-run ranges documented in audit."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "Collected a third CI sample for each browser graph benchmark case and updated the audit with three-run variability ranges. Keyboard E2E and all unit suites remained green. NW-05-07 remains open for real assistive technology, comprehensive contrast, keyboard-only import and sustained frame-time profiling.",
+      "files": [
+        "research/neuro-weave-2050/BROWSER-ACCESSIBILITY-PERFORMANCE-AUDIT.md",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47549737935: browser/workspace/core success; workspace 37/37 and core 256/256. Third sample 1,000/0 169.1 ms, 250/500 230.7 ms, 1,000/2,000 469.6 ms. Three-run ranges documented."
     }
   ],
   "status_vocabulary": {
@@ -2347,6 +2365,17 @@
         "research/neuro-weave-2050/PROGRESS.json"
       ],
       "verification": "GitHub Actions run 47549627979: all jobs success; workspace 37/37 and core 256/256. Two-run import-to-list ranges: 1,000/0 211.3–252.5 ms; 250/500 329.6–346.7 ms; 1,000/2,000 543.4–681.7 ms."
+    },
+    {
+      "date": "2026-12-05",
+      "task_id": "NW-05-07",
+      "status": "in_progress",
+      "change": "Collected a third CI sample across the graph benchmark matrix and documented three-run ranges. Measurements confirm meaningful runner-to-run variation, so they remain smoke-level evidence rather than performance targets.",
+      "files": [
+        "research/neuro-weave-2050/BROWSER-ACCESSIBILITY-PERFORMANCE-AUDIT.md",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47549737935: all jobs success; workspace 37/37, core 256/256. Three-run import-to-list ranges: 1,000/0 169.1–252.5 ms; 250/500 230.7–346.7 ms; 1,000/2,000 469.6–681.7 ms."
     }
   ]
 }
