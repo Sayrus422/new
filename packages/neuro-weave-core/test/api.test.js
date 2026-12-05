@@ -14,6 +14,7 @@ const expected = [
   "buildEvidenceMap",
   "createResourceProfile", "validateResourceProfile", "analyzeResourceBudget",
   "createCounterfactualBranch", "validateCounterfactualCheckpoint", "simulateCounterfactualBranch", "compareCounterfactualBranches",
+  "buildUncertaintySurface",
   "simulateScenario",
   "analyzeConstraintConflicts",
   "appendModelEvent", "buildAdjacency", "createMigrationRegistry",
