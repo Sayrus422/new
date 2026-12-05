@@ -1,19 +1,19 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "PROGRESS",
-  "document_version": "1.1.1",
+  "document_version": "1.1.2",
   "schema_version": "neuro-weave/progress@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
   "baseline_commit": "5ab8a99c2ebf8a804007f984ce8dfb28eb116832",
   "last_updated": "2026-12-05",
   "overall_status": "in_progress",
-  "overall_completion_percent": 41,
+  "overall_completion_percent": 42,
   "calculation": {
     "method": "completed_tasks / total_tasks * 100",
-    "completed_tasks": 24,
+    "completed_tasks": 25,
     "total_tasks": 59,
-    "percent_exact": 40.68,
+    "percent_exact": 42.37,
     "note": "Подсчёт ведётся по всем задачам ROADMAP.json; этапы и задачи без подтверждённых результатов не засчитываются."
   },
   "baseline_evidence": {
@@ -315,6 +315,25 @@
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47527675124",
       "result": "success",
       "tests_passed": 101
+    },
+    "adversarial_testing": {
+      "tests": "packages/neuro-weave-core/test/adversarial.test.js",
+      "cases": [
+        "reachability declaration-order invariance",
+        "180-state transition chain",
+        "SCC declaration-order invariance",
+        "300-node strongly connected component",
+        "shortest-path alternative truncation",
+        "path search in cyclic graph",
+        "impact traversal in cyclic graph",
+        "migration graph cycle termination",
+        "cyclic/sparse/non-finite JSON rejection",
+        "immutable remediation review"
+      ],
+      "workflow_run_id": "47527791650",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47527791650",
+      "result": "success",
+      "tests_passed": 111
     }
   },
   "phase_status": [
@@ -330,12 +349,13 @@
     },
     {
       "phase_id": "NW-P2",
-      "status": "in_progress",
-      "note": "NW-02-01—NW-02-07 завершены: причинные анализаторы, единые диагностики и approval-gated remediation proposals. Осталось расширенное adversarial/edge-case тестирование этапа."
+      "status": "completed",
+      "note": "Этап P2 закрыт: причинная достижимость, SCC, path explanation, impact, constraint conflicts, unified diagnostics, approval-gated remediation и adversarial tests прошли CI."
     },
     {
       "phase_id": "NW-P3",
-      "status": "not_started"
+      "status": "in_progress",
+      "note": "Начат этап Scenario Simulation и Evidence. Следующая задача — формальный язык Given/When/Then с детерминированной семантикой."
     },
     {
       "phase_id": "NW-P4",
@@ -481,7 +501,8 @@
     },
     {
       "task_id": "NW-02-08",
-      "status": "planned"
+      "status": "completed",
+      "evidence": "packages/neuro-weave-core/test/adversarial.test.js; GitHub Actions run 47527791650 success (111/111 tests)."
     },
     {
       "task_id": "NW-03-01",
@@ -621,11 +642,11 @@
     }
   ],
   "current_focus": {
-    "phase_id": "NW-P2",
-    "task_id": "NW-02-08",
-    "next_action": "Добавить adversarial и boundary тесты для больших/циклических графов, перестановок входных данных, ограничений альтернатив, миграционных цепочек и неизменяемости remediation; проверить детерминизм результатов.",
+    "phase_id": "NW-P3",
+    "task_id": "NW-03-01",
+    "next_action": "Спроектировать типизированный Given/When/Then scenario specification: предусловия, события/действия, ожидаемые состояния, ограничения времени и точные правила сравнения результата.",
     "blocked_by": [],
-    "not_started_yet": "После закрытия NW-P2 перейти к следующему архитектурному этапу по roadmap."
+    "not_started_yet": "Simulation runtime, execution traces, evidence mapping and resource analysis follow after scenario contract."
   },
   "verification_log": [
     {
@@ -747,6 +768,15 @@
       "workflow_run_id": "47527675124",
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47527675124",
       "details": "Добавлены deterministic remediation proposals, playbook hints, alternatives, risk/expected outcome, explicit reviewer approval/rejection, proposal validation and JSON Schema. proposedChanges is schema-constrained to empty in 0.1; no apply/execution API exists. CI: 101/101 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "causal_engine_adversarial_tests",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47527791650",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47527791650",
+      "details": "Добавлены adversarial/scale тесты для 180-state reachability chain, 300-node SCC, order invariance, cyclic path/impact traversal, shortest alternative truncation, migration graph cycles, JSON payload edge cases and immutable remediation review. CI: 111/111 tests passed."
     }
   ],
   "change_log": [
@@ -931,6 +961,15 @@
         "packages/neuro-weave-core/REMEDIATION.md",
         "packages/neuro-weave-core/API.md",
         "packages/neuro-weave-core/README.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-02-08 завершена; этап NW-P2 Causal Intelligence Engine закрыт после 111 успешных тестов. Начат NW-P3 Scenario Simulation и Evidence.",
+      "files": [
+        "packages/neuro-weave-core/test/adversarial.test.js",
         "research/neuro-weave-2050/ROADMAP.json",
         "research/neuro-weave-2050/PROGRESS.json"
       ]
