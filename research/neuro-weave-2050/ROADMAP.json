@@ -330,10 +330,12 @@
         {
           "id": "NW-03-01",
           "title": "Определить язык сценариев Given/When/Then",
-          "status": "planned",
+          "status": "completed",
           "deliverable": "Scenario specification",
           "acceptance": [
-            "Сценарии типизированы и имеют детерминированную семантику."
+            "Сценарии типизированы и имеют детерминированную семантику.",
+            "Scenario envelope is typed and references one canonical model schema.",
+            "Given initial states, ordered When requests, Then assertions and logical time limits are validated deterministically."
           ]
         },
         {
