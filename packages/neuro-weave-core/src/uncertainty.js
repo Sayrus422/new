@@ -34,6 +34,7 @@ function invalidResult(issues) {
     modelRef: null,
     scenarioRefs: [],
     uncertainties: [],
+    assertions: [],
     propagation: [],
     decisionBlockers: [],
     diagnostics: issues,
@@ -71,6 +72,7 @@ function sameModelLineage(ref, model) {
 }
 function simulationMatchesTrace(simulation, scenario) {
   if (!Array.isArray(simulation.stepResults) || !Array.isArray(simulation.assertionResults) ||
+      simulation.assertionResults.some(item => !isRecord(item) || !["passed", "failed", "indeterminate"].includes(item.status)) ||
       !Array.isArray(simulation.diagnostics) || simulation.diagnostics.some(item => !isRecord(item) || !nonEmpty(item.code)) ||
       !isRecord(simulation.summary) ||
       simulation.stepResults.length !== scenario.when.length ||
@@ -202,6 +204,7 @@ export function buildUncertaintySurface(model, {
   const diagnostics = [];
   const uncertainties = [];
   const decisionBlockers = [];
+  const assertionStates = [];
   const scenarioById = new Map();
   for (const scenario of scenarios) {
     if (!isRecord(scenario) || !nonEmpty(scenario.id) || scenarioById.has(scenario.id)) {
@@ -280,6 +283,10 @@ export function buildUncertaintySurface(model, {
         model.nodes.some(node => node.id === relation.target && node.type === "capability")
       ).map(relation => relation.target);
       const capabilityUncertainty = codes.includes("SIM_CAPABILITY_CONTEXT_MISSING") && missingCapabilityIds.length > 0;
+      const affectedAssertionIds = (simulation.assertionResults ?? []).filter(assertion =>
+        assertion.status === "indeterminate" &&
+        (assertion.targetId === step.transitionId || outputs.some(output => output.target === assertion.targetId))
+      ).map(assertion => assertion.assertionId);
       addItem(uncertainties, {
         status: "indeterminate", domain: "execution", originCode: codes[0] ?? "SIMULATION_STEP_INDETERMINATE",
         subject: { kind: "transition", id: step.transitionId },
@@ -290,16 +297,19 @@ export function buildUncertaintySurface(model, {
         requiredInputs,
         blocking: true,
         affectedNodeIds: capabilityUncertainty ? missingCapabilityIds : [step.transitionId],
-        affectedRelationIds: [...(step.relationIds ?? []), ...outputs.map(item => item.id)]
+        affectedRelationIds: [...(step.relationIds ?? []), ...outputs.map(item => item.id)],
+        affectedAssertionIds
       });
     }
     for (const assertion of simulation.assertionResults ?? []) {
-      if (assertion.status !== "indeterminate") continue;
       const subjectNodeId = model.nodes.some(node => node.id === assertion.targetId) ? assertion.targetId : null;
-      const related = uncertainties.filter(item => item.scenarioId === scenario.id && item.status === "indeterminate" &&
-        (item.affectedNodeIds.includes(assertion.targetId) || item.subject.id === assertion.targetId));
-      if (related.length === 0) {
-        addItem(uncertainties, {
+      let related = assertion.status === "indeterminate"
+        ? uncertainties.filter(item => item.scenarioId === scenario.id && item.status === "indeterminate" &&
+          (item.affectedAssertionIds.includes(assertion.assertionId) ||
+           item.affectedNodeIds.includes(assertion.targetId) || item.subject.id === assertion.targetId))
+        : [];
+      if (assertion.status === "indeterminate" && related.length === 0) {
+        const standalone = addItem(uncertainties, {
           status: "indeterminate", domain: "execution", originCode: "SIMULATION_ASSERTION_INDETERMINATE",
           subject: { kind: "assertion", id: assertion.assertionId },
           sourceRef: { kind: "scenario-assertion", id: assertion.assertionId },
@@ -310,7 +320,17 @@ export function buildUncertaintySurface(model, {
           affectedNodeIds: subjectNodeId ? [subjectNodeId] : [],
           affectedAssertionIds: [assertion.assertionId]
         });
+        related = [standalone];
       }
+      const truthValue = assertion.status === "passed" ? "true"
+        : assertion.status === "failed" ? "false" : "unknown";
+      assertionStates.push({
+        scenarioId: scenario.id,
+        assertionId: assertion.assertionId,
+        targetId: assertion.targetId,
+        truthValue,
+        sourceUncertaintyIds: sorted(related.map(item => item.uncertaintyId))
+      });
     }
   }
 
@@ -560,6 +580,7 @@ export function buildUncertaintySurface(model, {
     modelRef: { id: model.id, schema: model.schema, version: model.version, digest: contentDigest(model) },
     scenarioRefs,
     uncertainties,
+    assertions: assertionStates.sort((a, b) => a.scenarioId.localeCompare(b.scenarioId) || a.assertionId.localeCompare(b.assertionId)),
     propagation,
     decisionBlockers: uniqueDecisionBlockers,
     diagnostics,
