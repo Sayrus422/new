@@ -60,7 +60,7 @@ test("creates and deletes relations using typed relation factories",()=>{
   const {model,history}=fixture();
   const created=applySemanticCommand(model,history,command(model,{
     commandId:"cmd-rel",kind:"relation",operation:"create",targetId:"paid-order",
-    value:createRelation({id:"paid-order",source:"paid",target:"order",type:"transforms"})
+    value:createRelation({id:"paid-order",source:"paid",target:"order",type:"causes"})
   }));
   assert.ok(created.model.relations.some(item=>item.id==="paid-order"));
   const deleted=applySemanticCommand(created.model,created.history,command(created.model,{
