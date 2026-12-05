@@ -561,10 +561,23 @@
         {
           "id": "NW-04-05",
           "title": "Обеспечить детерминированное воспроизведение",
-          "status": "planned",
-          "deliverable": "Replay tests",
+          "status": "in_progress",
+          "deliverable": "packages/neuro-weave-core/src/replay.js; versioned content-addressed replay envelope; execution digests; replay verifier and deterministic replay API; adversarial replay tests; REPLAY.md.",
           "acceptance": [
-            "Одинаковые входы и версия модели дают одинаковый результат в заданном окружении."
+            "Completed execution results bind the exact IR digest, backend identity, selected entrypoints, explicit capability grants and operation limit.",
+            "Execution digest covers ordered operations, values, logical events, logical ticks, summary and source provenance.",
+            "Replay envelope is versioned, strict, content-addressed and deterministic; no wall-clock or random fields enter the identity.",
+            "Replay verification rejects invalid/analysis-only IR, blocked/rejected executions, wrong IR/backend identity, malformed envelopes and content tampering.",
+            "Replay reconstructs the exact result by re-evaluating only the side-effect-free reference backend and comparing the full canonical result, including event order and provenance.",
+            "Replay never performs external I/O or repeats external actions; this guarantee is explicitly limited to reference-backend 0.1.",
+            "Unit tests cover deterministic replay identity, exact result reproduction, event/provenance tampering, IR mismatch, blocked run rejection and malformed records."
+          ],
+          "evidence": [
+            "packages/neuro-weave-core/src/replay.js",
+            "packages/neuro-weave-core/src/reference-backend.js",
+            "packages/neuro-weave-core/test/lowering.test.js",
+            "packages/neuro-weave-core/test/api.test.js",
+            "packages/neuro-weave-core/REPLAY.md"
           ]
         }
       ]
