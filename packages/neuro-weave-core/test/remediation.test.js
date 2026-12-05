@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createDiagnostic, generateRemediationProposals, reviewRemediationProposal, NeuroWeaveError } from "../src/index.js";
+import { createDiagnostic, generateRemediationProposals, reviewRemediationProposal, validateRemediationProposal, NeuroWeaveError } from "../src/index.js";
 
 const diagnostic = () => createDiagnostic({
   code: "TRANSITION_ACTIVATION_UNDEFINED",
