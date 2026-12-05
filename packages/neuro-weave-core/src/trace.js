@@ -1,5 +1,5 @@
 import { NeuroWeaveError } from "./errors.js";
-import { createHash } from "node:crypto";
+import { contentDigest } from "./fingerprint.js";
 import { createDiagnostic } from "./diagnostics.js";
 import { validateModel } from "./validator.js";
 import { validateScenario } from "./scenario.js";
@@ -16,14 +16,6 @@ function isRecord(value) {
   return prototype === Object.prototype || prototype === null;
 }
 function sorted(values) { return [...new Set(values)].sort((a, b) => a.localeCompare(b)); }
-function canonicalStringify(value) {
-  if (Array.isArray(value)) return `[${value.map(canonicalStringify).join(",")}]`;
-  if (isRecord(value)) return `{${Object.keys(value).sort().map(key => `${JSON.stringify(key)}:${canonicalStringify(value[key])}`).join(",")}}`;
-  return JSON.stringify(value);
-}
-function contentDigest(value) {
-  return createHash("sha256").update(canonicalStringify(value), "utf8").digest("hex");
-}
 function onlyFields(value, allowed) { return Object.keys(value).every(key => allowed.has(key)); }
 function isJsonValue(value, ancestors = new Set()) {
   if (value === null || typeof value === "string" || typeof value === "boolean") return true;
