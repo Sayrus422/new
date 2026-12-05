@@ -209,6 +209,41 @@ async function main(){
   assert.ok(proposalPreview.text.includes("no model changes applied"));
   assert.equal(proposalPreview.version,"MODEL 11");
   assert.equal(proposalPreview.containsProposedNode,false,"preview must not add proposed elements to the active model");
+  await cdp.evaluate('document.querySelector("#accept-proposal").click()');
+  await cdp.waitFor('document.querySelector("#proposal-preview").textContent.includes("accepted")');
+  assert.equal(await cdp.evaluate('document.querySelector("#model-version").textContent'),"MODEL 11","human acceptance alone must not apply the proposal");
+  await cdp.evaluate('document.querySelector("#apply-proposal").click()');
+  await cdp.waitFor('document.querySelector("#model-version").textContent==="MODEL 12"');
+  await cdp.evaluate('document.querySelector(".lens[data-lens=world]").click()');
+  await cdp.waitFor('document.querySelector("#element-list").textContent.includes("proposal-preview-node")');
+  assert.ok(await cdp.evaluate('document.querySelector("#proposal-preview").textContent.includes("Applied to active workspace")'));
+  const staleProposal=createPatchProposal({
+   id:"browser-stale-proposal",modelId:exported.model.id,baseModelVersion:exported.model.version,
+   createdAt:"2026-12-05T12:00:00.000Z",
+   author:{id:"browser-smoke-agent",kind:"agent"},
+   generation:{provider:"test",model:"fixture-model",requestId:"browser-stale-request"},
+   rationale:"Add another state after a non-overlapping intervening change.",
+   assumptions:["The existing order entity remains unchanged."],
+   operations:[{kind:"node",operation:"create",targetId:"rebased-preview-node",value:createNode({id:"rebased-preview-node",type:"state",label:"Rebased preview state",provenance:"ai-proposal"})}],
+   affectedElementIds:["order","rebased-preview-node"],affectedConstraintIds:[],
+   validationPlan:[{id:"canonical-model",description:"Validate the rebased candidate model.",required:true}],
+   status:"draft"
+  });
+  const staleProposalFile=path.join(temp,"stale-patch-proposal.json");
+  await writeFile(staleProposalFile,JSON.stringify(staleProposal));
+  await cdp.setFile("#import-proposal",staleProposalFile);
+  await cdp.waitFor('document.querySelector("#proposal-preview").textContent.includes("rebase-safe")');
+  assert.equal(await cdp.evaluate('document.querySelector("#model-version").textContent'),"MODEL 12");
+  await cdp.evaluate('document.querySelector("#rebase-proposal").click()');
+  await cdp.waitFor('document.querySelector("#proposal-preview").textContent.includes("browser-stale-proposal-r12")');
+  assert.equal(await cdp.evaluate('document.querySelector("#model-version").textContent'),"MODEL 12","rebasing must not apply the proposal");
+  await cdp.evaluate('document.querySelector("#accept-proposal").click()');
+  await cdp.waitFor('document.querySelector("#proposal-preview").textContent.includes("accepted")');
+  await cdp.evaluate('document.querySelector("#apply-proposal").click()');
+  await cdp.waitFor('document.querySelector("#model-version").textContent==="MODEL 13"');
+  await cdp.evaluate('document.querySelector(".lens[data-lens=world]").click()');
+  await cdp.waitFor('document.querySelector("#element-list").textContent.includes("rebased-preview-node")');
+
 
 
   // Browser-scale import/list readiness across empty and relation-bearing graphs.
