@@ -34,3 +34,6 @@ The explicit migration registry is exported as `createMigrationRegistry` and `Mi
 
 ## Provenance and change history
 Model history is stored in a separate `neuro-weave/history@0.1` envelope so the canonical `neuro-weave/model@0.1` contract remains backward-compatible. Use `createModelHistory`, `createModelEvent`, `appendModelEvent`, and `validateModelHistory`; see `schema/neuro-weave-history.schema.json`.
+
+## Public API
+See [API.md](./API.md) for the stable export surface, method contracts, and error-code catalog.
