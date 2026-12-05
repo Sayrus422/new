@@ -1,19 +1,19 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "PROGRESS",
-  "document_version": "1.2.3",
+  "document_version": "1.2.4",
   "schema_version": "neuro-weave/progress@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
   "baseline_commit": "5ab8a99c2ebf8a804007f984ce8dfb28eb116832",
   "last_updated": "2026-12-05",
   "overall_status": "in_progress",
-  "overall_completion_percent": 52,
+  "overall_completion_percent": 53,
   "calculation": {
     "method": "completed_tasks / total_tasks * 100",
-    "completed_tasks": 32,
+    "completed_tasks": 33,
     "total_tasks": 62,
-    "percent_exact": 51.61290322580645,
+    "percent_exact": 53.2258064516129,
     "note": "В знаменатель включены 3 исследовательские задачи NW-03-06—NW-03-08; процент может изменяться при обоснованном расширении объёма."
   },
   "baseline_evidence": {
@@ -31,7 +31,8 @@
       "Построение смежности и поиск пути",
       "Обнаружение циклов",
       "Базовая структурная и семантическая валидация",
-      "Начальные constraint kinds: requires-causal-path, requires-capability, max-retries"
+      "Начальные constraint kinds: requires-causal-path, requires-capability, max-retries",
+      "Intent Drift Radar 0.1: immutable Intent baselines, trace-backed causal witness drift and evidence-aware preservation status"
     ],
     "test_evidence": {
       "unit_tests_passed": 8,
@@ -646,34 +647,41 @@
     },
     "intent_drift_radar": {
       "design": "packages/neuro-weave-core/INTENT-DRIFT.md",
-      "research_reference": "research/neuro-weave-2050/NOVEL-MECHANISMS.md",
-      "status": "design_in_progress",
-      "implementation_started": false,
-      "proposed_fingerprints": [
+      "implementation": "packages/neuro-weave-core/src/intent-drift.js",
+      "baseline_schema": "packages/neuro-weave-core/schema/neuro-weave-intent-baseline.schema.json",
+      "result_schema": "packages/neuro-weave-core/schema/neuro-weave-intent-drift.schema.json",
+      "tests": "packages/neuro-weave-core/test/intent-drift.test.js",
+      "status": "completed",
+      "implementation_started": true,
+      "latest_workflow_run_id": "47536462540",
+      "latest_workflow_url": "https://github.com/Sayrus422/new/actions/runs/47536462540",
+      "latest_tests_passed": 223,
+      "fingerprints": [
         "intent-contract",
         "semantic-implementation",
+        "presentation",
         "trace-backed-evidence"
       ],
-      "proposed_statuses": [
+      "statuses": [
         "preserved",
         "violated",
         "unproven",
         "out-of-scope"
       ],
-      "proposed_drift_events": [
-        "criterion-change",
-        "dependency-change",
-        "relation-semantics-change",
-        "causal-witness-change",
-        "evidence-regression",
-        "constraint-regression",
-        "resource-regression",
-        "stale-evidence"
+      "guarantees": [
+        "immutable SHA-256 baseline with independent component fingerprint validation",
+        "exact model/scenario/simulation trace lineage required for linked evidence",
+        "causal witness certificates compared by stable scenario-step identity",
+        "presentation-only labels/known visual properties excluded from semantic fingerprint",
+        "criterion description changes become unproven until independently revalidated",
+        "unknown or missing evidence never becomes preserved"
       ],
       "limitations": [
-        "not implemented",
-        "not experimentally evaluated",
-        "semantic equivalence rules require benchmark validation"
+        "controlled user research experiments have not been conducted",
+        "JSON Schema documents are structurally tested but no external Draft 2020-12 validator is integrated",
+        "no natural-language equivalence or hidden dependency inference",
+        "out-of-scope classification uses the declared directed semantic region and is not proof of real-world independence",
+        "causal witness changes are review events, not automatic violations"
       ]
     }
   },
@@ -695,12 +703,13 @@
     },
     {
       "phase_id": "NW-P3",
-      "status": "in_progress",
-      "note": "NW-03-01—NW-03-07 завершены; NW-03-08 Intent Drift Radar находится на этапе архитектурного проектирования."
+      "status": "completed",
+      "note": "NW-03-01—NW-03-08 завершены: сценарии, симуляция, trace/evidence, ресурсы, counterfactual branches, uncertainty surface и Intent Drift Radar прошли CI."
     },
     {
       "phase_id": "NW-P4",
-      "status": "not_started"
+      "status": "in_progress",
+      "note": "Начат NW-04-01: спецификация платформенно-независимого NeuroWeave IR. Реализация lowering и backend не начата."
     },
     {
       "phase_id": "NW-P5",
@@ -872,7 +881,8 @@
     },
     {
       "task_id": "NW-04-01",
-      "status": "planned"
+      "status": "in_progress",
+      "evidence": "NW-04-01 started. Next: define a deterministic platform-neutral NeuroWeave IR contract for typed operations, value/state types, guards/effects, causal dependencies, capabilities, resource annotations, provenance and trace observability. No IR schema has been published yet."
     },
     {
       "task_id": "NW-04-02",
@@ -998,16 +1008,16 @@
     },
     {
       "task_id": "NW-03-08",
-      "status": "in_progress",
-      "evidence": "Architecture design documented in packages/neuro-weave-core/INTENT-DRIFT.md. Immutable baseline with separate Intent contract, semantic implementation and evidence fingerprints; stable-ID matching; causal-witness drift; preserved/violated/unproven/out-of-scope statuses. Implementation and experiments not started."
+      "status": "completed",
+      "evidence": "Intent Drift Radar 0.1 implemented: immutable SHA-256 baselines with internal fingerprint validation; separate contract, semantic, presentation and evidence fingerprints; stable criterion IDs; exact model/scenario/trace lineage checks; trace-backed causal witness comparison; criterion/semantic/resource drift events; preserved/violated/unproven/out-of-scope statuses. GitHub Actions run 47536462540: 223/223 tests passed. Controlled user research experiments remain outstanding."
     }
   ],
   "current_focus": {
-    "phase_id": "NW-P3",
-    "task_id": "NW-03-08",
-    "next_action": "Проверить Intent Drift Radar design against existing model/history/impact/evidence contracts; определить exact baseline schema and semantic fingerprint boundaries before implementation.",
+    "phase_id": "NW-P4",
+    "task_id": "NW-04-01",
+    "next_action": "Специфицировать NeuroWeave IR 0.1: определить typed operations, value/state types, guards/effects, causal dependencies, capabilities, resource annotations, provenance, observability and deterministic serialization before publishing the schema.",
     "blocked_by": [],
-    "not_started_yet": "Intent Drift Radar implementation and experiments; after NW-P3, proceed to NeuroWeave IR in NW-P4."
+    "not_started_yet": "Model-to-IR lowering, IR verifier, reference backend and deterministic replay; these begin only after the IR contract is fixed."
   },
   "verification_log": [
     {
@@ -1237,6 +1247,15 @@
       "workflow_run_id": "47534737071",
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47534737071",
       "details": "Завершён Uncertainty Surface 0.1: пять эпистемических статусов, true/false/unknown assertions, source uncertainty IDs для unknown assertions, строгая trace/evidence coherence, resource/constraint joins, directed propagation и explicit truncation. CI: 208/208 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "intent_drift_radar_completion",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47536462540",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47536462540",
+      "details": "NW-03-08 completed. Intent Drift Radar 0.1: immutable SHA-256 baselines; independent contract/semantic/presentation/evidence fingerprints; exact model/scenario/trace validation; trace-backed causal witness comparison; evidence-aware criterion statuses; semantic, contract, presentation and resource drift events. CI: syntax check passed, 223/223 tests passed. Controlled user research remains outstanding."
     }
   ],
   "change_log": [
@@ -1591,6 +1610,21 @@
         "research/neuro-weave-2050/PROGRESS.json"
       ],
       "verification": "GitHub Actions run 47534737071: syntax check success, 208/208 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "Завершён Intent Drift Radar 0.1. Добавлены immutable Intent baselines, SHA-256 identity/fingerprints, отдельные contract/semantic/presentation/evidence слои, exact trace lineage, causal-witness comparison, критерийная переоценка и статусы preserved/violated/unproven/out-of-scope. Начат NW-P4 NeuroWeave IR.",
+      "files": [
+        "packages/neuro-weave-core/src/intent-drift.js",
+        "packages/neuro-weave-core/schema/neuro-weave-intent-baseline.schema.json",
+        "packages/neuro-weave-core/schema/neuro-weave-intent-drift.schema.json",
+        "packages/neuro-weave-core/test/intent-drift.test.js",
+        "packages/neuro-weave-core/INTENT-DRIFT.md",
+        "research/neuro-weave-2050/NOVEL-MECHANISMS.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47536462540: syntax check success, 223/223 tests passed."
     }
   ],
   "status_vocabulary": {
