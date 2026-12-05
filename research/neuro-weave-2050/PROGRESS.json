@@ -1,14 +1,14 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "PROGRESS",
-  "document_version": "1.3.7",
+  "document_version": "1.3.8",
   "schema_version": "neuro-weave/progress@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
   "baseline_commit": "5ab8a99c2ebf8a804007f984ce8dfb28eb116832",
   "last_updated": "2026-12-05",
   "overall_status": "in_progress",
-  "overall_completion_percent": 77.41935483870968,
+  "overall_completion_percent": 79.03225806451613,
   "calculation": {
     "method": "completed_tasks / total_tasks * 100",
     "completed_tasks": 44,
@@ -2278,6 +2278,14 @@
         "research/neuro-weave-2050/COLLABORATION-PROVENANCE.md"
       ],
       "verification": "Documentation review against current canonical model/history, semantic commands, Patch Proposal review/application and rebase contracts. No authentication, RBAC or multi-user sync implementation claimed."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "Пересчитан общий прогресс после завершения NW-06-06: 49 из 62 задач (79.03%). NW-06-05 остаётся открытой до оценки реальных AI provider outputs; текущие 5 benchmark fixtures подтверждают только корректность контракта/процесса.",
+      "files": [
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "Progress calculation: 49 completed tasks / 62 total tasks = 79.03%. Real LLM quality remains unmeasured."
     }
   ],
   "status_vocabulary": {
