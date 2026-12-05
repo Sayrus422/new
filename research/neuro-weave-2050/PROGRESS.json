@@ -1,14 +1,14 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "PROGRESS",
-  "document_version": "1.3.9",
+  "document_version": "1.4.0",
   "schema_version": "neuro-weave/progress@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
   "baseline_commit": "5ab8a99c2ebf8a804007f984ce8dfb28eb116832",
   "last_updated": "2026-12-05",
   "overall_status": "in_progress",
-  "overall_completion_percent": 80.64516129032258,
+  "overall_completion_percent": 82.25806451612904,
   "calculation": {
     "method": "completed_tasks / total_tasks * 100",
     "completed_tasks": 44,
@@ -757,7 +757,7 @@
     {
       "phase_id": "NW-P7",
       "status": "in_progress",
-      "note": "NW-07-01 завершена: опубликован Capability Broker authority model, request/grant/decision schemas и threat boundaries. NW-07-02 начата: runtime scheduler должен поддерживать timeout/cancellation/bounded retries/resource limits и fail-closed authorization boundary."
+      "note": "NW-07-01 и NW-07-02 завершены: опубликован Capability Broker authority contract и реализован bounded DAG scheduler с timeout/cancellation/retry/resource admission и fail-closed lease gate. NW-07-03 начата: idempotency ledger, compensation и частичные отказы."
     },
     {
       "phase_id": "NW-P8",
@@ -1012,12 +1012,13 @@
     },
     {
       "task_id": "NW-07-02",
-      "status": "in_progress",
-      "evidence": "Implementation pending: bounded DAG scheduler, cooperative cancellation, per-operation timeout, bounded retry only for idempotent work, execution budgets and injected authorization hook for non-none effects."
+      "status": "completed",
+      "evidence": "packages/neuro-weave-runtime/src/scheduler.js; separate runtime package and GitHub Actions runtime job. Run 47553879824 success: runtime 15/15, workspace 65/65, core 256/256, browser E2E success. Scheduler enforces DAG/cycle validation, bounded concurrency/resources, task/global timeouts, AbortSignal, retry-safe idempotency and broker lease checks. Cancellation is cooperative; resource accounting is logical, not OS enforcement."
     },
     {
       "task_id": "NW-07-03",
-      "status": "planned"
+      "status": "in_progress",
+      "evidence": "Implementation pending: durable idempotency ledger semantics, compensation descriptors and explicit partial-execution/recovery states."
     },
     {
       "task_id": "NW-07-04",
@@ -1069,8 +1070,8 @@
   ],
   "current_focus": {
     "phase_id": "NW-P7",
-    "task_id": "NW-07-02",
-    "next_action": "Создать отдельный runtime scheduler package: validate bounded DAG, deterministic ready-queue, max concurrency/operations/duration, per-task timeout and AbortSignal cancellation; retry only declared idempotent operations with idempotencyKey and finite attempts. For every non-none external effect, require an injected broker authorization decision and exact lease before executor call; no broker/no grant means blocked. Add tests for cancellation, timeout, dependency failure, retries, budget exhaustion and fail-closed effects.",
+    "task_id": "NW-07-03",
+    "next_action": "Определить Effect Journal: idempotencyKey + operation fingerprint + states planned/reserved/started/committed/failed/compensation-required/compensated/unknown; duplicate requests must return the original result. Add typed compensation descriptor and reverse dependency order for compensation; never compensate unknown outcome automatically. Test crash/retry/partial failure and exactly-once illusion boundaries (at-most-once vs at-least-once).",
     "blocked_by": []
   },
   "verification_log": [
@@ -2298,6 +2299,18 @@
         "packages/neuro-weave-workspace/package.json"
       ],
       "verification": "GitHub Actions run 47553219355 success: workspace 65/65, core 256/256, browser E2E success. Capability Broker contract structural tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-07-02 завершена: создан отдельный @vornexis/neuro-weave-runtime package с bounded DAG scheduler, deterministic ready ordering, max concurrency, logical memory/CPU reservations, per-operation/global deadlines, cooperative AbortSignal, retry only for idempotent and confirmed-not-applied failures, and fail-closed broker lease gate for all non-none effects. Документированы ограничения: scheduler не sandbox и не OS resource monitor.",
+      "files": [
+        "packages/neuro-weave-runtime/package.json",
+        "packages/neuro-weave-runtime/src/scheduler.js",
+        "packages/neuro-weave-runtime/test/scheduler.test.js",
+        "packages/neuro-weave-runtime/README.md",
+        ".github/workflows/neuro-weave-core.yml"
+      ],
+      "verification": "GitHub Actions run 47553879824 success: runtime 15/15, workspace 65/65, core 256/256, Chromium browser E2E success."
     }
   ],
   "status_vocabulary": {
