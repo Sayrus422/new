@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {validatePluginManifest,getPluginManifestDigest,evaluatePluginAdmission,createPluginOperationContext} from "../src/manifest.js";
@@ -33,6 +34,13 @@ test("requires explicit capability requests for external effects and no requests
  assert.ok(validatePluginManifest(missing).issues.some(x=>x.code==="PLUGIN_CAPABILITY_REQUIRED"));
  const extra=signedManifest();extra.operations[0].capabilityRequirements=[{capabilityId:"read",action:"read",resource:{resourceType:"file",resourceId:"/project/input.txt"},budget:{maxUses:1,maxBytes:100,maxDurationMs:1000,maxConcurrent:1,maxCost:null}}];
  assert.ok(validatePluginManifest(extra).issues.some(x=>x.code==="PLUGIN_UNEXPECTED_CAPABILITY"));
+});
+test("parses the published JSON Schema and requires explicit finite financial cost",async()=>{
+ const schema=JSON.parse(await readFile(new URL("../schema/plugin-manifest.schema.json",import.meta.url),"utf8"));
+ assert.equal(schema.$id,"https://vornexis.dev/neuro-weave/schemas/plugin-manifest-0.1.json");
+ const manifest=signedManifest();manifest.operations[0].effectClass="financial";
+ manifest.operations[0].capabilityRequirements=[{capabilityId:"payments",action:"transfer",resource:{resourceType:"account",resourceId:"acct:merchant"},budget:{maxUses:1,maxBytes:0,maxDurationMs:1000,maxConcurrent:1,maxCost:null}}];
+ assert.ok(validatePluginManifest(manifest).issues.some(x=>x.code==="PLUGIN_FINANCIAL_BUDGET_REQUIRED"));
 });
 test("admission fails closed without trust services, trusted publisher or valid signature",async()=>{
  const manifest=signedManifest();
