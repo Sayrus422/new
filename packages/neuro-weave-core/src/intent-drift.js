@@ -1,5 +1,7 @@
 import { NeuroWeaveError } from "./errors.js";
 import { validateModel } from "./validator.js";
+import { validateScenario } from "./scenario.js";
+import { validateExecutionTrace } from "./trace.js";
 import { contentDigest } from "./fingerprint.js";
 
 const BASELINE_SCHEMA = "neuro-weave/intent-baseline@0.1";
@@ -139,28 +141,82 @@ function resourceEvidence(resourceAnalyses, intentId, nodeIds) {
   }).sort((a, b) => (a.resourceId ?? "").localeCompare(b.resourceId ?? "") ||
     (a.scenarioId ?? "").localeCompare(b.scenarioId ?? ""));
 }
-function makeIntentSnapshot(model, intent, evidenceMaps, resourceAnalyses) {
+function witnessesForIntent(simulationsByScenarioId, evidence, semantic) {
+  const linkedTraceIds = new Map();
+  for (const criterion of evidence.criteria) {
+    for (const item of criterion.evidence) linkedTraceIds.set(item.scenarioId, item.traceId);
+  }
+  const nodeIds = new Set(semantic.nodeIds);
+  const relationIds = new Set(semantic.relations.map(item => item.id));
+  const witnesses = [];
+  for (const [scenarioId, traceId] of linkedTraceIds) {
+    const simulation = simulationsByScenarioId.get(scenarioId);
+    if (!simulation || simulation.trace.traceId !== traceId) continue;
+    for (const event of simulation.trace.events) {
+      if (event.kind !== "transition-activated") continue;
+      if (!event.sourceNodeIds.some(id => nodeIds.has(id)) &&
+          !event.sourceRelationIds.some(id => relationIds.has(id))) continue;
+      witnesses.push({
+        scenarioId,
+        traceId,
+        eventId: event.eventId,
+        scenarioStepId: event.scenarioStepId,
+        tick: event.tick,
+        transitionId: event.details.transitionId,
+        causalWitness: structuredClone(event.details.causalWitness ?? null),
+        sourceNodeIds: sorted(event.sourceNodeIds),
+        sourceRelationIds: sorted(event.sourceRelationIds)
+      });
+    }
+  }
+  return witnesses.sort((a, b) => a.scenarioId.localeCompare(b.scenarioId) ||
+    (a.scenarioStepId ?? "").localeCompare(b.scenarioStepId ?? ""));
+}
+function makeIntentSnapshot(model, intent, evidenceMaps, resourceAnalyses, simulationsByScenarioId) {
   const contract = intentContract(intent);
   const semantic = semanticRegion(model, intent.id);
   const evidence = evidenceForIntent(evidenceMaps, intent.id, contract.criteria);
   const resources = resourceEvidence(resourceAnalyses, intent.id, semantic.nodeIds);
+  const witnesses = witnessesForIntent(simulationsByScenarioId, evidence, semantic);
+  const evidenceSnapshot = { ...evidence, resources, witnesses };
   return {
     intentId: intent.id,
     contract,
     semantic,
-    evidence: { ...evidence, resources },
+    evidence: evidenceSnapshot,
     fingerprints: {
       contract: contentDigest(contract),
       semantic: contentDigest({ nodeIds: semantic.nodeIds, nodes: semantic.nodes, relations: semantic.relations }),
       presentation: contentDigest(semantic.presentation),
-      evidence: contentDigest({ ...evidence, resources })
+      evidence: contentDigest(evidenceSnapshot)
     }
   };
 }
-function validateEvidenceInputs(evidenceMaps, resourceAnalyses, model) {
-  if (!Array.isArray(evidenceMaps) || !Array.isArray(resourceAnalyses)) {
-    fail("INTENT_DRIFT_INPUT_INVALID", "evidenceMaps and resourceAnalyses must be arrays.");
+function validateEvidenceInputs(evidenceMaps, resourceAnalyses, model, scenarios, simulations) {
+  if (!Array.isArray(evidenceMaps) || !Array.isArray(resourceAnalyses) ||
+      !Array.isArray(scenarios) || !Array.isArray(simulations)) {
+    fail("INTENT_DRIFT_INPUT_INVALID", "evidenceMaps, resourceAnalyses, scenarios and simulations must be arrays.");
   }
+  const scenarioById = new Map();
+  for (const scenario of scenarios) {
+    if (!isRecord(scenario) || !nonEmpty(scenario.id) || scenarioById.has(scenario.id) ||
+        !validateScenario(scenario, model).valid) {
+      fail("INTENT_DRIFT_SCENARIO_INVALID", "Scenario sources must be unique and valid for the exact current model.");
+    }
+    scenarioById.set(scenario.id, scenario);
+  }
+  const simulationsByScenarioId = new Map();
+  for (const simulation of simulations) {
+    const scenario = scenarioById.get(simulation?.scenarioId);
+    if (!scenario || simulationsByScenarioId.has(simulation.scenarioId) ||
+        simulation.modelId !== model.id || simulation.modelVersion !== model.version ||
+        simulation.scenarioVersion !== scenario.version ||
+        !validateExecutionTrace(simulation.trace, model, scenario).valid) {
+      fail("INTENT_DRIFT_SIMULATION_INVALID", "Simulation sources must have a valid trace for the exact current model and scenario revisions.");
+    }
+    simulationsByScenarioId.set(simulation.scenarioId, simulation);
+  }
+  return simulationsByScenarioId;
   for (const map of evidenceMaps) {
     if (map?.modelRef?.id !== model.id || map.modelRef.schema !== model.schema || map.modelRef.version !== model.version) {
       fail("INTENT_DRIFT_EVIDENCE_MODEL_MISMATCH", "Evidence map must reference the exact current model ID, schema and version.", { modelId: model.id });
@@ -192,7 +248,7 @@ function validBaseline(baseline) {
           !Array.isArray(item.semantic?.nodeIds) || !Array.isArray(item.semantic?.nodes) ||
           !Array.isArray(item.semantic?.relations) || !Array.isArray(item.semantic?.presentation) ||
           !isRecord(item.evidence) || !Array.isArray(item.evidence.criteria) ||
-          !Array.isArray(item.evidence.resources) || !isRecord(item.fingerprints)) return false;
+          !Array.isArray(item.evidence.resources) || !Array.isArray(item.evidence.witnesses) || !isRecord(item.fingerprints)) return false;
       ids.add(item.intentId);
       if (item.fingerprints.contract !== contentDigest(item.contract) ||
           item.fingerprints.semantic !== contentDigest({
@@ -200,7 +256,8 @@ function validBaseline(baseline) {
           }) ||
           item.fingerprints.presentation !== contentDigest(item.semantic.presentation) ||
           item.fingerprints.evidence !== contentDigest({
-            mapStatus: item.evidence.mapStatus, criteria: item.evidence.criteria, resources: item.evidence.resources
+            mapStatus: item.evidence.mapStatus, criteria: item.evidence.criteria,
+            resources: item.evidence.resources, witnesses: item.evidence.witnesses
           })) return false;
     }
     return contentDigest(baselinePayload(baseline)) === baseline.baselineDigest &&
@@ -208,10 +265,10 @@ function validBaseline(baseline) {
   } catch { return false; }
 }
 
-export function createIntentBaseline(model, { evidenceMaps = [], resourceAnalyses = [] } = {}) {
+export function createIntentBaseline(model, { evidenceMaps = [], resourceAnalyses = [], scenarios = [], simulations = [] } = {}) {
   const validation = validateModel(model);
   if (!validation.valid) fail("INTENT_DRIFT_MODEL_INVALID", "A valid canonical model is required to create an Intent baseline.", { issues: validation.issues });
-  validateEvidenceInputs(evidenceMaps, resourceAnalyses, model);
+  const simulationsByScenarioId = validateEvidenceInputs(evidenceMaps, resourceAnalyses, model, scenarios, simulations);
   const intentNodes = model.nodes.filter(node => node.type === "intent").sort((a, b) => a.id.localeCompare(b.id));
   if (intentNodes.length === 0) fail("INTENT_DRIFT_NO_INTENTS", "The model has no Intent nodes to baseline.");
   for (const intent of intentNodes) {
@@ -219,7 +276,7 @@ export function createIntentBaseline(model, { evidenceMaps = [], resourceAnalyse
       fail("INTENT_DRIFT_CRITERIA_MISSING", `Intent '${intent.id}' must declare acceptanceCriteria before a baseline can be created.`, { intentId: intent.id });
     }
   }
-  const intents = intentNodes.map(intent => makeIntentSnapshot(model, intent, evidenceMaps, resourceAnalyses));
+  const intents = intentNodes.map(intent => makeIntentSnapshot(model, intent, evidenceMaps, resourceAnalyses, simulationsByScenarioId));
   const payload = {
     schema: BASELINE_SCHEMA,
     modelRef: { id: model.id, schema: model.schema, version: model.version, digest: contentDigest(model) },
@@ -285,7 +342,7 @@ function evidenceStatus(snapshot, criterionId) {
   return snapshot?.evidence?.criteria?.find(item => item.criterionId === criterionId)?.status ?? "unproven";
 }
 
-export function analyzeIntentDrift(baseline, currentModel, { evidenceMaps = [], resourceAnalyses = [] } = {}) {
+export function analyzeIntentDrift(baseline, currentModel, { evidenceMaps = [], resourceAnalyses = [], scenarios = [], simulations = [] } = {}) {
   const baselineValidation = validateIntentBaseline(baseline);
   if (!baselineValidation.valid) fail("INTENT_DRIFT_BASELINE_INVALID", "Intent baseline failed integrity validation.", { issues: baselineValidation.issues });
   const modelValidation = validateModel(currentModel);
@@ -298,9 +355,9 @@ export function analyzeIntentDrift(baseline, currentModel, { evidenceMaps = [], 
       baselineVersion: baseline.modelRef.version, currentVersion: currentModel.version
     });
   }
-  validateEvidenceInputs(evidenceMaps, resourceAnalyses, currentModel);
+  const simulationsByScenarioId = validateEvidenceInputs(evidenceMaps, resourceAnalyses, currentModel, scenarios, simulations);
   const currentIntents = new Map(currentModel.nodes.filter(node => node.type === "intent").map(intent => [
-    intent.id, makeIntentSnapshot(currentModel, intent, evidenceMaps, resourceAnalyses)
+    intent.id, makeIntentSnapshot(currentModel, intent, evidenceMaps, resourceAnalyses, simulationsByScenarioId)
   ]));
   const events = [];
   const results = [];
@@ -314,6 +371,28 @@ export function analyzeIntentDrift(baseline, currentModel, { evidenceMaps = [], 
         "dependency-relation-added", "dependency-relation-removed", "relation-semantics-changed", prior.intentId, events);
       diffById(prior.semantic.presentation, current.semantic.presentation, "id", ["label"],
         "presentation-only-change", "presentation-only-change", "presentation-only-change", prior.intentId, events);
+      const oldWitnesses = prior.evidence.witnesses ?? [];
+      const newWitnesses = current.evidence.witnesses ?? [];
+      const witnessKey = item => `${item.scenarioId}:${item.scenarioStepId ?? ""}`;
+      const oldWitnessMap = new Map(oldWitnesses.map(item => [witnessKey(item), item]));
+      const newWitnessMap = new Map(newWitnesses.map(item => [witnessKey(item), item]));
+      for (const key of sorted([...oldWitnessMap.keys(), ...newWitnessMap.keys()])) {
+        const before = oldWitnessMap.get(key), after = newWitnessMap.get(key);
+        if (!before) events.push({ type: "causal-witness-added", intentId: prior.intentId, scenarioStepId: after.scenarioStepId });
+        else if (!after) events.push({ type: "causal-witness-removed", intentId: prior.intentId, scenarioStepId: before.scenarioStepId });
+        else {
+          const signature = item => ({
+            tick: item.tick, transitionId: item.transitionId, causalWitness: item.causalWitness,
+            sourceNodeIds: item.sourceNodeIds, sourceRelationIds: item.sourceRelationIds
+          });
+          if (contentDigest(signature(before)) !== contentDigest(signature(after))) {
+            events.push({
+              type: "causal-witness-changed", intentId: prior.intentId,
+              scenarioStepId: after.scenarioStepId, before: signature(before), after: signature(after)
+            });
+          }
+        }
+      }
       const oldResources = prior.evidence.resources ?? [];
       const newResources = current.evidence.resources ?? [];
       if (contentDigest(oldResources) !== contentDigest(newResources)) {
