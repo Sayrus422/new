@@ -398,13 +398,22 @@
         {
           "id": "NW-03-06",
           "title": "Спроектировать Counterfactual Branch Lattice для альтернативных сценариев",
-          "status": "planned",
-          "deliverable": "Counterfactual branch contract",
+          "status": "completed",
+          "deliverable": "Implemented Counterfactual Branch Lattice 0.1: typed scenario interventions, immutable branch snapshots, exact shared-prefix checkpoint reuse, deterministic branch comparison, JSON Schema and adversarial tests.",
           "acceptance": [
             "Branches fork from immutable checkpoints and declare typed interventions.",
             "Shared-prefix reuse is invalidated whenever model/scenario/runtime identity differs.",
             "Branch comparison reports first divergence and causal witness differences; no unsupported probability claims."
-          ]
+          ],
+          "evidence": [
+            "packages/neuro-weave-core/src/counterfactual.js",
+            "packages/neuro-weave-core/src/fingerprint.js",
+            "packages/neuro-weave-core/src/simulation.js",
+            "packages/neuro-weave-core/schema/neuro-weave-counterfactual-branch.schema.json",
+            "packages/neuro-weave-core/test/counterfactual.test.js",
+            "packages/neuro-weave-core/COUNTERFACTUAL.md"
+          ],
+          "verification": "GitHub Actions run 47532334880: syntax check passed; 187/187 tests passed."
         },
         {
           "id": "NW-03-07",
