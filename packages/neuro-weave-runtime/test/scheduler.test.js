@@ -64,6 +64,21 @@ test("does not start an external effect when a late broker response arrives afte
  const result=await promise;await new Promise(resolve=>setTimeout(resolve,40));
  assert.equal(result.status,"cancelled");assert.equal(executed,0);
 });
+test("reserves logical memory and CPU budgets across concurrent tasks",async()=>{
+ let activeMemory=0,peakMemory=0,activeCpu=0,peakCpu=0;
+ const plan=base([task("a",{resources:{memoryBytes:60,cpuUnits:1}}),task("b",{sequence:2,resources:{memoryBytes:60,cpuUnits:1}})]);
+ const result=await executeSchedule(plan,{limits:{maxConcurrent:2,maxMemoryBytes:100,maxCpuUnits:2},execute:async()=>{activeMemory+=60;activeCpu++;peakMemory=Math.max(peakMemory,activeMemory);peakCpu=Math.max(peakCpu,activeCpu);await new Promise(resolve=>setTimeout(resolve,10));activeMemory-=60;activeCpu--;return {ok:true}}});
+ assert.equal(result.status,"completed");assert.ok(peakMemory<=100);assert.ok(peakCpu<=2);assert.equal(result.resourceAccounting.reservationsAreLogical,true);
+});
+test("enforces the global execution deadline and cancels cooperative tasks",async()=>{
+ const plan=base([task("long",{timeoutMs:100})]);
+ const result=await executeSchedule(plan,{limits:{maxDurationMs:20},execute:(_task,{signal})=>new Promise(resolve=>signal.addEventListener("abort",()=>resolve({cancelled:true}),{once:true}))});
+ assert.equal(result.status,"timed_out");assert.equal(result.operations[0].status,"timed_out");
+});
+test("rejects scheduler ceilings that exceed hard safety bounds",()=>{
+ const checked=validateSchedulePlan(base([task("a")]),{maxDurationMs:600000});
+ assert.equal(checked.valid,false);assert.equal(checked.issues[0].code,"SCHEDULER_LIMITS_INVALID");
+});
 test("does not start dependent work after global cancellation",async()=>{
  const controller=new AbortController(),calls=[];
  const plan=base([task("a"),task("b",{sequence:2,dependencies:["a"]})]);
