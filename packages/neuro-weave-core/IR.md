@@ -227,3 +227,8 @@ No novelty, correctness or performance superiority claim is made before those co
 - no probabilistic execution or confidence score;
 - no claim of formal proof merely because an IR verifies structurally;
 - no automatic baseline approval or model mutation.
+
+
+## 15. Deterministic replay boundary
+
+Completed reference-backend results can be sealed into `neuro-weave/replay@0.1` records. A replay binds the exact IR content digest, backend identity, selected entrypoints, explicit capability grants, operation bound, ordered operation results, logical event sequence and source provenance. The replay verifier recomputes the current side-effect-free reference profile and compares the complete canonical result. This proves deterministic equivalence for this backend/version; it does not imply safe replay of future external effects. See [REPLAY.md](./REPLAY.md).
