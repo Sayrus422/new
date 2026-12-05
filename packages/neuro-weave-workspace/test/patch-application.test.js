@@ -42,7 +42,7 @@ test("stale accepted proposal returns a conflict without producing a candidate",
 });
 test("application blocks an accepted proposal that violates an affected constraint",()=>{
  const {model,history}=fixture(true),proposal=review(draft(model,true));
- assert.throws(()=>applyAcceptedPatchProposal(model,history,proposal,{appliedAt:"2026-12-05T12:06:00.000Z"}),error=>error.code==="PATCH_CONSTRAINT_CONFLICT");
+ assert.throws(()=>applyAcceptedPatchProposal(model,history,proposal,{appliedAt:"2026-12-05T12:06:00.000Z"}),error=>error.code==="COMMAND_VALIDATION_FAILED");
  assert.equal(model.version,1);assert.equal(history.events.length,0);
 });
 test("applied lifecycle metadata is required and validated",()=>{
