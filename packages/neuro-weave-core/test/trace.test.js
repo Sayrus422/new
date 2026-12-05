@@ -31,6 +31,16 @@ test("publishes the strict execution trace JSON Schema", async () => {
   assert.equal(schema.properties.schema.const, "neuro-weave/trace@0.1");
   assert.equal(schema.$defs.event.properties.kind.enum.includes("transition-indeterminate"), true);
 });
+test("rejects negative event ticks and timeline order drift", () => {
+  const { model, scenario } = fixture();
+  const negative = structuredClone(simulateScenario(model, scenario).trace);
+  negative.events[0].tick = -1;
+  negative.timeline[0].tick = -1;
+  assert.ok(validateExecutionTrace(negative, model, scenario).issues.some(item => item.code === "TRACE_TICK_ORDER_INVALID"));
+  const reordered = structuredClone(simulateScenario(model, scenario).trace);
+  reordered.timeline[0].eventIds.reverse();
+  assert.ok(validateExecutionTrace(reordered, model, scenario).issues.some(item => item.code === "TRACE_TIMELINE_ORDER_INVALID"));
+});
 test("simulation produces an immutable execution trace linked to its inputs", () => {
   const { model, scenario } = fixture();
   const result = simulateScenario(model, scenario);
