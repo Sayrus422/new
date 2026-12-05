@@ -54,3 +54,5 @@ Detailed path selection, alternative limits, and interpretation boundaries are i
 The impact analysis API is `analyzeImpact(model, { nodeId })` or `analyzeImpact(model, { relationId })`; it traces downstream dependency relations and separately reports affected constraints and observations.
 
 Detailed traversal rules and interpretation limits are in [IMPACT.md](./IMPACT.md).
+
+The constraint analyzer is `analyzeConstraintConflicts(model)`. It checks required causal paths against explicit blocks and does not execute or guess guard expressions.
