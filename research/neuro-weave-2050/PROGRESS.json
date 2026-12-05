@@ -1,7 +1,7 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "PROGRESS",
-  "document_version": "1.2.5",
+  "document_version": "1.2.6",
   "schema_version": "neuro-weave/progress@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
@@ -747,7 +747,7 @@
     {
       "phase_id": "NW-P5",
       "status": "in_progress",
-      "note": "NW-05-01—NW-05-06 завершены. NW-05-07: Chromium E2E и первый benchmark прошли CI; базовая Tab-навигация и responsive smoke проверены. Полный keyboard-only workflow, screen-reader, comprehensive contrast и более широкие graph benchmarks остаются открытыми."
+      "note": "NW-05-01—NW-05-06 завершены. NW-05-07: Chromium E2E, keyboard-only создание узла, Undo/Redo и focus restoration проходят CI; базовая responsive/contrast проверка и 1,000-node benchmark выполнены. Screen-reader, полный keyboard-only import workflow, comprehensive contrast и graph benchmarks с отношениями остаются открытыми."
     },
     {
       "phase_id": "NW-P6",
@@ -971,7 +971,7 @@
     {
       "task_id": "NW-05-07",
       "status": "in_progress",
-      "evidence": "Latest GitHub Actions run 47548776795 success: Chromium E2E covers node/relation CRUD, invalid input rejection, undo/redo, Lens Relay, local save/restore, JSON export/import and tamper rejection. Native Tab test reaches Export/Import/Add Node/Add Relation/Reset/search/zoom/canvas; native keyboard 3 switches to Causality. 1,000-node, zero-relation import-to-list readiness: 175.6 ms (prior CI run: 246.2 ms), Ubuntu 26.04, Node 22.23.5, Chromium 161; 390x844 no horizontal overflow; tested footer contrast 4.84:1; browser errors/network failures 0. Audit: research/neuro-weave-2050/BROWSER-ACCESSIBILITY-PERFORMANCE-AUDIT.md. Full keyboard editor/history, assistive-technology, comprehensive contrast and broader graph performance remain unverified."
+      "evidence": "CI run 47549327692: Chromium E2E passed, including native keyboard Tab/Enter creation, form submission, focus restoration, keyboard Undo/Redo and fallback focus; 37/37 workspace tests and 256/256 core tests passed. 1,000-node zero-relation import-to-list readiness 177.0 ms; 390x844 no horizontal overflow; sampled footer contrast 4.84:1; browser errors/network failures 0. Real screen-reader, comprehensive contrast, keyboard-only import chooser and relation-heavy/multi-size performance remain open."
     },
     {
       "task_id": "NW-06-01",
@@ -1060,7 +1060,7 @@
   "current_focus": {
     "phase_id": "NW-P5",
     "task_id": "NW-05-07",
-    "next_action": "Расширить нативный keyboard-only E2E: открыть и заполнить editor form, выполнить Undo/Redo с клавиатуры и проверить возврат фокуса. Затем провести проверку с реальным screen reader, измерить контраст всех состояний/текстовых токенов и расширить benchmark на графы с отношениями и несколькими размерами.",
+    "next_action": "Провести screen-reader проверки с NVDA/JAWS/VoiceOver или доступным эквивалентом; расширить keyboard-only сценарий на выбор файла импорта и полный workflow; измерить контраст всех текстовых и интерактивных состояний; расширить benchmark на графы с отношениями и несколькими размерами.",
     "blocked_by": []
   },
   "verification_log": [
@@ -1417,6 +1417,15 @@
       "workflow_run_id": "47548776795",
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47548776795",
       "details": "Latest GitHub Actions run 47548776795 success: Chromium E2E covers node/relation CRUD, invalid input rejection, undo/redo, Lens Relay, local save/restore, JSON export/import and tamper rejection. Native Tab test reaches Export/Import/Add Node/Add Relation/Reset/search/zoom/canvas; native keyboard 3 switches to Causality. 1,000-node, zero-relation import-to-list readiness: 175.6 ms (prior CI run: 246.2 ms), Ubuntu 26.04, Node 22.23.5, Chromium 161; 390x844 no horizontal overflow; tested footer contrast 4.84:1; browser errors/network failures 0. Audit: research/neuro-weave-2050/BROWSER-ACCESSIBILITY-PERFORMANCE-AUDIT.md. Full keyboard editor/history, assistive-technology, comprehensive contrast and broader graph performance remain unverified."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "chromium_keyboard_editor_history_focus_e2e",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47549327692",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47549327692",
+      "details": "Browser job passed on Chromium 161. Native keyboard-only Tab/Enter opens the semantic editor, enters node label, submits, and restores focus to Add Node; Undo/Redo work by Enter and focus moves to an enabled history action when Redo becomes disabled. Full workflow success: workspace 37/37, core 256/256, browser E2E. 1,000-node, zero-relation import-to-list readiness 177.0 ms; mobile 390x844 no overflow; sampled footer contrast 4.84:1; browser runtime errors/network failures 0. This does not establish screen-reader support or WCAG 2.2 AA."
     }
   ],
   "change_log": [
@@ -2088,6 +2097,17 @@
         "research/neuro-weave-2050/PROGRESS.json"
       ],
       "verification": "Latest GitHub Actions run 47548776795 success: browser E2E, core 256/256, workspace 37/37. 1,000-node zero-relation import-to-list readiness 175.6 ms (prior run 246.2 ms); 390x844 no horizontal overflow; sampled footer contrast 4.84:1; browser errors/network failures 0. Full keyboard editor/history, screen-reader, comprehensive contrast and broader performance remain outstanding."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "Extended browser accessibility smoke with keyboard-only node creation and Undo/Redo. Added editor focus entry and return on save/cancel, plus fallback focus when a history action becomes disabled. Verified all three CI jobs. NW-05-07 remains in_progress because real assistive technology, comprehensive contrast, keyboard-only file import and relation-heavy graph performance remain unverified.",
+      "files": [
+        "packages/neuro-weave-workspace/app.js",
+        "packages/neuro-weave-workspace/scripts/browser-smoke.js",
+        "research/neuro-weave-2050/BROWSER-ACCESSIBILITY-PERFORMANCE-AUDIT.md",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47549327692: browser, workspace and core jobs completed successfully; 37/37 workspace tests and 256/256 core tests passed. Browser E2E passed keyboard editor, focus restoration, Undo/Redo, import/export/tamper rejection, local restore and Lens Relay. 1,000-node zero-relation import-to-list readiness 177.0 ms; mobile no overflow; sampled footer contrast 4.84:1; zero browser errors/network failures."
     }
   ],
   "status_vocabulary": {
@@ -2257,6 +2277,17 @@
         "research/neuro-weave-2050/BROWSER-ACCESSIBILITY-PERFORMANCE-AUDIT.md"
       ],
       "verification": "Latest GitHub Actions run 47548776795 success: browser E2E, core 256/256, workspace 37/37. 1,000-node zero-relation import-to-list readiness 175.6 ms (prior run 246.2 ms); 390x844 no horizontal overflow; sampled footer contrast 4.84:1; browser errors/network failures 0. Full keyboard editor/history, screen-reader, comprehensive contrast and broader performance remain outstanding."
+    },
+    {
+      "date": "2026-12-05",
+      "task_id": "NW-05-07",
+      "status": "in_progress",
+      "change": "Extended native Chromium keyboard E2E to complete semantic node creation with Tab/Enter, submit by keyboard, verify focus return to Add Node, and execute Undo/Redo with keyboard. Added focus fallback to the enabled history action when the just-used control becomes disabled.",
+      "files": [
+        "packages/neuro-weave-workspace/app.js",
+        "packages/neuro-weave-workspace/scripts/browser-smoke.js"
+      ],
+      "verification": "GitHub Actions run 47549327692: browser/workspace/core jobs success; workspace 37/37, core 256/256. Keyboard-only editor create and Undo/Redo passed. Real screen-reader, keyboard-only file chooser, comprehensive contrast and relation-heavy/multi-size benchmarks remain outstanding."
     }
   ]
 }
