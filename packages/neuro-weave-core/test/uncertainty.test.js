@@ -41,6 +41,7 @@ test("publishes the normative Uncertainty Surface JSON Schema", async () => {
   assert.ok(schema.$defs.uncertainty.properties.status.enum.includes("conflicting"));
   assert.ok(schema.$defs.uncertainty.properties.status.enum.includes("stale"));
   assert.equal(schema.properties.summary.properties.propagationTruncated.type, "boolean");
+  assert.deepEqual(schema.$defs.assertionState.properties.truthValue.enum, ["true", "false", "unknown"]);
 });
 test("returns a clear immutable surface when all supplied sources are resolved", () => {
   const { model } = fixture();
@@ -255,4 +256,25 @@ test("produces stable uncertainty IDs and ordering for identical source snapshot
   assert.deepEqual(first.uncertainties.map(item => item.uncertaintyId), second.uncertainties.map(item => item.uncertaintyId));
   assert.deepEqual(first.propagation, second.propagation);
   assert.deepEqual(first.summary, second.summary);
+});
+
+test("publishes explicit true/false/unknown assertion values and links unknown to source uncertainties", () => {
+  const resolved = fixture();
+  resolved.scenario.then.push({ assertionId: "assert-not-active", kind: "state-inactive", stateId: "s1" });
+  const resolvedSimulation = simulateScenario(resolved.model, resolved.scenario);
+  const resolvedSurface = buildUncertaintySurface(resolved.model, {
+    scenarios: [resolved.scenario], simulations: [resolvedSimulation]
+  });
+  assert.equal(resolvedSurface.assertions.find(item => item.assertionId === "assert-done").truthValue, "true");
+  assert.equal(resolvedSurface.assertions.find(item => item.assertionId === "assert-not-active").truthValue, "false");
+
+  const unresolved = fixture({ guarded: true });
+  const unresolvedSurface = buildUncertaintySurface(unresolved.model, {
+    scenarios: [unresolved.scenario], simulations: [unresolved.simulation]
+  });
+  const assertion = unresolvedSurface.assertions.find(item => item.assertionId === "assert-done");
+  assert.equal(assertion.truthValue, "unknown");
+  assert.ok(assertion.sourceUncertaintyIds.length > 0);
+  const source = unresolvedSurface.uncertainties.find(item => item.uncertaintyId === assertion.sourceUncertaintyIds[0]);
+  assert.ok(source.affectedAssertionIds.includes("assert-done"));
 });
