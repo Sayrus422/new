@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { sampleModel } from "../sample-model.js";
 import { createModelHistory } from "../../neuro-weave-core/src/history.js";
 import { createModel,createNode } from "../../neuro-weave-core/src/index.js";
@@ -106,4 +107,15 @@ test("project envelope validates a history containing undo and redo compensation
  controller.redo({commandId:"project-redo",actor:{id:"test-user",type:"user"},provenance:{source:"user-input",reference:"project-store-test"},occurredAt:"2026-12-05T12:00:02.000Z"});
  const envelope=await createProjectEnvelope({model:controller.model,history:controller.history});
  assert.equal((await verifyProjectEnvelope(envelope)).eventCount,3);
+});
+
+test("published project JSON Schema is strict and references canonical model and history schemas",()=>{
+ const schema=JSON.parse(readFileSync(new URL("../schema/neuro-weave-project.schema.json",import.meta.url),"utf8"));
+ assert.equal(schema.$id,"https://vornexis.dev/neuro-weave/schema/project-0.1.json");
+ assert.equal(schema.additionalProperties,false);
+ assert.equal(schema.properties.schema.const,"neuro-weave/project@0.1");
+ assert.equal(schema.properties.formatVersion.const,1);
+ assert.match(schema.properties.model.$ref,/neuro-weave-model\\.schema\\.json$/);
+ assert.match(schema.properties.history.$ref,/neuro-weave-history\\.schema\\.json$/);
+ assert.ok(schema.required.includes("presentationIntegrity"));
 });
