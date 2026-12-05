@@ -1,7 +1,7 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "ROADMAP",
-  "document_version": "1.0.2",
+  "document_version": "1.0.3",
   "schema_version": "neuro-weave/roadmap@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
@@ -470,17 +470,29 @@
         {
           "id": "NW-04-01",
           "title": "Специфицировать NeuroWeave IR",
-          "status": "in_progress",
-          "deliverable": "IR specification и schema",
+          "status": "completed",
+          "deliverable": "NeuroWeave IR 0.1 specification and normative Draft 2020-12 schema: Four-Rail separation of dataflow, execution order, causal justification and evidence/provenance; typed operations, effects, capabilities, resource units, observability, deterministic policy and unresolved semantics.",
           "acceptance": [
-            "Описаны операции, типы, эффекты, зависимости, ресурсы, provenance и наблюдаемость."
-          ]
+            "Описаны операции, типы, эффекты, зависимости, ресурсы, provenance и наблюдаемость.",
+            "Four independent rails are specified and cannot be collapsed into a generic dependency edge.",
+            "Unresolved guards, effects and temporal policies are preserved explicitly and cannot be executed permissively.",
+            "IR identity binds to exact model/scenario content digests and deterministic serialization rules.",
+            "Backend capability manifest and fail-closed unsupported-operation rules are specified."
+          ],
+          "evidence": [
+            "packages/neuro-weave-core/IR.md",
+            "packages/neuro-weave-core/schema/neuro-weave-ir.schema.json",
+            "packages/neuro-weave-core/test/ir-schema.test.js",
+            "research/neuro-weave-2050/ARCHITECTURE.md",
+            "research/neuro-weave-2050/NOVEL-MECHANISMS.md"
+          ],
+          "verification": "GitHub Actions run 47537103840: syntax check passed; 228/228 tests passed. Schema is structurally tested; no external Draft 2020-12 validator is integrated."
         },
         {
           "id": "NW-04-02",
           "title": "Реализовать lowering из модели в IR",
-          "status": "planned",
-          "deliverable": "Model-to-IR compiler",
+          "status": "in_progress",
+          "deliverable": "Model-to-IR lowering compiler: deterministic, fail-closed conversion from validated canonical model into Four-Rail IR with source maps and diagnostics.",
           "acceptance": [
             "Невалидная модель не компилируется; diagnostics ссылаются на исходные ID."
           ]
