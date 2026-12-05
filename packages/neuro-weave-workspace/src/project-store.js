@@ -1,4 +1,5 @@
-import { validateModel, validateModelHistory } from "../../neuro-weave-core/src/index.js";
+import { validateModel } from "../../neuro-weave-core/src/validator.js";
+import { validateModelHistory } from "../../neuro-weave-core/src/history.js";
 import { validateWorkspaceSession } from "./workspace.js";
 
 const PROJECT_SCHEMA="neuro-weave/project@0.1";
