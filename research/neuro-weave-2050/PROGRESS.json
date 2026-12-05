@@ -1,7 +1,7 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "PROGRESS",
-  "document_version": "1.4.8",
+  "document_version": "1.4.9",
   "schema_version": "neuro-weave/progress@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
@@ -1023,7 +1023,7 @@
     {
       "task_id": "NW-07-04",
       "status": "in_progress",
-      "evidence": "Embedded Wasmtime runner passed all 8 adversarial WAT tests in CI run 47556025907 (all 6 workflow jobs successful). Added neuro-weave-plugin-supervisor crate with deny-by-default policy validation, bounded budgets/stdin/stdout/stderr, host-controlled absolute executable validation, backend admission fail-closed, timeout termination and child reaping contract. Added six lifecycle/policy tests and CI formatting/test gates. This is orchestration contract only: no native OS sandbox backend is implemented; no production isolation claim. WIN-01 implementation started: cfg(windows) windows-sys Job Object RAII primitive added with kill-on-close, one-process and memory limits plus native create/drop and policy translation tests. Validation is pending in CI run 47558608536; this is not yet a launcher or enforced sandbox. First WIN-01 Windows compile attempt 47558608536 exposed a missing windows-sys Win32_System_Threading feature; added it in commit 98d234d6a71ebc2331fa98a644c51577adde152c. Corrected Windows CI run 47558693637 is pending; no native test success is claimed."
+      "evidence": "Embedded Wasmtime runner passed all 8 adversarial WAT tests in CI run 47556025907 (all 6 workflow jobs successful). Added neuro-weave-plugin-supervisor crate with deny-by-default policy validation, bounded budgets/stdin/stdout/stderr, host-controlled absolute executable validation, backend admission fail-closed, timeout termination and child reaping contract. Added six lifecycle/policy tests and CI formatting/test gates. This is orchestration contract only: no native OS sandbox backend is implemented; no production isolation claim. WIN-01 implementation started: cfg(windows) windows-sys Job Object RAII primitive added with kill-on-close, one-process and memory limits plus native create/drop and policy translation tests. Validation is pending in CI run 47558608536; this is not yet a launcher or enforced sandbox. First WIN-01 Windows compile attempt 47558608536 exposed a missing windows-sys Win32_System_Threading feature; added it in commit 98d234d6a71ebc2331fa98a644c51577adde152c. Corrected Windows CI run 47558693637 is pending; no native test success is claimed. WIN-01 Job Object primitive now passes native Windows CI run 47558819628 (windows supervisor job success): windows-sys 0.59 API bindings, kill-on-close, active-process limit 1, process/job memory limits, policy translation and create/drop tests. Full workflow was still pending plugin-runner at the time recorded. AppContainer, process launch, ACL/network isolation and production enforcement are not implemented."
     },
     {
       "task_id": "NW-07-05",
@@ -1546,6 +1546,15 @@
       "workflow_run_id": 47558608536,
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47558608536",
       "details": "Windows rustfmt passed after formatting. Native compile then found windows-sys 0.59 gates CreateJobObjectW and JOBOBJECT_EXTENDED_LIMIT_INFORMATION behind Win32_System_Threading. Added the missing feature to the target-specific dependency. The corrected workflow run 47558693637 is pending; no native test pass is claimed."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "windows_win01_native_job_object",
+      "result": "windows_job_success_full_workflow_pending",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": 47558819628,
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47558819628",
+      "details": "Windows supervisor job passed: rustfmt and cargo test completed successfully with windows-sys 0.59 features Win32_Foundation, Win32_Security, Win32_System_JobObjects and Win32_System_Threading. The native create/configure/drop Job Object test and policy translation tests passed on windows-latest. At update time plugin-runner job was still in progress; full workflow conclusion not yet available. This does not implement process launch, AppContainer identity, filesystem ACLs or network isolation."
     }
   ],
   "change_log": [
@@ -2464,6 +2473,15 @@
         "packages/neuro-weave-plugin-supervisor/Cargo.toml"
       ],
       "verification": "Первый native compile attempt 47558608536 failed on missing feature flag; corrected run 47558693637 pending."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "WIN-01 native Job Object primitive passed Windows CI after enabling both Win32_System_Threading (extended limit structures) and Win32_Security (CreateJobObjectW). The Windows job exercised native Job Object create/configure/drop and policy translation tests.",
+      "files": [
+        "packages/neuro-weave-plugin-supervisor/Cargo.toml",
+        "packages/neuro-weave-plugin-supervisor/src/windows.rs"
+      ],
+      "verification": "Windows job passed in run 47558819628. Full workflow still pending plugin-runner at the time of this update. No AppContainer or process launcher claimed."
     }
   ],
   "status_vocabulary": {
@@ -2782,6 +2800,17 @@
         "packages/neuro-weave-plugin-supervisor/Cargo.toml"
       ],
       "verification": "Corrected GitHub Actions run 47558693637 pending."
+    },
+    {
+      "date": "2026-12-05",
+      "task_id": "NW-07-04",
+      "status": "in_progress",
+      "change": "WIN-01 Windows Job Object primitive now compiles and passes its native Windows tests: kill-on-close, one-process limit, process/job memory limits, invalid-policy rejection and RAII create/drop. Remaining WIN-01 work includes wall-clock/CPU resource enforcement integration and robust process assignment/cleanup; WIN-02 AppContainer launch remains ahead.",
+      "files": [
+        "packages/neuro-weave-plugin-supervisor/src/windows.rs",
+        "packages/neuro-weave-plugin-supervisor/Cargo.toml"
+      ],
+      "verification": "Windows supervisor job passed in run 47558819628; overall workflow pending plugin-runner at the time of update."
     }
   ]
 }
