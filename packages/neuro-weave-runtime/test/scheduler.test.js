@@ -48,6 +48,18 @@ test("blocks external effects when broker is absent or lease does not exactly ma
  const mismatched=await executeSchedule(base([external]),{authorizeCapability:async req=>({outcome:"allow",grantId:"grant-1",lease:{...validLease(req),resource:{resourceType:"file",resourceId:"/other/file"}}}),execute:async()=>{executed++;return {ok:true}}});
  assert.equal(mismatched.status,"blocked");assert.equal(executed,0);
 });
+test("rejects malformed or unbounded capability request budgets",()=>{
+ const request={capabilityId:"file-write",action:"write",resource:{resourceType:"file",resourceId:"/project/out.txt"},budget:{maxUses:1,maxBytes:100,maxDurationMs:1000,maxConcurrent:1,maxCost:null}};
+ const invalid=task("write",{effectClass:"write-local",capabilityRequest:{...request,budget:{...request.budget,maxUses:0}}});
+ assert.ok(validateSchedulePlan(base([invalid])).issues.some(x=>x.code==="SCHEDULE_CAPABILITY_REQUEST_REQUIRED"));
+});
+test("rejects a lease that exceeds the requested use budget",async()=>{
+ const request={capabilityId:"file-write",action:"write",resource:{resourceType:"file",resourceId:"/project/out.txt"},budget:{maxUses:1,maxBytes:100,maxDurationMs:1000,maxConcurrent:1,maxCost:null}};
+ const external=task("write",{effectClass:"write-local",capabilityRequest:request,idempotent:true,idempotencyKey:"write-budget"});
+ let executed=0;
+ const result=await executeSchedule(base([external]),{authorizeCapability:async req=>({outcome:"allow",grantId:"grant-1",lease:{...validLease(req),maxUses:2}}),execute:async()=>{executed++;return {ok:true}}});
+ assert.equal(result.status,"blocked");assert.equal(executed,0);
+});
 test("requires a broker allow decision and exact lease before external executor call",async()=>{
  const request={capabilityId:"file-write",action:"write",resource:{resourceType:"file",resourceId:"/project/out.txt"},budget:{maxUses:1,maxBytes:100,maxDurationMs:1000,maxConcurrent:1,maxCost:null}};
  const external=task("write",{effectClass:"write-local",capabilityRequest:request,idempotent:true,idempotencyKey:"write-1"});
