@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  createModel, createNode, createRelation, createScenario, createResourceProfile, lowerModelToIR
+  createModel, createNode, createRelation, createScenario, createResourceProfile, lowerModelToIR, verifyIR
 } from "../src/index.js";
 
 function fixture(options = {}) {
@@ -230,4 +230,76 @@ test("rejects unknown lowering options without producing partial IR", () => {
   assert.equal(result.status, "failed");
   assert.equal(result.ir, null);
   assert.ok(result.diagnostics.some(item => item.code === "IR_LOWERING_OPTIONS_INVALID"));
+});
+
+
+test("verifies valid lowered IR and exposes explicit execution readiness", () => {
+  const { model, scenario } = fixture();
+  const result = lowerModelToIR(model, { scenarios: [scenario] });
+  const verified = verifyIR(result.ir);
+  assert.equal(verified.status, "verified");
+  assert.equal(verified.valid, true);
+  assert.equal(verified.executable, true);
+  assert.deepEqual(verified.summary, { errors: 0, warnings: 0 });
+});
+
+test("rejects dangling operation dependencies and cycles", () => {
+  const { model } = fixture();
+  const ir = structuredClone(lowerModelToIR(model).ir);
+  ir.operations[0].executionDependencies = ["missing-operation"];
+  assert.ok(verifyIR(ir).issues.some(item => item.code === "IR_DEPENDENCY_MISSING"));
+  const cyclic = structuredClone(lowerModelToIR(model).ir);
+  cyclic.operations[0].executionDependencies = [cyclic.operations[1].operationId];
+  cyclic.operations[1].executionDependencies = [cyclic.operations[0].operationId];
+  assert.ok(verifyIR(cyclic).issues.some(item => item.code === "IR_EXECUTION_CYCLE"));
+});
+
+test("rejects mismatched port types, missing capabilities and source maps", () => {
+  const { model } = fixture();
+  const ir = structuredClone(lowerModelToIR(model).ir);
+  ir.operations[0].inputs = [{ portId: "bad", symbolId: ir.symbols[0].symbolId, typeId: "nw.unknown", mode: "read" }];
+  ir.operations[0].capabilityRequirements = ["missing-capability"];
+  ir.sourceMap = ir.sourceMap.filter(item => item.irElementId !== ir.operations[0].operationId);
+  const codes = verifyIR(ir).issues.map(item => item.code);
+  assert.ok(codes.includes("IR_PORT_REFERENCE_INVALID"));
+  assert.ok(codes.includes("IR_CAPABILITY_MISSING"));
+  assert.ok(codes.includes("IR_SOURCE_MAP_MISSING"));
+});
+
+test("analysis-only IR is valid but never executable; unresolved semantics are diagnosed", () => {
+  const { model } = fixture({ guarded: true });
+  const result = lowerModelToIR(model);
+  const verified = verifyIR(result.ir);
+  assert.equal(verified.valid, true);
+  assert.equal(verified.executable, false);
+  assert.equal(verified.status, "analysis-only");
+  assert.ok(verified.issues.some(item => item.code === "IR_SEMANTICS_UNRESOLVED"));
+});
+
+test("rejects candidate readiness when resource bounds are unknown", () => {
+  const { model, scenario } = fixture();
+  const profile = createResourceProfile({
+    id: "profile-unknown", modelId: model.id, modelSchema: model.schema, modelVersion: model.version,
+    scenarioId: scenario.id, scenarioVersion: scenario.version,
+    resources: [{
+      resourceId: "unknown-cpu", dimension: "cpu", unit: "core-ms", chargeOn: "activated",
+      capacity: null, capacityProvenance: "unknown", coveredTransitionIds: ["t1"],
+      demands: [{ demandId: "unknown-demand", transitionId: "t1", amount: null, provenance: "unknown" }]
+    }]
+  });
+  const ir = structuredClone(lowerModelToIR(model, { scenarios: [scenario], resourceProfiles: [profile] }).ir);
+  ir.executionReadiness = "candidate";
+  const verified = verifyIR(ir);
+  assert.equal(verified.executable, false);
+  assert.ok(verified.issues.some(item => item.code === "IR_READINESS_UNSAFE"));
+});
+
+test("verifier does not mutate its input and rejects unknown IR schema", () => {
+  const { model } = fixture();
+  const ir = structuredClone(lowerModelToIR(model).ir);
+  const before = structuredClone(ir);
+  assert.equal(verifyIR(ir).valid, true);
+  assert.deepEqual(ir, before);
+  ir.schema = "neuro-weave/ir@99";
+  assert.ok(verifyIR(ir).issues.some(item => item.code === "IR_SCHEMA_UNSUPPORTED"));
 });
