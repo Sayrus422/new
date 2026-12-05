@@ -38,7 +38,8 @@ The 0.1 module contains:
 - `entrypoints` — externally invokable or scenario-invokable operation boundaries;
 - `sourceMap` — reversible links from IR elements to canonical model/scenario IDs;
 - `executionPolicy` — deterministic ordering, logical clock and operation bounds;
-- `sourceModelRef` and `sourceScenarioRefs` — exact source identity.
+- `sourceModelRef` and `sourceScenarioRefs` — exact source identity;
+- `executionReadiness` — `candidate` when no unresolved semantics remain, otherwise `analysis-only`.
 
 IR 0.1 is closed-world: unknown top-level fields, opcodes, types, effect kinds or policy variants are rejected. A future extension requires a new schema identifier or an explicitly versioned extension mechanism; a backend must not guess what an unknown field means.
 
@@ -69,7 +70,7 @@ Every operation has:
 Initial opcodes:
 
 - `state.read`;
-- `relation.evaluate`;
+- `relation.evaluate` — one explicit operation for each canonical relation;
 - `transition.request`;
 - `transition.evaluate`;
 - `transition.activate`;
@@ -93,7 +94,7 @@ Each relation guard/effect is represented independently; a transition with multi
 - `unresolved` — retains source relation ID, source digest and a diagnostic reason code, but has no executable body;
 - `absent` — the source relation declares no guard/effect.
 
-Each binding includes the exact source `relationId`. An unresolved guard or effect may be carried for analysis and explanation, but a backend cannot execute an operation that requires its resolution. No JavaScript, Python, shell, SQL or other arbitrary source text is executable IR 0.1.
+Each binding includes the exact source `relationId`. An unresolved guard or effect marks the module `analysis-only`. It may be carried for analysis and explanation, but a backend cannot execute an operation that requires its resolution. A `candidate` module still requires IR verification and a compatible backend manifest before execution. No JavaScript, Python, shell, SQL or other arbitrary source text is executable IR 0.1.
 
 ## 6. Four independent rails
 
@@ -154,7 +155,7 @@ The future model-to-IR lowering pass must:
 7. produce deterministic operation IDs, ordering and digest for identical source inputs;
 8. bind scenario and trace references only when their exact source revisions validate.
 
-A failed lowering returns diagnostics with original model node/relation IDs and emits no executable module. Partial IR may be emitted only as a clearly marked non-executable analysis artifact in a future schema; 0.1 does not define such an artifact.
+A structurally invalid model/scenario or an exceeded operation bound returns diagnostics with original model node/relation IDs and emits no IR module. A valid source with unresolved relation semantics may emit an `analysis-only` module; it must never be treated as executable.
 
 ## 10. Backend contract
 
