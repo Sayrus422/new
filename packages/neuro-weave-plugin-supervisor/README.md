@@ -12,3 +12,8 @@ This crate defines process lifecycle orchestration, not a native OS sandbox. It 
 A production backend must create a restricted OS identity/container/job, apply filesystem and network restrictions before guest code starts, disable process spawning and inherited handles, enforce CPU/memory limits, kill the entire process tree at deadline, reap descendants, and pass platform-specific escape tests. The included fake backend tests only the orchestration contract; they do not prove OS isolation. Do not enable production plugin admission until a native backend passes its own security suite.
 
 Run cargo test --manifest-path packages/neuro-weave-plugin-supervisor/Cargo.toml.
+
+
+## Windows backend status
+
+The Windows implementation plan is tracked in [WINDOWS-SANDBOX-DESIGN.md](../../research/neuro-weave-2050/WINDOWS-SANDBOX-DESIGN.md). It specifies AppContainer identity, explicit filesystem ACLs, Job Object limits, suspended launch-before-resume, bounded protocol pipes and a fail-closed admission gate. This is a design document only: no native Windows launcher is present and isolation_enforced must not be enabled by this crate until the Windows integration and adversarial tests pass.
