@@ -229,3 +229,51 @@ export function panWorkspaceView(session, lens, deltaX, deltaY) {
 }
 
 export const workspaceLenses = Object.freeze([...LENSES]);
+
+
+/** Build a uniform-grid spatial index for viewport queries without changing semantic model data. */
+export function buildWorkspaceSpatialIndex(positions, cellSize = 256) {
+  if (!(positions instanceof Map) || !Number.isFinite(cellSize) || cellSize <= 0) {
+    throw new TypeError("WORKSPACE_SPATIAL_INDEX_INVALID: positions must be a Map and cellSize must be positive.");
+  }
+  const buckets = new Map();
+  const stablePositions = new Map();
+  for (const [id, point] of positions) {
+    if (typeof id !== "string" || !id || !record(point) ||
+        !Number.isFinite(point.x) || !Number.isFinite(point.y)) {
+      throw new TypeError("WORKSPACE_SPATIAL_INDEX_INVALID: every position needs a canonical ID and finite x/y coordinates.");
+    }
+    const x = Math.floor(point.x / cellSize), y = Math.floor(point.y / cellSize);
+    const key = `${x}:${y}`;
+    if (!buckets.has(key)) buckets.set(key, []);
+    buckets.get(key).push(id);
+    stablePositions.set(id, { x: point.x, y: point.y });
+  }
+  for (const ids of buckets.values()) ids.sort((a, b) => a.localeCompare(b));
+  return { cellSize, buckets, positions: stablePositions };
+}
+
+/** Return only IDs inside the world-space viewport bounds, ordered by canonical ID. */
+export function queryWorkspaceSpatialIndex(index, bounds) {
+  if (!record(index) || !(index.buckets instanceof Map) || !(index.positions instanceof Map) ||
+      !Number.isFinite(index.cellSize) || index.cellSize <= 0 || !record(bounds) ||
+      !["minX", "minY", "maxX", "maxY"].every(key => Number.isFinite(bounds[key])) ||
+      bounds.minX > bounds.maxX || bounds.minY > bounds.maxY) {
+    throw new TypeError("WORKSPACE_SPATIAL_QUERY_INVALID: index or bounds are invalid.");
+  }
+  const minCellX = Math.floor(bounds.minX / index.cellSize);
+  const maxCellX = Math.floor(bounds.maxX / index.cellSize);
+  const minCellY = Math.floor(bounds.minY / index.cellSize);
+  const maxCellY = Math.floor(bounds.maxY / index.cellSize);
+  const matches = [];
+  for (let x = minCellX; x <= maxCellX; x += 1) {
+    for (let y = minCellY; y <= maxCellY; y += 1) {
+      for (const id of index.buckets.get(`${x}:${y}`) ?? []) {
+        const point = index.positions.get(id);
+        if (point.x >= bounds.minX && point.x <= bounds.maxX &&
+            point.y >= bounds.minY && point.y <= bounds.maxY) matches.push(id);
+      }
+    }
+  }
+  return sorted(matches);
+}
