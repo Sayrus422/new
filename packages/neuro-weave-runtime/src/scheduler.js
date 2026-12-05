@@ -116,7 +116,7 @@ export async function executeSchedule(plan,{execute,authorizeCapability,signal,l
    const controller=new AbortController();let timedOut=false,timeoutHandle;
    const onAbort=()=>controller.abort(globalController.signal.reason);
    globalController.signal.addEventListener("abort",onAbort,{once:true});
-   const aborted=new Promise(resolve=>controller.signal.addEventListener("abort",()=>resolve({status:timedOut?"timed_out":"cancelled"}),{once:true}));
+   const aborted=new Promise(resolve=>controller.signal.addEventListener("abort",()=>resolve({status:timedOut||globalTimedOut?"timed_out":"cancelled"}),{once:true}));
    const timeout=new Promise(resolve=>{timeoutHandle=setTimeout(()=>{timedOut=true;controller.abort(new Error("Operation timeout."));resolve({status:"timed_out"})},task.timeoutMs)});
    const work=(async()=>{
     try{
