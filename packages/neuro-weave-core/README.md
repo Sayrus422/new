@@ -37,3 +37,6 @@ Model history is stored in a separate `neuro-weave/history@0.1` envelope so the 
 
 ## Public API
 See [API.md](./API.md) for the stable export surface, method contracts, and error-code catalog.
+
+## Causal intelligence
+The first analysis API is `analyzeReachability(model, { initialStateIds })`. It never infers initial states. Transition nodes that produce states must declare `properties.activation` as `any` (OR) or `all` (AND); unresolved semantics yield an `incomplete` result instead of false unreachable claims.
