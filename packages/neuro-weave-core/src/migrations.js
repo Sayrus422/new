@@ -1,9 +1,9 @@
-export class MigrationError extends Error {
+import { NeuroWeaveError } from "./errors.js";
+
+export class MigrationError extends NeuroWeaveError {
   constructor(code, message, details = {}) {
-    super(message);
+    super(code, message, details);
     this.name = "MigrationError";
-    this.code = code;
-    this.details = details;
   }
 }
 
