@@ -64,7 +64,7 @@ jobs:
       - name: Check formatting
         run: cargo fmt --manifest-path packages/neuro-weave-plugin-runner/Cargo.toml -- --check
       - name: Compile and run Wasmtime adversarial fixtures
-        run: cargo test --manifest-path packages/neuro-weave-plugin-runner/Cargo.toml --locked
+        run: cargo test --manifest-path packages/neuro-weave-plugin-runner/Cargo.toml
 
   workspace:
     runs-on: ubuntu-latest
