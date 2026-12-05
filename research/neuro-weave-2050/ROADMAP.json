@@ -383,10 +383,16 @@
         {
           "id": "NW-03-05",
           "title": "Добавить анализ ресурсов и предельных условий",
-          "status": "planned",
+          "status": "completed",
           "deliverable": "Resource analysis",
           "acceptance": [
-            "Оценки отделены от измерений; неопределённость и допущения отображаются явно."
+            "Resource profiles are version-bound overlays and do not mutate canonical model 0.1.",
+            "CPU, memory, network, time, cost, energy, storage and custom dimensions carry explicit units.",
+            "Capacity/demand use non-negative intervals with measured/estimated/assumed/unknown provenance.",
+            "Certain overrun is reported only when demand lower bound exceeds capacity upper bound; within only when demand upper bound is at or below capacity lower bound.",
+            "Overlapping/unknown intervals are indeterminate; incomplete transition coverage is unproven; no matching events are not-applicable.",
+            "Explicitly covered transitions without a demand entry represent zero demand; uncovered transitions never silently become zero.",
+            "Requested-vs-activated charging is configurable; repeated events are accounted for; JSON Schema and tests are published."
           ]
         },
         {
