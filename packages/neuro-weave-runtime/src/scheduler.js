@@ -65,8 +65,17 @@ export function validateSchedulePlan(plan,limitInput={}){
     if(task.capabilityRequest!==undefined)issues.push(issue("SCHEDULE_UNEXPECTED_CAPABILITY_REQUEST","No-effect tasks must not carry a capability request.",id??null));
    }else{
     const request=task.capabilityRequest;
-    if(!record(request)||!nonEmpty(request.capabilityId)||!nonEmpty(request.action)||!record(request.resource)||!nonEmpty(request.resource.resourceType)||!nonEmpty(request.resource.resourceId)||!record(request.budget))
-     issues.push(issue("SCHEDULE_CAPABILITY_REQUEST_REQUIRED","External effects require a capability request with exact action/resource and budget.",id??null));
+    const budget=request?.budget;
+    const validBudget=record(budget)&&Object.keys(budget).every(key=>["maxUses","maxBytes","maxDurationMs","maxConcurrent","maxCost"].includes(key))&&
+     Number.isInteger(budget.maxUses)&&budget.maxUses>=1&&Number.isInteger(budget.maxBytes)&&budget.maxBytes>=0&&
+     Number.isInteger(budget.maxDurationMs)&&budget.maxDurationMs>=1&&budget.maxDurationMs<=limits.maxDurationMs&&
+     Number.isInteger(budget.maxConcurrent)&&budget.maxConcurrent>=1&&budget.maxConcurrent<=limits.maxConcurrent&&
+     (budget.maxCost===null||(typeof budget.maxCost==="string"&&/^(0|[1-9][0-9]*)(\\.[0-9]+)?$/.test(budget.maxCost)));
+    if(!record(request)||Object.keys(request).some(key=>!["capabilityId","action","resource","budget","effectClass"].includes(key))||
+      !nonEmpty(request.capabilityId)||!nonEmpty(request.action)||request.action.includes("*")||
+      !record(request.resource)||!["file","directory","https-origin","process","device","service","account","project"].includes(request.resource.resourceType)||
+      !nonEmpty(request.resource.resourceId)||!validBudget)
+     issues.push(issue("SCHEDULE_CAPABILITY_REQUEST_REQUIRED","External effects require an exact capability/action/resource and a finite valid budget.",id??null));
     else if(request.effectClass!==undefined&&request.effectClass!==task.effectClass)issues.push(issue("SCHEDULE_CAPABILITY_EFFECT_MISMATCH","Capability request effectClass must match the task.",id??null));
    }
   }
@@ -85,7 +94,8 @@ function leaseMatches(lease,request,now){
   lease.capabilityId===request.capabilityId&&lease.effectClass===request.effectClass&&lease.action===request.action&&
   equalJson(lease.resource,request.resource)&&lease.idempotencyKey===request.idempotencyKey&&
   Number.isFinite(Date.parse(lease.expiresAt))&&Date.parse(lease.expiresAt)>now&&
-  Number.isInteger(lease.maxUses)&&lease.maxUses>=1;
+  Number.isInteger(lease.maxUses)&&lease.maxUses>=1&&lease.maxUses<=request.budget.maxUses&&
+  Date.parse(lease.expiresAt)<=Date.parse(request.requestedAt)+request.budget.maxDurationMs;
 }
 function serialError(error){return {code:nonEmpty(error?.code)?error.code:"EXECUTOR_ERROR",message:nonEmpty(error?.message)?error.message:"Execution failed."}}
 function event(events,clock,kind,operationId,details={}){events.push({sequence:events.length+1,occurredAt:new Date(clock()).toISOString(),kind,operationId,...details})}
