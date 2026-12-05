@@ -2,4 +2,5 @@ import { buildPatchProposalBenchmarkCases } from "../benchmark/patch-proposal-ca
 import { evaluatePatchProposalBenchmark } from "../src/patch-evaluation.js";
 const result=evaluatePatchProposalBenchmark(buildPatchProposalBenchmarkCases());
 process.stdout.write(JSON.stringify(result,null,2)+"\n");
-if(Object.values(result.metrics).some(value=>value!==null&&value<1))process.exitCode=1;
+const requiredPerfect=["usefulProposalPassRate","invalidProposalAbstentionRate","ambiguousProposalAbstentionRate","staleConflictDetectionRate","constraintPreservationRate"];
+if(requiredPerfect.some(key=>result.metrics[key]!==1)||result.metrics.falseProposalRate!==0)process.exitCode=1;
