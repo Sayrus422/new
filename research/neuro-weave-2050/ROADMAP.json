@@ -682,8 +682,8 @@
         {
           "id": "NW-05-06",
           "title": "Реализовать импорт, экспорт и сохранение проектов",
-          "status": "in_progress",
-          "deliverable": "Versioned neuro-weave/project@0.1 envelope with canonical model/history integrity digest, reversible event-chain consistency verification, browser JSON import/export and local project save/load.",
+          "status": "completed",
+          "deliverable": "packages/neuro-weave-workspace/src/project-store.js, schema/neuro-weave-project.schema.json, PROJECT-FORMAT.md and browser JSON import/export + localStorage save/restore.",
           "acceptance": [
             "Project envelope uses an explicit schema identifier and format version; unknown envelope fields and unsupported versions are rejected.",
             "Envelope includes canonical model, matching append-only history and optional separate workspace presentation state.",
@@ -693,7 +693,8 @@
             "Export/import round-trips model and history without loss; optional workspace state is separately validated against model identity/version.",
             "Browser UI supports JSON export, JSON import and durable local project save/load with clear failure feedback.",
             "Tests cover round-trip, tampering, malformed fields, schema/version mismatch, stale model/history, history/model divergence and presentation-state separation."
-          ]
+          ],
+          "verification": "GitHub Actions run 47546944584: workspace syntax check passed and 37/37 tests passed; core syntax check passed and 256/256 tests passed. Coverage includes envelope round-trip, model/history SHA-256 integrity, separate presentation digest, export timestamp integrity, history reverse/forward consistency, deletion ordering, undo/redo history replay, malformed/unknown/version mismatch rejection, local storage adapters and schema references. Browser UI DOM wiring checks include Save/Export/Import controls. Manual browser E2E and performance/accessibility audit remain NW-05-07."
         },
         {
           "id": "NW-05-07",
@@ -705,7 +706,7 @@
           ]
         }
       ],
-      "note": "NW-05-01—NW-05-05 завершены. Пять линз, интерактивное поле, семантический редактор, объясняющий инспектор и append-only Undo/Redo интегрированы в browser workspace и покрыты CI. NW-05-06: импорт/экспорт/сохранение; NW-05-07: браузерная доступность и производительность."
+      "note": "NW-05-01—NW-05-06 завершены: UX, пять линз, редактор, объясняющий инспектор, append-only Undo/Redo и versioned project save/import/export реализованы и CI-проверены. Осталась NW-05-07: браузерная доступность и производительность."
     },
     {
       "id": "NW-P6",
