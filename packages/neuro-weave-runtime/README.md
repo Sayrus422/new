@@ -30,3 +30,15 @@ The runtime package provides a bounded dependency-DAG scheduler. It is intention
 - The current IR reference backend remains side-effect-free. No production external effects are enabled by this package alone.
 
 Run `npm test` and `npm run check` from this package.
+
+## Effect Journal
+
+`src/effect-journal.js` exposes an immutable append-only in-memory ledger for execution effects:
+- stable idempotency keys and canonical operation fingerprints (including dependency and compensation metadata);
+- duplicate request lookup and original committed-result replay;
+- explicit planned/reserved/started/committed/failed/unknown/compensation-required/compensating/compensated states;
+- retries only after a confirmed `not-applied` outcome;
+- explicit compensation descriptors and reverse dependency order;
+- human evidence required to reconcile unknown outcomes.
+
+The journal is not durable storage, a signed audit log or a distributed exactly-once protocol. Its sequence/previous-event chain detects structural tampering but does not provide cryptographic authenticity or crash recovery. See `research/neuro-weave-2050/EFFECT-JOURNAL.md`.
