@@ -1,0 +1,433 @@
+import { NeuroWeaveError } from "./errors.js";
+import { createDiagnostic } from "./diagnostics.js";
+import { validateModel } from "./validator.js";
+import { validateScenario } from "./scenario.js";
+import { validateExecutionTrace } from "./trace.js";
+import { analyzeConstraintConflicts } from "./constraint-conflicts.js";
+import { contentDigest } from "./fingerprint.js";
+
+const SCHEMA = "neuro-weave/uncertainty-surface@0.1";
+const UNCERTAINTY_STATUSES = new Set(["unknown", "indeterminate", "unproven", "conflicting", "stale"]);
+const PROPAGATING_RELATIONS = new Set(["causes", "permits", "requires", "blocks", "transforms", "depends-on"]);
+
+function isRecord(value) {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
+function nonEmpty(value) { return typeof value === "string" && value.trim() !== ""; }
+function sorted(values) { return [...new Set(values)].sort((a, b) => a.localeCompare(b)); }
+function freeze(value) {
+  if (value !== null && typeof value === "object" && !Object.isFrozen(value)) {
+    for (const nested of Object.values(value)) freeze(nested);
+    Object.freeze(value);
+  }
+  return value;
+}
+function diagnostic(code, severity, explanation, affectedIds = [], remediation = "Correct the source artifact and rebuild the uncertainty surface.") {
+  return createDiagnostic({ code, severity, explanation, affectedIds, remediation });
+}
+function invalidResult(issues) {
+  return {
+    schema: SCHEMA,
+    status: "invalid",
+    modelRef: null,
+    scenarioRefs: [],
+    uncertainties: [],
+    propagation: [],
+    decisionBlockers: [],
+    diagnostics: issues,
+    summary: { total: 0, byStatus: {}, byDomain: {}, propagatedImpacts: 0, decisionBlockers: 0 }
+  };
+}
+function stableItemId(payload) {
+  return `unc-${contentDigest(payload).slice(0, 20)}`;
+}
+function addItem(items, input) {
+  const payload = {
+    status: input.status,
+    domain: input.domain,
+    originCode: input.originCode,
+    subject: input.subject,
+    sourceRef: input.sourceRef ?? null,
+    scenarioId: input.scenarioId ?? null,
+    explanation: input.explanation,
+    resolution: input.resolution,
+    requiredInputs: sorted(input.requiredInputs ?? []),
+    blocking: input.blocking === true,
+    affectedNodeIds: sorted(input.affectedNodeIds ?? []),
+    affectedRelationIds: sorted(input.affectedRelationIds ?? []),
+    affectedIntentIds: sorted(input.affectedIntentIds ?? []),
+    affectedAssertionIds: sorted(input.affectedAssertionIds ?? []),
+    affectedResourceIds: sorted(input.affectedResourceIds ?? [])
+  };
+  if (!UNCERTAINTY_STATUSES.has(payload.status)) throw new NeuroWeaveError("UNCERTAINTY_STATUS_INVALID", "Unsupported epistemic status.");
+  const item = { uncertaintyId: stableItemId(payload), ...payload };
+  if (!items.some(existing => existing.uncertaintyId === item.uncertaintyId)) items.push(item);
+  return item;
+}
+function sameModelLineage(ref, model) {
+  return isRecord(ref) && ref.id === model.id && ref.schema === model.schema;
+}
+function relationFlow(relation) {
+  switch (relation.type) {
+    case "causes":
+    case "permits":
+    case "blocks":
+    case "transforms":
+      return [relation.source, relation.target];
+    case "requires":
+    case "depends-on":
+      return [relation.target, relation.source];
+    default:
+      return null;
+  }
+}
+function buildPropagation(model, uncertainties, maxPropagationNodes) {
+  const adjacency = new Map(model.nodes.map(node => [node.id, []]));
+  for (const relation of model.relations) {
+    if (!PROPAGATING_RELATIONS.has(relation.type)) continue;
+    const flow = relationFlow(relation);
+    if (!flow || !adjacency.has(flow[0]) || !adjacency.has(flow[1])) continue;
+    adjacency.get(flow[0]).push({ targetId: flow[1], relationId: relation.id, relationType: relation.type });
+  }
+  for (const edges of adjacency.values()) {
+    edges.sort((a, b) => a.targetId.localeCompare(b.targetId) || a.relationId.localeCompare(b.relationId));
+  }
+  const propagation = [];
+  for (const item of uncertainties) {
+    if (item.status === "stale") continue;
+    const roots = sorted(item.affectedNodeIds);
+    const visited = new Set(roots);
+    const queue = roots.map(nodeId => ({ nodeId, nodeIds: [nodeId], relationIds: [] }));
+    let cursor = 0;
+    let expanded = 0;
+    while (cursor < queue.length && expanded < maxPropagationNodes) {
+      const current = queue[cursor++];
+      expanded += 1;
+      for (const edge of adjacency.get(current.nodeId) ?? []) {
+        if (visited.has(edge.targetId)) continue;
+        visited.add(edge.targetId);
+        const pathNodeIds = [...current.nodeIds, edge.targetId];
+        const pathRelationIds = [...current.relationIds, edge.relationId];
+        propagation.push({
+          uncertaintyId: item.uncertaintyId,
+          fromNodeId: current.nodeId,
+          toNodeId: edge.targetId,
+          relationId: edge.relationId,
+          relationType: edge.relationType,
+          pathNodeIds,
+          pathRelationIds
+        });
+        queue.push({ nodeId: edge.targetId, nodeIds: pathNodeIds, relationIds: pathRelationIds });
+      }
+    }
+  }
+  return propagation;
+}
+
+export function buildUncertaintySurface(model, {
+  scenarios = [],
+  simulations = [],
+  evidenceMaps = [],
+  resourceAnalyses = [],
+  maxPropagationNodes = 1000
+} = {}) {
+  const modelValidation = validateModel(model);
+  if (!modelValidation.valid) {
+    return invalidResult(modelValidation.issues.map(item => diagnostic(
+      item.code, item.severity, item.message, item.elementIds,
+      "Correct the canonical model before building an uncertainty surface."
+    )));
+  }
+  if (![scenarios, simulations, evidenceMaps, resourceAnalyses].every(Array.isArray) ||
+      !Number.isInteger(maxPropagationNodes) || maxPropagationNodes < 1) {
+    throw new NeuroWeaveError("UNCERTAINTY_INPUT_INVALID", "Source collections must be arrays and maxPropagationNodes must be a positive integer.");
+  }
+
+  const diagnostics = [];
+  const uncertainties = [];
+  const decisionBlockers = [];
+  const scenarioById = new Map();
+  for (const scenario of scenarios) {
+    if (!isRecord(scenario) || !nonEmpty(scenario.id) || scenarioById.has(scenario.id)) {
+      return invalidResult([diagnostic("UNCERTAINTY_SCENARIO_INVALID", "error", "Scenario entries must have unique non-empty IDs.")]);
+    }
+    const validation = validateScenario(scenario, model);
+    if (!validation.valid) return invalidResult(validation.issues);
+    scenarioById.set(scenario.id, scenario);
+  }
+
+  const simulationByScenarioId = new Map();
+  for (const simulation of simulations) {
+    if (!isRecord(simulation) || !nonEmpty(simulation.scenarioId) || simulationByScenarioId.has(simulation.scenarioId)) {
+      return invalidResult([diagnostic("UNCERTAINTY_SIMULATION_INVALID", "error", "Simulation entries must have unique non-empty scenario IDs.")]);
+    }
+    const scenario = scenarioById.get(simulation.scenarioId);
+    if (!scenario) {
+      addItem(uncertainties, {
+        status: "stale", domain: "execution", originCode: "UNCERTAINTY_SCENARIO_SOURCE_MISSING",
+        subject: { kind: "scenario", id: simulation.scenarioId },
+        sourceRef: { kind: "simulation", id: simulation.trace?.traceId ?? simulation.scenarioId },
+        scenarioId: simulation.scenarioId,
+        explanation: "Simulation has no matching scenario in the supplied source set; its result cannot be joined to the current model context.",
+        resolution: "Provide the exact scenario revision used by this simulation and rebuild the surface.",
+        requiredInputs: ["matching-scenario-revision"], blocking: true
+      });
+      continue;
+    }
+    const modelRevisionMatches = simulation.modelId === model.id && simulation.modelVersion === model.version;
+    const scenarioRevisionMatches = simulation.scenarioVersion === scenario.version;
+    const traceValidation = validateExecutionTrace(simulation.trace, model, scenario);
+    if (!modelRevisionMatches || !scenarioRevisionMatches ||
+        traceValidation.issues.some(item => ["TRACE_MODEL_REFERENCE_MISMATCH", "TRACE_SCENARIO_REFERENCE_MISMATCH"].includes(item.code))) {
+      addItem(uncertainties, {
+        status: "stale", domain: "execution", originCode: "UNCERTAINTY_SIMULATION_STALE",
+        subject: { kind: "scenario", id: scenario.id },
+        sourceRef: { kind: "trace", id: simulation.trace?.traceId ?? "unknown" },
+        scenarioId: scenario.id,
+        explanation: "Simulation or trace belongs to a different model/scenario revision and is excluded from current evidence.",
+        resolution: "Rerun the scenario against the exact current model and scenario revisions.",
+        requiredInputs: ["current-model-revision", "current-scenario-revision", "fresh-simulation"], blocking: true
+      });
+      continue;
+    }
+    if (!traceValidation.valid) {
+      return invalidResult(traceValidation.issues);
+    }
+    simulationByScenarioId.set(scenario.id, simulation);
+    const diagnosticsByCode = new Map();
+    for (const item of simulation.diagnostics ?? []) {
+      if (!diagnosticsByCode.has(item.code)) diagnosticsByCode.set(item.code, item);
+    }
+    for (const step of simulation.stepResults ?? []) {
+      if (step.status !== "indeterminate") continue;
+      const codes = sorted(step.diagnosticCodes ?? []);
+      const detail = codes.map(code => diagnosticsByCode.get(code)?.explanation).filter(Boolean).join(" ");
+      const requiredInputs = codes.some(code => code === "SIM_CAPABILITY_CONTEXT_MISSING")
+        ? ["explicit-capability-grant"]
+        : codes.some(code => code === "SIM_BLOCK_GUARD_UNRESOLVED" || code === "SIM_RELATION_SEMANTICS_UNRESOLVED")
+          ? ["versioned-guard-or-effect-semantics", "trusted-evaluator"]
+          : ["missing-causal-input-or-external-trigger-contract"];
+      const outputs = model.relations.filter(relation =>
+        relation.type === "causes" && relation.source === step.transitionId &&
+        model.nodes.some(node => node.id === relation.target && node.type === "state")
+      );
+      addItem(uncertainties, {
+        status: "indeterminate", domain: "execution", originCode: codes[0] ?? "SIMULATION_STEP_INDETERMINATE",
+        subject: { kind: "transition", id: step.transitionId },
+        sourceRef: { kind: "scenario-step", id: step.stepId },
+        scenarioId: scenario.id,
+        explanation: detail || `Transition request ${step.stepId} cannot be deterministically classified by simulation 0.1.`,
+        resolution: "Resolve the listed semantic or capability inputs, then rerun the scenario.",
+        requiredInputs,
+        blocking: true,
+        affectedNodeIds: [step.transitionId, ...outputs.map(item => item.target)],
+        affectedRelationIds: step.relationIds ?? []
+      });
+    }
+    for (const assertion of simulation.assertionResults ?? []) {
+      if (assertion.status !== "indeterminate") continue;
+      const subjectNodeId = model.nodes.some(node => node.id === assertion.targetId) ? assertion.targetId : null;
+      const related = uncertainties.filter(item => item.scenarioId === scenario.id && item.status === "indeterminate" &&
+        (item.affectedNodeIds.includes(assertion.targetId) || item.subject.id === assertion.targetId));
+      if (related.length === 0) {
+        addItem(uncertainties, {
+          status: "indeterminate", domain: "execution", originCode: "SIMULATION_ASSERTION_INDETERMINATE",
+          subject: { kind: "assertion", id: assertion.assertionId },
+          sourceRef: { kind: "scenario-assertion", id: assertion.assertionId },
+          scenarioId: scenario.id,
+          explanation: `Assertion ${assertion.assertionId} is indeterminate under the current simulation semantics.`,
+          resolution: "Resolve the upstream uncertainty or add a supported observation/evaluator.",
+          requiredInputs: ["assertion-target-observation"], blocking: true,
+          affectedNodeIds: subjectNodeId ? [subjectNodeId] : [],
+          affectedAssertionIds: [assertion.assertionId]
+        });
+      }
+    }
+  }
+
+  for (const evidenceMap of evidenceMaps) {
+    if (!isRecord(evidenceMap) || evidenceMap.schema !== "neuro-weave/evidence-map@0.1" ||
+        !isRecord(evidenceMap.modelRef) || !Array.isArray(evidenceMap.intents)) {
+      return invalidResult([diagnostic("UNCERTAINTY_EVIDENCE_MAP_INVALID", "error", "Evidence maps must satisfy the evidence-map 0.1 result contract.")]);
+    }
+    if (!sameModelLineage(evidenceMap.modelRef, model)) {
+      return invalidResult([diagnostic("UNCERTAINTY_EVIDENCE_MODEL_MISMATCH", "error", "Evidence map belongs to a different model lineage.")]);
+    }
+    if (evidenceMap.modelRef.version !== model.version) {
+      addItem(uncertainties, {
+        status: "stale", domain: "intent", originCode: "UNCERTAINTY_EVIDENCE_MAP_STALE",
+        subject: { kind: "model", id: model.id },
+        sourceRef: { kind: "evidence-map", id: `${evidenceMap.modelRef.id}@${evidenceMap.modelRef.version}` },
+        explanation: "Evidence map was built for an older revision of the same model and cannot establish current intent coverage.",
+        resolution: "Rebuild the evidence map using current scenarios, simulations and model revision.",
+        requiredInputs: ["fresh-evidence-map"], blocking: true
+      });
+      continue;
+    }
+    for (const intent of evidenceMap.intents) {
+      if (!isRecord(intent) || !nonEmpty(intent.intentId) || !Array.isArray(intent.criteria)) continue;
+      if (intent.criteria.length === 0 && intent.status === "unproven") {
+        addItem(uncertainties, {
+          status: "unproven", domain: "intent", originCode: "EVIDENCE_INTENT_CRITERIA_MISSING",
+          subject: { kind: "intent", id: intent.intentId },
+          sourceRef: { kind: "evidence-map", id: intent.intentId },
+          explanation: "Intent has no declared acceptance criteria, so its completion cannot be demonstrated.",
+          resolution: "Declare stable, testable acceptance criteria on the Intent node.",
+          requiredInputs: ["intent-acceptance-criteria"], blocking: true,
+          affectedNodeIds: [intent.intentId], affectedIntentIds: [intent.intentId]
+        });
+      }
+      for (const criterion of intent.criteria) {
+        if (!["unproven", "indeterminate"].includes(criterion.status)) continue;
+        const status = criterion.status;
+        const uncertainty = addItem(uncertainties, {
+          status, domain: "intent", originCode: status === "unproven" ? "EVIDENCE_CRITERION_UNPROVEN" : "EVIDENCE_CRITERION_INDETERMINATE",
+          subject: { kind: "intent-criterion", id: criterion.criterionId },
+          sourceRef: { kind: "evidence-map-criterion", id: `${intent.intentId}:${criterion.criterionId}` },
+          explanation: status === "unproven"
+            ? `Required evidence for criterion '${criterion.criterionId}' is missing or incomplete.`
+            : `Evidence for criterion '${criterion.criterionId}' depends on an indeterminate assertion.`,
+          resolution: status === "unproven"
+            ? "Link the criterion to a valid scenario assertion and immutable trace event."
+            : "Resolve the assertion's upstream uncertainty and regenerate its trace evidence.",
+          requiredInputs: status === "unproven" ? ["scenario-assertion-link", "execution-trace"] : ["resolved-assertion", "execution-trace"],
+          blocking: criterion.required !== false,
+          affectedNodeIds: [intent.intentId],
+          affectedIntentIds: [intent.intentId],
+          affectedAssertionIds: (criterion.evidence ?? []).map(item => item.assertionId)
+        });
+        if (criterion.required !== false) {
+          decisionBlockers.push({
+            kind: "intent-criterion",
+            intentId: intent.intentId,
+            criterionId: criterion.criterionId,
+            status,
+            uncertaintyIds: [uncertainty.uncertaintyId]
+          });
+        }
+      }
+    }
+  }
+
+  for (const resourceAnalysis of resourceAnalyses) {
+    if (!isRecord(resourceAnalysis) || resourceAnalysis.schema !== "neuro-weave/resource-analysis@0.1" ||
+        !isRecord(resourceAnalysis.modelRef) || !isRecord(resourceAnalysis.scenarioRef) ||
+        !Array.isArray(resourceAnalysis.resources)) {
+      return invalidResult([diagnostic("UNCERTAINTY_RESOURCE_ANALYSIS_INVALID", "error", "Resource analyses must satisfy the resource-analysis 0.1 result contract.")]);
+    }
+    if (!sameModelLineage(resourceAnalysis.modelRef, model)) {
+      return invalidResult([diagnostic("UNCERTAINTY_RESOURCE_MODEL_MISMATCH", "error", "Resource analysis belongs to a different model lineage.")]);
+    }
+    const scenario = scenarioById.get(resourceAnalysis.scenarioRef.id);
+    const simulation = simulationByScenarioId.get(resourceAnalysis.scenarioRef.id);
+    if (resourceAnalysis.modelRef.version !== model.version ||
+        !scenario || resourceAnalysis.scenarioRef.version !== scenario.version ||
+        !simulation || resourceAnalysis.traceId !== simulation.trace.traceId) {
+      addItem(uncertainties, {
+        status: "stale", domain: "resource", originCode: "UNCERTAINTY_RESOURCE_ANALYSIS_STALE",
+        subject: { kind: "scenario", id: resourceAnalysis.scenarioRef.id },
+        sourceRef: { kind: "resource-analysis", id: resourceAnalysis.traceId ?? "unknown" },
+        scenarioId: resourceAnalysis.scenarioRef.id,
+        explanation: "Resource analysis is not bound to the current model, scenario and execution trace revisions.",
+        resolution: "Rerun the scenario and rebuild the resource analysis for the current revisions.",
+        requiredInputs: ["fresh-simulation-trace", "fresh-resource-analysis"], blocking: true
+      });
+      continue;
+    }
+    for (const resource of resourceAnalysis.resources) {
+      if (!isRecord(resource) || !nonEmpty(resource.resourceId)) continue;
+      if (!["indeterminate", "unproven"].includes(resource.status) &&
+          !(resource.status === "within" && resource.demandProvenance?.includes("unknown"))) continue;
+      const unknownInput = resource.capacityProvenance === "unknown" || resource.demandProvenance?.includes("unknown");
+      const status = unknownInput ? "unknown" : resource.status;
+      const uncertainty = addItem(uncertainties, {
+        status, domain: "resource",
+        originCode: unknownInput ? "RESOURCE_INPUT_UNKNOWN" : resource.status === "unproven" ? "RESOURCE_COVERAGE_UNPROVEN" : "RESOURCE_INTERVAL_INDETERMINATE",
+        subject: { kind: "resource", id: resource.resourceId },
+        sourceRef: { kind: "resource-analysis", id: resourceAnalysis.traceId },
+        scenarioId: scenario.id,
+        explanation: unknownInput
+          ? `Resource '${resource.resourceId}' contains an explicitly unknown capacity or demand value.`
+          : resource.status === "unproven"
+            ? `Resource '${resource.resourceId}' has executed transitions outside declared coverage.`
+            : `Resource '${resource.resourceId}' demand/capacity intervals overlap and cannot be classified.`,
+        resolution: unknownInput
+          ? "Replace unknown capacity/demand values with measured or bounded estimates and record provenance."
+          : resource.status === "unproven"
+            ? "Declare coverage and demand for every executed transition."
+            : "Tighten measured demand/capacity intervals or define an explicit operational decision rule.",
+        requiredInputs: unknownInput ? ["measured-resource-capacity-or-demand"] : resource.status === "unproven" ? ["transition-resource-coverage"] : ["narrower-resource-intervals"],
+        blocking: true,
+        affectedNodeIds: resource.uncoveredTransitionIds ?? [],
+        affectedResourceIds: [resource.resourceId]
+      });
+      decisionBlockers.push({
+        kind: "resource-budget",
+        resourceId: resource.resourceId,
+        scenarioId: scenario.id,
+        status,
+        uncertaintyIds: [uncertainty.uncertaintyId]
+      });
+    }
+  }
+
+  const constraintAnalysis = analyzeConstraintConflicts(model);
+  for (const constraint of constraintAnalysis.constraints ?? []) {
+    if (constraint.status === "conditional") {
+      addItem(uncertainties, {
+        status: "indeterminate", domain: "constraint", originCode: "CONSTRAINT_GUARD_UNRESOLVED",
+        subject: { kind: "constraint", id: constraint.constraintId },
+        sourceRef: { kind: "constraint-analysis", id: constraint.constraintId },
+        explanation: "A required causal path depends on guarded blocks whose truth values are not evaluated.",
+        resolution: "Evaluate the guards with a trusted, versioned policy evaluator or provide an alternate unguarded path.",
+        requiredInputs: ["guard-expression-semantics", "trusted-policy-evaluator"],
+        blocking: true,
+        affectedNodeIds: constraint.path?.nodeIds ?? [],
+        affectedRelationIds: constraint.path?.relationIds ?? []
+      });
+    } else if (constraint.status === "conflict") {
+      addItem(uncertainties, {
+        status: "conflicting", domain: "constraint", originCode: "CONSTRAINT_PATH_BLOCKED",
+        subject: { kind: "constraint", id: constraint.constraintId },
+        sourceRef: { kind: "constraint-analysis", id: constraint.constraintId },
+        explanation: "A required causal path is contradicted by unconditional blocking constraints.",
+        resolution: "Resolve the conflicting constraint or provide an alternate valid causal path.",
+        requiredInputs: ["constraint-resolution"],
+        blocking: true,
+        affectedNodeIds: constraint.path?.nodeIds ?? [],
+        affectedRelationIds: constraint.path?.relationIds ?? []
+      });
+    }
+  }
+
+  uncertainties.sort((a, b) => a.uncertaintyId.localeCompare(b.uncertaintyId));
+  const propagation = buildPropagation(model, uncertainties, maxPropagationNodes);
+  const scenarioRefs = [...scenarioById.values()].map(scenario => ({
+    id: scenario.id, schema: scenario.schema, version: scenario.version, digest: contentDigest(scenario)
+  })).sort((a, b) => a.id.localeCompare(b.id));
+  const byStatus = Object.fromEntries([...UNCERTAINTY_STATUSES].sort().map(status => [
+    status, uncertainties.filter(item => item.status === status).length
+  ]));
+  const domains = sorted(uncertainties.map(item => item.domain));
+  const byDomain = Object.fromEntries(domains.map(domain => [domain, uncertainties.filter(item => item.domain === domain).length]));
+  const result = {
+    schema: SCHEMA,
+    status: uncertainties.length === 0 ? "clear" : "unresolved",
+    modelRef: { id: model.id, schema: model.schema, version: model.version, digest: contentDigest(model) },
+    scenarioRefs,
+    uncertainties,
+    propagation,
+    decisionBlockers,
+    diagnostics,
+    summary: {
+      total: uncertainties.length,
+      byStatus,
+      byDomain,
+      propagatedImpacts: propagation.length,
+      decisionBlockers: decisionBlockers.length
+    }
+  };
+  return freeze(result);
+}
