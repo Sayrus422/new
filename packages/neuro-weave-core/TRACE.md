@@ -38,3 +38,9 @@ A trace is evidence of what the deterministic simulator evaluated under the decl
 ## Security and integrity limitation
 
 Trace 0.1 is immutable in memory and structurally validated, but it is not cryptographically tamper-evident. Its model/scenario references identify IDs and versions; they do not prove that stored source content was not replaced. A future signed persistence layer must add canonical content digests, signatures, key rotation and verification policy. Do not describe a 0.1 trace as a signed audit log.
+
+## Content identity
+
+Trace references now include canonical SHA-256 digests of the full model and scenario JSON documents. Validation checks these digests when the source objects are supplied. This prevents a same-ID/same-version content change from reusing a stale trace or counterfactual checkpoint.
+
+These are unkeyed hashes, not digital signatures. They detect content drift but do not protect against an attacker who can replace both content and digest. A signed persistence/audit layer remains future work.
