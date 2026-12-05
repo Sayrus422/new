@@ -1,14 +1,14 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "PROGRESS",
-  "document_version": "1.3.2",
+  "document_version": "1.3.4",
   "schema_version": "neuro-weave/progress@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
   "baseline_commit": "5ab8a99c2ebf8a804007f984ce8dfb28eb116832",
   "last_updated": "2026-12-05",
   "overall_status": "in_progress",
-  "overall_completion_percent": 72.58064516129032,
+  "overall_completion_percent": 75.80645161290323,
   "calculation": {
     "method": "completed_tasks / total_tasks * 100",
     "completed_tasks": 44,
@@ -752,7 +752,7 @@
     {
       "phase_id": "NW-P6",
       "status": "in_progress",
-      "note": "NW-06-01 завершена и прошла CI: строгая схема и runtime-валидация Patch Proposal с attribution, base version, assumptions, operations, affected IDs и validation plan. NW-06-02 начата: preview на изолированной копии через semantic command pipeline; CI-проверка preview ожидается."
+      "note": "NW-06-01—NW-06-03 завершены и прошли CI: Patch Proposal schema, изолированный diff/impact preview, явное человеческое Accept/Reject и отдельное Apply с повторной проверкой версии/семантики/ограничений. Imported acceptance metadata не считается одобрением; локальный review marker не является полноценной RBAC-аутентификацией. NW-06-04 начата: разрешение stale-version conflicts и безопасное восстановление."
     },
     {
       "phase_id": "NW-P7",
@@ -977,20 +977,22 @@
     {
       "task_id": "NW-06-01",
       "status": "completed",
-      "evidence": "packages/neuro-weave-workspace/schema/neuro-weave-patch-proposal.schema.json; src/patch-proposals.js; test/patch-proposals.test.js; PATCH-PROPOSALS.md. GitHub Actions run 47551061327: workspace 42/42, core 256/256, Chromium browser E2E success."
+      "evidence": "Strict proposal JSON Schema/runtime validator; GitHub Actions run 47551061327 success, workspace 42/42, core 256/256, browser E2E success."
     },
     {
       "task_id": "NW-06-02",
-      "status": "in_progress",
-      "evidence": "Started src/patch-preview.js and test/patch-preview.test.js. Preview replays each operation through applySemanticCommand against isolated model/history snapshots, checks base version, and reports diff/impact/constraint analysis. CI pending."
+      "status": "completed",
+      "evidence": "src/patch-preview.js; workspace preview panel; browser E2E run 47551524022 success, workspace 48/48, core 256/256. Preview renders diff/impact/constraints/validation plan and leaves active model unchanged."
     },
     {
       "task_id": "NW-06-03",
-      "status": "planned"
+      "status": "completed",
+      "evidence": "src/patch-application.js; explicit Accept/Reject/Apply controls; in-session human approval WeakSet gate; append-only AI proposal history. GitHub Actions run 47552054996 success: workspace 55/55, core 256/256, Chromium E2E success. Browser verifies acceptance alone does not apply; explicit Apply advances MODEL 11→12 and inserts proposed canonical node. Imported/forged acceptance metadata is rejected. Local reviewer marker is not authenticated RBAC."
     },
     {
       "task_id": "NW-06-04",
-      "status": "planned"
+      "status": "in_progress",
+      "evidence": "Implementation pending: structured stale proposal conflict, explicit rebase/refresh decision and recovery path without silent overwrite."
     },
     {
       "task_id": "NW-06-05",
@@ -1062,8 +1064,8 @@
   ],
   "current_focus": {
     "phase_id": "NW-P6",
-    "task_id": "NW-06-02",
-    "next_action": "Завершить изолированный Patch Proposal preview: проверить последовательные операции, stale-version conflict, атомарный отказ при семантической ошибке, impact/constraint analysis; затем подключить review UI и отдельное явное принятие.",
+    "task_id": "NW-06-04",
+    "next_action": "Реализовать детерминированный конфликт версии: показать base/current versions, изменённые после base canonical IDs и конфликтующие операции; запрещать автоматический rebase при неоднозначности. Добавить явный rebuild proposal against latest model, сохраняющий original proposal/provenance and audit trail, затем тесты stale, non-overlap and overlapping edits.",
     "blocked_by": []
   },
   "verification_log": [
@@ -2219,6 +2221,22 @@
         "packages/neuro-weave-workspace/PATCH-PROPOSALS.md"
       ],
       "verification": "NW-06-01: GitHub Actions run 47551061327 success — workspace 42/42, core 256/256, browser E2E success. NW-06-02 preview tests await CI."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-06-03 завершена: введён явный in-session human review, отдельные Accept/Reject/Apply действия, fail-closed gate для imported acceptance metadata, повторная проверка base version/model history/semantic commands/affected constraint scope и атомарный возврат нового snapshot. Chromium E2E доказал, что Accept не меняет модель, а отдельный Apply меняет MODEL 11→12 и сохраняет provenance в append-only history. Начата NW-06-04.",
+      "files": [
+        "packages/neuro-weave-workspace/src/patch-application.js",
+        "packages/neuro-weave-workspace/src/patch-proposals.js",
+        "packages/neuro-weave-workspace/schema/neuro-weave-patch-proposal.schema.json",
+        "packages/neuro-weave-workspace/app.js",
+        "packages/neuro-weave-workspace/index.html",
+        "packages/neuro-weave-workspace/styles.css",
+        "packages/neuro-weave-workspace/test/patch-application.test.js",
+        "packages/neuro-weave-workspace/scripts/browser-smoke.js",
+        "packages/neuro-weave-workspace/PATCH-PROPOSALS.md"
+      ],
+      "verification": "GitHub Actions run 47552054996 success: workspace 55/55, core 256/256, browser E2E success. Local review identity is explicitly documented as prototype-only, not authenticated RBAC."
     }
   ],
   "status_vocabulary": {
