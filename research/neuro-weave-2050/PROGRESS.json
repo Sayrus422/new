@@ -1,19 +1,19 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "PROGRESS",
-  "document_version": "1.2.1",
+  "document_version": "1.1.6",
   "schema_version": "neuro-weave/progress@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
   "baseline_commit": "5ab8a99c2ebf8a804007f984ce8dfb28eb116832",
   "last_updated": "2026-12-05",
   "overall_status": "in_progress",
-  "overall_completion_percent": 45,
+  "overall_completion_percent": 47,
   "calculation": {
     "method": "completed_tasks / total_tasks * 100",
     "completed_tasks": 28,
-    "total_tasks": 62,
-    "percent_exact": 45.16129032258064,
+    "total_tasks": 59,
+    "percent_exact": 47.46,
     "note": "В знаменатель включены 3 новых исследовательских задачи NW-03-06—NW-03-08; процент может уменьшаться при обоснованном расширении объёма."
   },
   "baseline_evidence": {
@@ -397,17 +397,33 @@
         "full immutable execution trace and timeline are NW-03-03",
         "counterfactual branch lattice is proposed in NW-03-06",
         "full uncertainty surface is proposed in NW-03-07"
-      ]
+      ],
+      "statuses": [
+        "passed",
+        "failed",
+        "indeterminate",
+        "invalid"
+      ],
+      "refinements": [
+        "minimal deterministic causal witness certificates for any/all activation",
+        "indeterminate status for guarded blocks, missing capability grants, and unsupported guard/effect/temporal semantics",
+        "assertions that depend on unresolved transitions remain indeterminate rather than false pass/fail"
+      ],
+      "latest_workflow_run_id": "47529568382",
+      "latest_workflow_url": "https://github.com/Sayrus422/new/actions/runs/47529568382",
+      "latest_result": "success",
+      "latest_tests_passed": 149
     },
     "execution_trace": {
       "module": "packages/neuro-weave-core/src/trace.js",
-      "tests": "packages/neuro-weave-core/test/trace.test.js",
       "schema": "packages/neuro-weave-core/schema/neuro-weave-trace.schema.json",
+      "tests": "packages/neuro-weave-core/test/trace.test.js",
       "documentation": "packages/neuro-weave-core/TRACE.md",
       "exports": [
         "createExecutionTrace",
         "validateExecutionTrace"
       ],
+      "attached_by": "packages/neuro-weave-core/src/simulation.js",
       "event_kinds": [
         "scenario-started",
         "initial-state-active",
@@ -420,20 +436,23 @@
         "assertion-evaluated",
         "scenario-completed"
       ],
-      "invariants": [
-        "contiguous stable event IDs and sequence",
-        "non-negative non-decreasing logical ticks",
-        "timeline covers each event exactly once",
-        "timeline flattening preserves event order",
-        "optional model/scenario reference validation",
-        "deeply frozen generated trace",
-        "no wall-clock or random identity"
+      "guarantees": [
+        "immutable deep-frozen trace",
+        "deterministic event IDs and sequence",
+        "logical tick timeline",
+        "model/scenario provenance references",
+        "causal witness relation references",
+        "timeline exact event-order coverage",
+        "strict trace validator"
       ],
-      "integrity_boundary": "structural validation and in-memory immutability only; not cryptographically tamper-evident",
-      "workflow_run_id": "47529465166",
-      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47529465166",
+      "workflow_run_id": "47529568382",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47529568382",
       "result": "success",
-      "tests_passed": 148
+      "tests_passed": 149,
+      "limitations": [
+        "trace records simulator evidence, not proof of real-world causality",
+        "unresolved semantics remain explicitly indeterminate"
+      ]
     }
   },
   "phase_status": [
@@ -455,7 +474,7 @@
     {
       "phase_id": "NW-P3",
       "status": "in_progress",
-      "note": "NW-03-01—NW-03-03 завершены: Given/When/Then, детерминированная симуляция с causal witness и immutable execution trace/timeline. Далее — связать Intent с проверками и evidence."
+      "note": "NW-03-01—NW-03-03 завершены: Given/When/Then, deterministic simulation с causal witnesses/uncertainty и immutable execution trace с timeline. Далее — Evidence mapping."
     },
     {
       "phase_id": "NW-P4",
@@ -617,7 +636,7 @@
     {
       "task_id": "NW-03-03",
       "status": "completed",
-      "evidence": "packages/neuro-weave-core/src/trace.js; test/trace.test.js; schema/neuro-weave-trace.schema.json; TRACE.md; immutable trace and logical timeline; GitHub Actions run 47529465166 success (148/148 tests)."
+      "evidence": "packages/neuro-weave-core/src/trace.js; schema/neuro-weave-trace.schema.json; test/trace.test.js; TRACE.md; simulation.js attaches trace to every valid simulation; GitHub Actions run 47529568382 success (149/149 tests)."
     },
     {
       "task_id": "NW-03-04",
@@ -759,9 +778,9 @@
   "current_focus": {
     "phase_id": "NW-P3",
     "task_id": "NW-03-04",
-    "next_action": "Реализовать Evidence Mapping: связать Intent acceptance criteria с конкретными scenario assertions, execution trace events и diagnostics; вычислять covered/failed/unproven без подмены отсутствующего evidence успешным результатом.",
+    "next_action": "Реализовать Evidence mapping между Intent/требованиями, сценарными assertions, diagnostics и trace events; показать покрытие, частичное покрытие и отсутствующие доказательства без приравнивания тестового прохождения к доказательству реального мира.",
     "blocked_by": [],
-    "not_started_yet": "Resource Shadow analysis and Counterfactual Branch Lattice, full Uncertainty Surface and Intent Drift Radar remain later P3 tasks."
+    "not_started_yet": "Resource/limit analysis follows evidence mapping."
   },
   "verification_log": [
     {
@@ -928,6 +947,15 @@
       "workflow_run_id": "47529465166",
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47529465166",
       "details": "Добавлены immutable neuro-weave/trace@0.1, typed event stream, deterministic event IDs, causal witness provenance, logical timeline, source-reference validation, schema and integrity-boundary documentation. Hardened timeline coverage against duplicate event IDs and missing events; CI: 148/148 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "immutable_execution_trace_and_timeline",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47529568382",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47529568382",
+      "details": "Добавлены trace@0.1 JSON Schema, createExecutionTrace/validateExecutionTrace, immutable deterministic event sequence, logical timeline, node/relation provenance, causal witness certificates, blocked/indeterminate event kinds, diagnostic and assertion events. Simulation now attaches trace to valid results. Trace validator enforces strict fields, reference validity, event order and timeline coverage. CI: 149/149 tests passed."
     }
   ],
   "change_log": [
@@ -1174,6 +1202,21 @@
         "packages/neuro-weave-core/test/trace.test.js",
         "packages/neuro-weave-core/schema/neuro-weave-trace.schema.json",
         "packages/neuro-weave-core/TRACE.md",
+        "packages/neuro-weave-core/API.md",
+        "packages/neuro-weave-core/README.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-03-03 завершена: simulation results теперь содержат immutable trace@0.1 и logical timeline; причинные witnesses и uncertainty остаются прослеживаемыми.",
+      "files": [
+        "packages/neuro-weave-core/src/trace.js",
+        "packages/neuro-weave-core/schema/neuro-weave-trace.schema.json",
+        "packages/neuro-weave-core/test/trace.test.js",
+        "packages/neuro-weave-core/TRACE.md",
+        "packages/neuro-weave-core/src/simulation.js",
         "packages/neuro-weave-core/API.md",
         "packages/neuro-weave-core/README.md",
         "research/neuro-weave-2050/ROADMAP.json",
