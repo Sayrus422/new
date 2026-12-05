@@ -72,7 +72,7 @@ The current SDK requires an injected runtime resolver and fails closed when it i
 3. Implement bounded request/response protocol and schema validation.
 4. Configure fuel, memory/stack limits, import allowlist and per-instance resource limits.
 5. Add host RPC broker bridge that returns results, never authority tokens.
-6. Add OS-specific process supervisor profiles (Windows and Linux) with hard kill, restricted identity, filesystem/network deny-by-default and resource enforcement.
+6. Implement OS-specific process supervisor profiles. Windows design is specified in WINDOWS-SANDBOX-DESIGN.md: AppContainer identity, explicit filesystem ACLs, Job Object resource/process limits, suspended launch-before-resume, bounded pipes and hard kill/reap. Linux namespace/seccomp/cgroup and macOS Seatbelt backends remain separate platform work.
 7. Add adversarial tests: infinite loop/fuel exhaustion, memory growth, oversized frames, malformed requests, import denial, cancellation, deadline, runner crash, broker denial and attempted host escape.
 8. Only after these tests pass may runtime resolver report `isolationEnforced: true`.
 
