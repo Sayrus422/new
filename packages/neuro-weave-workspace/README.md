@@ -10,7 +10,7 @@ Requires Node.js 20+.
 npm start
 ```
 
-Open http://127.0.0.1:4173. The server binds to loopback only.
+Open http://127.0.0.1:4173. The server binds to loopback only and serves the workspace plus an explicit allowlist of NeuroWeave Core modules required by the browser app.
 
 ## Current slice
 
