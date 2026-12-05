@@ -104,6 +104,16 @@ test("trace validator enforces strict fields, JSON details, and timeline order",
   invalidDetails.events[0].details.notJson = Number.NaN;
   assert.ok(validateExecutionTrace(invalidDetails, model, scenario).issues.some(item => item.code === "TRACE_EVENT_DETAILS_INVALID"));
 });
+test("content digests reject same-ID same-version model or scenario drift", () => {
+  const { model, scenario } = fixture();
+  const trace = simulateScenario(model, scenario).trace;
+  const changedModel = structuredClone(model);
+  changedModel.name = "Changed without version increment";
+  assert.ok(validateExecutionTrace(trace, changedModel, scenario).issues.some(item => item.code === "TRACE_MODEL_REFERENCE_MISMATCH"));
+  const changedScenario = structuredClone(scenario);
+  changedScenario.title = "Changed without version increment";
+  assert.ok(validateExecutionTrace(trace, model, changedScenario).issues.some(item => item.code === "TRACE_SCENARIO_REFERENCE_MISMATCH"));
+});
 test("trace validator checks model and scenario identity", () => {
   const { model, scenario } = fixture();
   const trace = structuredClone(simulateScenario(model, scenario).trace);
