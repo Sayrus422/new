@@ -1,0 +1,148 @@
+import { sampleModel } from "./sample-model.js";
+import {
+  createWorkspaceSession, projectLens, resolveLensRelay, switchWorkspaceLens,
+  selectWorkspaceElements, navigateWorkspaceSelection, zoomWorkspaceView,
+  panWorkspaceView, updateWorkspaceLensView
+} from "./workspace.js";
+
+const lensMeta = {
+  intent: ["01 / INTENT FIELD", "Desired outcomes", "Explore the goals and the elements they depend on."],
+  world: ["02 / WORLD MODEL", "Entities and states", "Inspect what exists and the states the model declares."],
+  causality: ["03 / CAUSAL WEAVE", "Causal structure", "Follow declared causes, permissions, transformations and dependencies."],
+  constraints: ["04 / CONSTRAINT FIELD", "Rules and boundaries", "Inspect constraints, capabilities and the elements they govern."],
+  evidence: ["05 / EVIDENCE FIELD", "Evidence and observations", "Trace observations to the canonical elements they reference."]
+};
+const model = sampleModel;
+let session = createWorkspaceSession(model);
+let projection = projectLens(model, session.activeLens);
+const canvas = document.querySelector("#semantic-field");
+const ctx = canvas.getContext("2d");
+const wrap = document.querySelector("#field-wrap");
+const positions = new Map();
+let dragging = null, pointerMoved = false, searchTerm = "";
+const palette = { intent:"#79d9c4",entity:"#8eb7ff",state:"#9eacff",transition:"#e2b875",constraint:"#e79aab",capability:"#c3a0f4",observation:"#83cbd8" };
+const relationPalette = { causes:"#71cbb8",permits:"#a3c6ff",requires:"#b0a5ed",blocks:"#e28b9b",transforms:"#d3b46e",observes:"#75c4d2",compensates:"#b9a1d9","depends-on":"#7f91a8" };
+const nodeById = new Map(model.nodes.map(node => [node.id,node]));
+const relationById = new Map(model.relations.map(relation => [relation.id,relation]));
+function currentView(){ return session.lensViews[session.activeLens]; }
+function currentSelection(){ return session.selection[0] ?? null; }
+function makePositions(){
+  const nodes = model.nodes;
+  const cols = Math.max(3,Math.ceil(Math.sqrt(nodes.length)));
+  nodes.forEach((node,index)=>{
+    const col=index%cols,row=Math.floor(index/cols);
+    positions.set(node.id,{x:150+col*205+(row%2)*30,y:105+row*145});
+  });
+}
+function resize(){
+  const rect=wrap.getBoundingClientRect(),ratio=window.devicePixelRatio||1;
+  canvas.width=Math.max(1,Math.floor(rect.width*ratio));
+  canvas.height=Math.max(1,Math.floor(rect.height*ratio));
+  ctx.setTransform(ratio,0,0,ratio,0,0);
+  render();
+}
+function pointFor(id){
+  const p=positions.get(id);if(!p)return null;
+  const v=currentView();return {x:p.x*v.zoom+v.panX,y:p.y*v.zoom+v.panY};
+}
+function draw(){
+  const rect=wrap.getBoundingClientRect(),w=rect.width,h=rect.height;
+  ctx.clearRect(0,0,w,h);
+  ctx.save();
+  ctx.strokeStyle="#263547";ctx.lineWidth=1;
+  for(let x=0;x<w;x+=44){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}
+  for(let y=0;y<h;y+=44){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}
+  const visible=new Set(projection.nodes.map(n=>n.id));
+  for(const relation of projection.relations){
+    const a=pointFor(relation.source),b=pointFor(relation.target);if(!a||!b)continue;
+    if((a.x<-100&&b.x<-100)||(a.x>w+100&&b.x>w+100)||(a.y<-100&&b.y<-100)||(a.y>h+100&&b.y>h+100))continue;
+    const selected=currentSelection()===relation.id;
+    ctx.strokeStyle=relationPalette[relation.type]||"#7f91a8";ctx.globalAlpha=selected?1:.62;ctx.lineWidth=(selected?2.8:1.4)*currentView().zoom;
+    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+    const angle=Math.atan2(b.y-a.y,b.x-a.x),size=7*currentView().zoom;
+    ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x-size*Math.cos(angle-.45),b.y-size*Math.sin(angle-.45));ctx.lineTo(b.x-size*Math.cos(angle+.45),b.y-size*Math.sin(angle+.45));ctx.closePath();ctx.fill();
+    const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;ctx.globalAlpha=.95;ctx.font=` ${Math.max(8,9*currentView().zoom)}px Segoe UI`;ctx.fillStyle="#a9b7c8";ctx.fillText(relation.type,mx+5,my-5);
+  }
+  for(const node of projection.nodes){
+    const p=pointFor(node.id);if(!p||p.x<-150||p.x>w+150||p.y<-70||p.y>h+70)continue;
+    const focus=projection.focusIds.includes(node.id),selected=currentSelection()===node.id;
+    const width=Math.max(112,Math.min(190,node.label.length*6.4+34))*Math.min(1.3,currentView().zoom);
+    const height=focus?54:45;
+    ctx.globalAlpha=focus?1:.7;
+    ctx.fillStyle=selected?"#1b3d3a":focus?"#142433":"#111b27";
+    ctx.strokeStyle=selected?"#75d9c2":palette[node.type]||"#91a2b8";ctx.lineWidth=selected?2.4:1;
+    roundRect(ctx,p.x-width/2,p.y-height/2,width,height,9);ctx.fill();ctx.stroke();
+    ctx.fillStyle=palette[node.type]||"#d4deea";ctx.font=`bold ${Math.max(8,9*currentView().zoom)}px Segoe UI`;ctx.fillText(node.type.toUpperCase(),p.x-width/2+10,p.y-5);
+    ctx.fillStyle="#e4ebf3";ctx.font=`${Math.max(9,11*currentView().zoom)}px Segoe UI`;
+    const label=node.label.length>26?node.label.slice(0,24)+"…":node.label;ctx.fillText(label,p.x-width/2+10,p.y+13);
+    if(selected){ctx.globalAlpha=1;ctx.strokeStyle="#b5f6e8";ctx.setLineDash([3,3]);ctx.lineWidth=1;roundRect(ctx,p.x-width/2-5,p.y-height/2-5,width+10,height+10,12);ctx.stroke();ctx.setLineDash([])}
+  }
+  ctx.restore();
+}
+function roundRect(c,x,y,w,h,r){c.beginPath();c.roundRect(x,y,w,h,r)}
+function renderList(){
+  const list=document.querySelector("#element-list");list.replaceChildren();
+  const items=[...projection.nodes.map(node=>({id:node.id,label:node.label,type:node.type})),...projection.relations.map(rel=>({id:rel.id,label:rel.id,type:rel.type}))].sort((a,b)=>a.id.localeCompare(b.id));
+  const filtered=items.filter(item=>!searchTerm||`${item.id} ${item.label} ${item.type}`.toLowerCase().includes(searchTerm));
+  for(const item of filtered){
+    const button=document.createElement("button");button.className="element-button";button.type="button";button.setAttribute("role","option");button.setAttribute("aria-selected",String(session.selection.includes(item.id)));
+    const strong=document.createElement("strong");strong.textContent=item.label;
+    const small=document.createElement("small");small.textContent=`${item.type} · ${item.id}`;
+    button.append(strong,small);button.addEventListener("click",()=>select(item.id));list.append(button);
+  }
+  document.querySelector("#list-count").textContent=`${filtered.length} items`;
+}
+function renderInspector(){
+  const id=currentSelection(),node=nodeById.get(id),relation=relationById.get(id),item=node||relation;
+  document.querySelector("#selection-empty").hidden=Boolean(item);
+  document.querySelector("#selection-details").hidden=!item;
+  if(!item)return;
+  document.querySelector("#selected-type").textContent=node?"CANONICAL NODE":"CANONICAL RELATION";
+  document.querySelector("#selected-label").textContent=node?.label??`${relation.type}: ${relation.source} → ${relation.target}`;
+  document.querySelector("#selected-id").textContent=id;
+  document.querySelector("#selected-kind").textContent=node?.type??relation.type;
+  document.querySelector("#selected-provenance").textContent=item.provenance??"declared relation";
+  document.querySelector("#selected-properties").textContent=JSON.stringify(node?.properties??{guard:relation.guard,effect:relation.effect,scope:relation.scope,temporalPolicy:relation.temporalPolicy},null,2);
+  const rels=model.relations.filter(rel=>rel.source===id||rel.target===id);
+  const relHost=document.querySelector("#selected-relations");relHost.replaceChildren();
+  for(const rel of rels){const div=document.createElement("div");div.className="relation-item";const a=document.createElement("span"),b=document.createElement("span");a.textContent=rel.type;b.textContent=rel.source===id?`→ ${rel.target}`:`← ${rel.source}`;div.append(a,b);relHost.append(div)}
+  if(relation){const div=document.createElement("div");div.className="relation-item";div.textContent=`${relation.source} → ${relation.target}`;relHost.append(div)}
+  const relay=resolveLensRelay(model,session),context=document.querySelector("#lens-context");context.replaceChildren();
+  for(const lens of Object.keys(lensMeta)){const p=projectLens(model,lens);const status=p.elementIds.includes(id)?"visible": "outside scope";const row=document.createElement("div");row.className="context-item";const a=document.createElement("span"),b=document.createElement("span");a.textContent=lens;b.textContent=status;row.append(a,b);context.append(row)}
+}
+function render(){
+  projection=projectLens(model,session.activeLens);
+  const meta=lensMeta[session.activeLens];document.querySelector("#lens-kicker").textContent=meta[0];document.querySelector("#lens-title").textContent=meta[1];document.querySelector("#lens-description").textContent=meta[2];
+  document.querySelectorAll(".lens").forEach(button=>button.classList.toggle("active",button.dataset.lens===session.activeLens));
+  document.querySelector("#zoom-value").textContent=`${Math.round(currentView().zoom*100)}%`;
+  document.querySelector("#element-count").textContent=`${projection.nodes.length} NODES · ${projection.relations.length} RELATIONS`;
+  const relay=resolveLensRelay(model,session);document.querySelector("#relay-message").textContent=relay.message;
+  document.querySelector("#empty-state").hidden=projection.focusIds.length>0;
+  renderList();renderInspector();draw();
+}
+function select(id){session=selectWorkspaceElements(model,session,[id]);render()}
+function changeLens(lens){session=switchWorkspaceLens(model,session,lens);render()}
+function zoom(factor){session=zoomWorkspaceView(session,session.activeLens,factor);render()}
+document.querySelectorAll(".lens").forEach(button=>button.addEventListener("click",()=>changeLens(button.dataset.lens)));
+document.querySelector("#zoom-in").addEventListener("click",()=>zoom(1.2));
+document.querySelector("#zoom-out").addEventListener("click",()=>zoom(1/1.2));
+document.querySelector("#reset-view").addEventListener("click",()=>{session=updateWorkspaceLensView(session,session.activeLens,{zoom:1,panX:0,panY:0});render()});
+document.querySelector("#search").addEventListener("input",event=>{searchTerm=event.target.value.trim().toLowerCase();renderList()});
+canvas.addEventListener("keydown",event=>{
+  if(["ArrowRight","ArrowDown","ArrowLeft","ArrowUp"].includes(event.key)){event.preventDefault();session=navigateWorkspaceSelection(model,session,event.key.replace("Arrow","").toLowerCase());render()}
+  else if(event.key==="+"||event.key==="="){event.preventDefault();zoom(1.2)}
+  else if(event.key==="-"){event.preventDefault();zoom(1/1.2)}
+  else if(event.key==="0"){event.preventDefault();session=updateWorkspaceLensView(session,session.activeLens,{zoom:1,panX:0,panY:0});render()}
+  else if(event.key>="1"&&event.key<="5"){event.preventDefault();changeLens(["intent","world","causality","constraints","evidence"][Number(event.key)-1])}
+  else if(event.key==="Enter"&&projection.elementIds.length){event.preventDefault();select(projection.elementIds[0])}
+});
+canvas.addEventListener("wheel",event=>{event.preventDefault();zoom(event.deltaY<0?1.08:1/1.08)},{passive:false});
+canvas.addEventListener("pointerdown",event=>{dragging={x:event.clientX,y:event.clientY,panX:currentView().panX,panY:currentView().panY};pointerMoved=false;canvas.setPointerCapture(event.pointerId)});
+canvas.addEventListener("pointermove",event=>{if(!dragging)return;const dx=event.clientX-dragging.x,dy=event.clientY-dragging.y;if(Math.abs(dx)+Math.abs(dy)>3)pointerMoved=true;if(pointerMoved){session=panWorkspaceView(session,session.activeLens,dx-dragging.lastX||0,dy-dragging.lastY||0);dragging.lastX=dx;dragging.lastY=dy;render()}});
+canvas.addEventListener("pointerup",event=>{
+  if(dragging&&!pointerMoved){const rect=canvas.getBoundingClientRect(),v=currentView(),x=event.clientX-rect.left,y=event.clientY-rect.top;let nearest=null,distance=Infinity;
+    for(const node of projection.nodes){const p=pointFor(node.id);const d=Math.hypot(p.x-x,p.y-y);if(d<distance&&d<95){distance=d;nearest=node.id}}
+    if(nearest)select(nearest);
+  }dragging=null;
+});
+makePositions();new ResizeObserver(resize).observe(wrap);resize();render();
