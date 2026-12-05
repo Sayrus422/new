@@ -625,10 +625,17 @@
         {
           "id": "NW-05-03",
           "title": "Реализовать создание и редактирование семантических элементов",
-          "status": "planned",
-          "deliverable": "Node/relation editor",
+          "status": "in_progress",
+          "deliverable": "packages/neuro-weave-workspace/src/commands.js — version-checked node/relation command API, canonical model validation, immutable history append and adversarial tests; browser edit controls remain a follow-up integration.",
           "acceptance": [
-            "Редактирование проходит через команды application layer и валидируется."
+            "Create/update/delete commands exist for canonical nodes and relations.",
+            "Every command pins expectedVersion and rejects stale versions without mutation.",
+            "Complete resulting model passes validateModel before any result is returned.",
+            "Successful commands increment model version and append immutable neuro-weave/history@0.1 events with actor/provenance.",
+            "Deleting a node with incident relations is rejected until relations are explicitly removed.",
+            "Unknown fields, invalid payloads, duplicate IDs, missing targets and invalid history are rejected atomically.",
+            "Positive and negative tests cover command semantics and input immutability.",
+            "Workspace CI syntax checks include command module and command tests."
           ]
         },
         {
