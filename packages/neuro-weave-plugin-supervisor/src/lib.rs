@@ -1,3 +1,6 @@
+#[cfg(windows)]
+pub mod windows;
+
 //! Fail-closed process supervision contract. No native OS launcher is included.
 use std::time::Duration;
 use thiserror::Error;
