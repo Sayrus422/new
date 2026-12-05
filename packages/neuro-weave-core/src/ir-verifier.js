@@ -81,7 +81,10 @@ export function verifyIR(ir) {
     issues.push(issue("IR_SHAPE_INVALID", "IR must be a plain JSON object."));
     return report(issues, false);
   }
-  for (const key of Object.keys(ir)) {\n    if (!TOP_LEVEL_FIELDS.has(key)) issues.push(issue("IR_FIELD_UNKNOWN", `Unknown IR 0.1 top-level field: ${key}.`));\n  }\n  const required = [
+  for (const key of Object.keys(ir)) {
+    if (!TOP_LEVEL_FIELDS.has(key)) issues.push(issue("IR_FIELD_UNKNOWN", `Unknown IR 0.1 top-level field: ${key}.`));
+  }
+  const required = [
     "schema", "irId", "irDigest", "sourceModelRef", "sourceScenarioRefs",
     "types", "symbols", "operations", "entrypoints", "sourceMap",
     "executionPolicy", "executionReadiness"
@@ -156,7 +159,13 @@ export function verifyIR(ir) {
       issues.push(issue("IR_OPCODE_UNSUPPORTED", "Operation has an unsupported or missing opcode.", [operation?.operationId]));
       continue;
     }
-    for (const field of ["inputs", "outputs", "executionDependencies", "causalInputs", "causalOutputs", "capabilityRequirements", "resourceRequirements", "evidenceObligations", "sourceRefs", "observability", "guards", "effects", "temporalPolicies"]) {\n      if (!Array.isArray(operation[field])) issues.push(issue("IR_OPERATION_FIELD_INVALID", `Operation ${operation.operationId} field ${field} must be an array.`, [operation.operationId]));\n    }\n    if (operation.opcode === "relation.evaluate" && !["causes", "permits", "requires", "blocks", "transforms", "observes", "compensates", "depends-on"].includes(operation.relationType)) {\n      issues.push(issue("IR_RELATION_TYPE_INVALID", "relation.evaluate requires a supported relationType.", [operation.operationId]));\n    }\n    if (!Number.isInteger(operation.sequence) || operation.sequence < 0 ||
+    for (const field of ["inputs", "outputs", "executionDependencies", "causalInputs", "causalOutputs", "capabilityRequirements", "resourceRequirements", "evidenceObligations", "sourceRefs", "observability", "guards", "effects", "temporalPolicies"]) {
+      if (!Array.isArray(operation[field])) issues.push(issue("IR_OPERATION_FIELD_INVALID", `Operation ${operation.operationId} field ${field} must be an array.`, [operation.operationId]));
+    }
+    if (operation.opcode === "relation.evaluate" && !["causes", "permits", "requires", "blocks", "transforms", "observes", "compensates", "depends-on"].includes(operation.relationType)) {
+      issues.push(issue("IR_RELATION_TYPE_INVALID", "relation.evaluate requires a supported relationType.", [operation.operationId]));
+    }
+    if (!Number.isInteger(operation.sequence) || operation.sequence < 0 ||
         operation.sequence >= ir.operations.length) {
       issues.push(issue("IR_OPERATION_SEQUENCE_INVALID", "Operation sequence must be a unique zero-based index within the operation list.", [operation.operationId]));
     }
