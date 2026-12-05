@@ -218,7 +218,7 @@ async function main(){
   await cdp.evaluate('document.querySelector("#redo-command").focus()');
   await pressEnter(cdp);
   await cdp.waitFor('document.querySelector("#element-list").textContent.includes("Keyboard-created node")');
-  assert.equal(await cdp.evaluate('document.activeElement.id'),"redo-command","Undo/Redo must remain keyboard-operable");
+  assert.equal(await cdp.evaluate('document.activeElement.id'),"undo-command","focus must move to the available history action when Redo becomes disabled");
 
   await cdp.evaluate('document.querySelector("#semantic-field").focus()');
   await cdp.send("Input.dispatchKeyEvent",{type:"keyDown",key:"3",code:"Digit3",windowsVirtualKeyCode:51});
