@@ -83,8 +83,8 @@ export function simulateScenario(model, scenario) {
     const transition = nodesById.get(request.transitionId);
     const inputs = inputRelations.get(transition.id) ?? [];
     const outputs = outputRelations.get(transition.id) ?? [];
-    const inputStateIds = sorted(inputs.map(relation => relation.source));
-    const outputStateIds = sorted(outputs.map(relation => relation.target));
+    const inputStateIds = sorted(new Set(inputs.map(relation => relation.source)));
+    const outputStateIds = sorted(new Set(outputs.map(relation => relation.target)));
     const activeInputStateIds = inputStateIds.filter(id => activeStates.has(id));
     const base = {
       sequence,
@@ -197,7 +197,13 @@ export function simulateScenario(model, scenario) {
     // A causal witness is a minimal, deterministic certificate for why this
     // request was allowed to activate under the declared any/all semantics.
     const witnessStateIds = activation === "any" ? [activeInputStateIds[0]] : inputStateIds;
-    const witnessRelations = inputs.filter(relation => witnessStateIds.includes(relation.source));
+    const witnessRelationByState = new Map();
+    for (const relation of inputs) {
+      if (witnessStateIds.includes(relation.source) && !witnessRelationByState.has(relation.source)) {
+        witnessRelationByState.set(relation.source, relation);
+      }
+    }
+    const witnessRelations = [...witnessRelationByState.values()];
     const newlyActivatedStateIds = [];
     for (const stateId of outputStateIds) {
       if (!activeStates.has(stateId)) {
