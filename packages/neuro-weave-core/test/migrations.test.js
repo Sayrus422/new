@@ -53,15 +53,29 @@ test("detects removed array entries as potentially lossy data", async () => {
     from: sourceSchema,
     to: targetSchema,
     migrate: model => ({
-      model: { ...model, schema: targetSchema, metadata: { ...model.metadata, vendorExtension: { ...model.metadata.vendorExtension, payload: ["preserve"] } } },
+      model: { ...model, schema: targetSchema, metadata: { ...model.metadata, vendorExtension: { ...model.metadata.vendorExtension, payload: [17] } } },
       diagnostics: []
     })
   });
   await assert.rejects(
     registry.migrate(fixture, targetSchema),
     error => error.code === "MIGRATION_DATA_LOSS_UNACKNOWLEDGED" &&
-      error.details.paths.includes("/metadata/vendorExtension/payload/1")
+      error.details.paths.includes("/metadata/vendorExtension/payload/0")
   );
+});
+
+test("allows array reordering without reporting data loss", async () => {
+  const registry = createMigrationRegistry();
+  registry.register({
+    from: sourceSchema,
+    to: targetSchema,
+    migrate: model => ({
+      model: { ...model, schema: targetSchema, metadata: { ...model.metadata, vendorExtension: { ...model.metadata.vendorExtension, payload: [...model.metadata.vendorExtension.payload].reverse() } } },
+      diagnostics: []
+    })
+  });
+  const result = await registry.migrate(fixture, targetSchema);
+  assert.deepEqual(result.model.metadata.vendorExtension.payload, [17, "preserve"]);
 });
 
 test("allows data removal only with an explicit JSON Pointer diagnostic", async () => {
