@@ -139,7 +139,7 @@ export function getPluginManifestDigest(manifest){
  const value=digest(unsigned);
  return value? "sha256:"+value:null;
 }
-export async function evaluatePluginAdmission(manifest,{supportedApiVersion="0.1",verifySignature,resolvePublisher,isRevoked=async()=>false}={}){
+export async function evaluatePluginAdmission(manifest,{supportedApiVersion="0.1",verifySignature,resolvePublisher,resolveRuntime,isRevoked=async()=>false}={}){
  const checked=validatePluginManifest(manifest);
  if(!checked.valid)return {admitted:false,code:"PLUGIN_MANIFEST_REJECTED",issues:checked.issues};
  if(manifest.runtime==="in-process-test-only")return {admitted:false,code:"PLUGIN_RUNTIME_NOT_ISOLATED"};
@@ -157,6 +157,19 @@ export async function evaluatePluginAdmission(manifest,{supportedApiVersion="0.1
  let revoked=false;
  try{revoked=await isRevoked({pluginId:manifest.pluginId,version:manifest.version,artifactDigest:manifest.artifact.sha256})===true}catch{return {admitted:false,code:"PLUGIN_REVOCATION_LOOKUP_FAILED"}}
  if(revoked)return {admitted:false,code:"PLUGIN_REVOKED"};
+ if(typeof resolveRuntime!=="function")return {admitted:false,code:"PLUGIN_RUNTIME_UNAVAILABLE"};
+ let runtime;
+ try{runtime=await resolveRuntime({runtime:manifest.runtime,pluginId:manifest.pluginId,artifactDigest:manifest.artifact.sha256})}
+ catch{return {admitted:false,code:"PLUGIN_RUNTIME_LOOKUP_FAILED"}}
+ if(!record(runtime)||runtime.available!==true||runtime.isolationEnforced!==true||runtime.profile!==manifest.runtime)
+  return {admitted:false,code:"PLUGIN_RUNTIME_ISOLATION_UNAVAILABLE"};
+ if(manifest.runtime==="wasm32-wasi"&&(!Number.isInteger(runtime.fuelLimit)||runtime.fuelLimit<1||
+  !Number.isInteger(runtime.memoryLimitBytes)||runtime.memoryLimitBytes<65536||
+  !Array.isArray(runtime.allowedImports)||runtime.allowedImports.some(item=>typeof item!=="string"||!/^neuro-weave\\.host\\.v0\\.[a-z][a-z0-9.-]*$/.test(item))))
+  return {admitted:false,code:"PLUGIN_WASM_POLICY_INVALID"};
+ if(manifest.runtime==="isolated-process"&&(runtime.processBoundary!==true||runtime.identityIsolation!==true||
+  runtime.filesystemPolicy!=="deny-by-default"||runtime.networkPolicy!=="deny-by-default"||runtime.resourceLimitsEnforced!==true||runtime.terminationEnforced!==true))
+  return {admitted:false,code:"PLUGIN_PROCESS_POLICY_INVALID"};
  return {admitted:true,code:"PLUGIN_ADMITTED",pluginId:manifest.pluginId,version:manifest.version,apiVersion:manifest.apiVersion,
-  artifactDigest:manifest.artifact.sha256,operations:manifest.operations.map(op=>op.operationId),authority:"none"};
+  artifactDigest:manifest.artifact.sha256,operations:manifest.operations.map(op=>op.operationId),authority:"none",runtimeProfile:manifest.runtime};
 }
