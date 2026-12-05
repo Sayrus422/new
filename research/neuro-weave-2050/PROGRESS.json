@@ -1,7 +1,7 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "PROGRESS",
-  "document_version": "1.1.6",
+  "document_version": "1.2.2",
   "schema_version": "neuro-weave/progress@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
@@ -11,9 +11,9 @@
   "overall_completion_percent": 47,
   "calculation": {
     "method": "completed_tasks / total_tasks * 100",
-    "completed_tasks": 28,
-    "total_tasks": 59,
-    "percent_exact": 47.46,
+    "completed_tasks": 29,
+    "total_tasks": 62,
+    "percent_exact": 46.774193548387096,
     "note": "В знаменатель включены 3 новых исследовательских задачи NW-03-06—NW-03-08; процент может уменьшаться при обоснованном расширении объёма."
   },
   "baseline_evidence": {
@@ -453,6 +453,33 @@
         "trace records simulator evidence, not proof of real-world causality",
         "unresolved semantics remain explicitly indeterminate"
       ]
+    },
+    "intent_evidence_mapping": {
+      "module": "packages/neuro-weave-core/src/evidence.js",
+      "tests": "packages/neuro-weave-core/test/evidence.test.js",
+      "schema": "packages/neuro-weave-core/schema/neuro-weave-evidence-map.schema.json",
+      "documentation": "packages/neuro-weave-core/EVIDENCE.md",
+      "api": "buildEvidenceMap(model, { scenarios, simulations, links })",
+      "statuses": [
+        "covered",
+        "failed",
+        "indeterminate",
+        "unproven",
+        "invalid"
+      ],
+      "semantics": [
+        "Intent properties.acceptanceCriteria declares stable criterion IDs and descriptions",
+        "explicit evidence links bind Intent criteria to scenario Then assertion IDs",
+        "every assertion result must match an immutable assertion-evaluated trace event",
+        "missing evidence remains unproven",
+        "failed and indeterminate assertions remain distinct",
+        "optional criteria are excluded from required coverage denominator",
+        "invalid source versions, duplicate links, malformed references and trace/result mismatches are rejected"
+      ],
+      "workflow_run_id": "47530005869",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47530005869",
+      "result": "success",
+      "tests_passed": 161
     }
   },
   "phase_status": [
@@ -474,7 +501,7 @@
     {
       "phase_id": "NW-P3",
       "status": "in_progress",
-      "note": "NW-03-01—NW-03-03 завершены: Given/When/Then, deterministic simulation с causal witnesses/uncertainty и immutable execution trace с timeline. Далее — Evidence mapping."
+      "note": "NW-03-01—NW-03-04 завершены: scenario contract, causal simulation, immutable trace/timeline и Intent-to-Evidence Mapping. Следующий шаг — Resource Shadow: интервальные оценки, лимиты и разделение измеренного/расчётного/предположенного."
     },
     {
       "phase_id": "NW-P4",
@@ -640,7 +667,8 @@
     },
     {
       "task_id": "NW-03-04",
-      "status": "planned"
+      "status": "completed",
+      "evidence": "packages/neuro-weave-core/src/evidence.js; test/evidence.test.js; schema/neuro-weave-evidence-map.schema.json; EVIDENCE.md; buildEvidenceMap maps Intent acceptance criteria to scenario assertion results and immutable trace events; CI run 47530005869 success (161/161 tests)."
     },
     {
       "task_id": "NW-03-05",
@@ -777,10 +805,10 @@
   ],
   "current_focus": {
     "phase_id": "NW-P3",
-    "task_id": "NW-03-04",
-    "next_action": "Реализовать Evidence mapping между Intent/требованиями, сценарными assertions, diagnostics и trace events; показать покрытие, частичное покрытие и отсутствующие доказательства без приравнивания тестового прохождения к доказательству реального мира.",
+    "task_id": "NW-03-05",
+    "next_action": "Разработать Resource Shadow: типизированные ресурсы (CPU, memory, network, time, cost, energy), budgets, measured/estimated/assumed/unknown provenance, интервальные оценки, worst-case envelopes и диагностику превышения лимитов без ложной точности.",
     "blocked_by": [],
-    "not_started_yet": "Resource/limit analysis follows evidence mapping."
+    "not_started_yet": "Counterfactual Branch Lattice, full Uncertainty Surface and Intent Drift Radar remain research tasks NW-03-06—NW-03-08."
   },
   "verification_log": [
     {
@@ -956,6 +984,15 @@
       "workflow_run_id": "47529568382",
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47529568382",
       "details": "Добавлены trace@0.1 JSON Schema, createExecutionTrace/validateExecutionTrace, immutable deterministic event sequence, logical timeline, node/relation provenance, causal witness certificates, blocked/indeterminate event kinds, diagnostic and assertion events. Simulation now attaches trace to valid results. Trace validator enforces strict fields, reference validity, event order and timeline coverage. CI: 149/149 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "intent_to_evidence_mapping",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47530005869",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47530005869",
+      "details": "Добавлен buildEvidenceMap: Intent acceptanceCriteria → explicit links → scenario assertion results → immutable trace events. Статусы covered/failed/indeterminate/unproven/invalid, проверка версии модели, валидности trace, совпадения assertion status и trace event, optional criteria. CI: 161/161 tests passed."
     }
   ],
   "change_log": [
@@ -1217,6 +1254,20 @@
         "packages/neuro-weave-core/test/trace.test.js",
         "packages/neuro-weave-core/TRACE.md",
         "packages/neuro-weave-core/src/simulation.js",
+        "packages/neuro-weave-core/API.md",
+        "packages/neuro-weave-core/README.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-03-04 завершена: реализовано сопоставление критериев Intent с assertions и immutable trace evidence; отсутствующее доказательство не считается успехом.",
+      "files": [
+        "packages/neuro-weave-core/src/evidence.js",
+        "packages/neuro-weave-core/test/evidence.test.js",
+        "packages/neuro-weave-core/schema/neuro-weave-evidence-map.schema.json",
+        "packages/neuro-weave-core/EVIDENCE.md",
         "packages/neuro-weave-core/API.md",
         "packages/neuro-weave-core/README.md",
         "research/neuro-weave-2050/ROADMAP.json",
