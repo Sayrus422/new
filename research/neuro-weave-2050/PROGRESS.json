@@ -1,19 +1,19 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "PROGRESS",
-  "document_version": "1.1.0",
+  "document_version": "1.1.1",
   "schema_version": "neuro-weave/progress@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
   "baseline_commit": "5ab8a99c2ebf8a804007f984ce8dfb28eb116832",
   "last_updated": "2026-12-05",
   "overall_status": "in_progress",
-  "overall_completion_percent": 39,
+  "overall_completion_percent": 41,
   "calculation": {
     "method": "completed_tasks / total_tasks * 100",
-    "completed_tasks": 23,
+    "completed_tasks": 24,
     "total_tasks": 59,
-    "percent_exact": 38.98,
+    "percent_exact": 40.68,
     "note": "Подсчёт ведётся по всем задачам ROADMAP.json; этапы и задачи без подтверждённых результатов не засчитываются."
   },
   "baseline_evidence": {
@@ -288,6 +288,33 @@
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47527264473",
       "result": "success",
       "tests_passed": 93
+    },
+    "remediation_proposals": {
+      "module": "packages/neuro-weave-core/src/remediation.js",
+      "schema": "packages/neuro-weave-core/schema/neuro-weave-remediation.schema.json",
+      "tests": "packages/neuro-weave-core/test/remediation.test.js",
+      "documentation": "packages/neuro-weave-core/REMEDIATION.md",
+      "exports": [
+        "generateRemediationProposals",
+        "reviewRemediationProposal",
+        "validateRemediationProposal"
+      ],
+      "statuses": [
+        "proposed",
+        "approved",
+        "rejected"
+      ],
+      "safety": [
+        "requiresApproval always true",
+        "proposedChanges constrained to empty array in schema 0.1",
+        "no apply/execution API",
+        "human reviewer and canonical timestamp required",
+        "proposal generation/review do not mutate model"
+      ],
+      "workflow_run_id": "47527675124",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47527675124",
+      "result": "success",
+      "tests_passed": 101
     }
   },
   "phase_status": [
@@ -304,7 +331,7 @@
     {
       "phase_id": "NW-P2",
       "status": "in_progress",
-      "note": "NW-02-01—NW-02-06 завершены: причинная достижимость, SCC, path explanation, impact, constraint conflicts и единый Diagnostic contract. Далее — контролируемые remediation proposals."
+      "note": "NW-02-01—NW-02-07 завершены: причинные анализаторы, единые диагностики и approval-gated remediation proposals. Осталось расширенное adversarial/edge-case тестирование этапа."
     },
     {
       "phase_id": "NW-P3",
@@ -449,7 +476,8 @@
     },
     {
       "task_id": "NW-02-07",
-      "status": "planned"
+      "status": "completed",
+      "evidence": "packages/neuro-weave-core/src/remediation.js; schema/neuro-weave-remediation.schema.json; test/remediation.test.js; REMEDIATION.md; GitHub Actions run 47527675124 success (101/101 tests)."
     },
     {
       "task_id": "NW-02-08",
@@ -594,10 +622,10 @@
   ],
   "current_focus": {
     "phase_id": "NW-P2",
-    "task_id": "NW-02-07",
-    "next_action": "Добавить генерацию remediation proposals как структурированных предложений с основаниями, affected IDs, рисками, ожидаемыми изменениями и обязательным подтверждением; предложения не должны применяться автоматически.",
+    "task_id": "NW-02-08",
+    "next_action": "Добавить adversarial и boundary тесты для больших/циклических графов, перестановок входных данных, ограничений альтернатив, миграционных цепочек и неизменяемости remediation; проверить детерминизм результатов.",
     "blocked_by": [],
-    "not_started_yet": "Causal engine phase closure and broader adversarial/scale validation remain after proposal generation."
+    "not_started_yet": "После закрытия NW-P2 перейти к следующему архитектурному этапу по roadmap."
   },
   "verification_log": [
     {
@@ -710,6 +738,15 @@
       "workflow_run_id": "47527264473",
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47527264473",
       "details": "Введён createDiagnostic/normalizeDiagnostic/validateDiagnostic. Все validator, causal analyzer, impact, constraint, migration и history diagnostics приведены к code/severity/explanation/affectedIds/trace/remediation. Trace нормализован к {nodeIds,relationIds}; сохранены совместимые message/elementIds aliases. CI: 93/93 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "approval_gated_remediation_proposals",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47527675124",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47527675124",
+      "details": "Добавлены deterministic remediation proposals, playbook hints, alternatives, risk/expected outcome, explicit reviewer approval/rejection, proposal validation and JSON Schema. proposedChanges is schema-constrained to empty in 0.1; no apply/execution API exists. CI: 101/101 tests passed."
     }
   ],
   "change_log": [
@@ -880,6 +917,20 @@
         "packages/neuro-weave-core/src/migrations.js",
         "packages/neuro-weave-core/src/history.js",
         "packages/neuro-weave-core/API.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-02-07 завершена: добавлены review-only remediation proposals с обязательным human approval; автоматическое применение патчей отсутствует.",
+      "files": [
+        "packages/neuro-weave-core/src/remediation.js",
+        "packages/neuro-weave-core/schema/neuro-weave-remediation.schema.json",
+        "packages/neuro-weave-core/test/remediation.test.js",
+        "packages/neuro-weave-core/REMEDIATION.md",
+        "packages/neuro-weave-core/API.md",
+        "packages/neuro-weave-core/README.md",
         "research/neuro-weave-2050/ROADMAP.json",
         "research/neuro-weave-2050/PROGRESS.json"
       ]
