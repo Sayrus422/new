@@ -1,0 +1,17 @@
+{
+ "$schema":"https://json-schema.org/draft/2020-12/schema",
+ "$id":"https://vornexis.dev/neuro-weave/schema/model-0.1.json",
+ "title":"NeuroWeave Canonical Model 0.1",
+ "description":"Normative contract for neuro-weave/model@0.1. Model.version is a model revision, not the schema version.",
+ "type":"object","additionalProperties":false,
+ "required":["schema","id","name","version","nodes","relations","metadata"],
+ "properties":{"schema":{"const":"neuro-weave/model@0.1"},"id":{"$ref":"#/$defs/nonEmptyString"},"name":{"$ref":"#/$defs/nonEmptyString"},"version":{"type":"integer","minimum":1},"nodes":{"type":"array","items":{"$ref":"#/$defs/node"}},"relations":{"type":"array","items":{"$ref":"#/$defs/relation"}},"metadata":{"type":"object"}},
+ "$defs":{
+  "nonEmptyString":{"type":"string","minLength":1,"pattern":"\\S"},
+  "nodeType":{"enum":["intent","entity","state","transition","constraint","observation","capability"]},
+  "relationType":{"enum":["causes","permits","requires","blocks","transforms","observes","compensates","depends-on"]},
+  "jsonValue":{"anyOf":[{"type":"null"},{"type":"boolean"},{"type":"number"},{"type":"string"},{"type":"array","items":{"$ref":"#/$defs/jsonValue"}},{"type":"object","additionalProperties":{"$ref":"#/$defs/jsonValue"}}]},
+  "node":{"type":"object","additionalProperties":false,"required":["id","type","label","properties","provenance"],"properties":{"id":{"$ref":"#/$defs/nonEmptyString"},"type":{"$ref":"#/$defs/nodeType"},"label":{"$ref":"#/$defs/nonEmptyString"},"properties":{"type":"object"},"provenance":{"type":"string","minLength":1}},"allOf":[{"if":{"properties":{"type":{"const":"constraint"}},"required":["type"]},"then":{"properties":{"properties":{"oneOf":[{"type":"object","additionalProperties":false,"required":["kind","from","to"],"properties":{"kind":{"const":"requires-causal-path"},"from":{"$ref":"#/$defs/nonEmptyString"},"to":{"$ref":"#/$defs/nonEmptyString"}}},{"type":"object","additionalProperties":false,"required":["kind","capabilityId"],"properties":{"kind":{"const":"requires-capability"},"capabilityId":{"$ref":"#/$defs/nonEmptyString"}}},{"type":"object","additionalProperties":false,"required":["kind","value"],"properties":{"kind":{"const":"max-retries"},"value":{"type":"integer","minimum":0}}}]}}}}]},
+  "relation":{"type":"object","additionalProperties":false,"required":["id","source","target","type","guard","effect","scope","temporalPolicy","provenance"],"properties":{"id":{"$ref":"#/$defs/nonEmptyString"},"source":{"$ref":"#/$defs/nonEmptyString"},"target":{"$ref":"#/$defs/nonEmptyString"},"type":{"$ref":"#/$defs/relationType"},"guard":{"$ref":"#/$defs/jsonValue"},"effect":{"$ref":"#/$defs/jsonValue"},"scope":{"$ref":"#/$defs/nonEmptyString"},"temporalPolicy":{"$ref":"#/$defs/nonEmptyString"},"provenance":{"type":"string","minLength":1}}}
+ }
+}
