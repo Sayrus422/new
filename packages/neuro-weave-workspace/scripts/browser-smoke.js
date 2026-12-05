@@ -89,9 +89,9 @@ async function main(){
   const page=targets?.find(x=>x.type==="page"&&x.webSocketDebuggerUrl);
   if(!page)throw new Error("Chrome DevTools page target did not become available");
   cdp=new DevTools(page.webSocketDebuggerUrl);await cdp.connect();
-  await cdp.send("Runtime.enable");await cdp.send("Page.enable");await cdp.send("Network.enable");await cdp.send("DOM.enable");
+  await cdp.send("Runtime.enable");await cdp.send("Page.enable");await cdp.send("Network.enable");await cdp.send("DOM.enable");await cdp.send("Log.enable");
   await cdp.send("Browser.setDownloadBehavior",{behavior:"allow",downloadPath:downloadDir});
-  await cdp.waitFor('document.querySelector("#model-version")?.textContent==="MODEL 01"&&document.querySelectorAll("#element-list button").length>0');
+  try{await cdp.waitFor('document.querySelector("#model-version")?.textContent==="MODEL 01"&&document.querySelectorAll("#element-list button").length>0',8000)}catch(error){const state=await cdp.evaluate('(()=>({url:location.href,ready:document.readyState,body:document.body.innerText.slice(0,500),resources:performance.getEntriesByType("resource").map(x=>x.name).filter(x=>x.includes("app.js")||x.includes("neuro-weave-core"))}))()');throw new Error(error.message+"; state="+JSON.stringify(state)+"; runtime="+JSON.stringify(cdp.errors)+"; network="+JSON.stringify(cdp.badResponses))}
   assert.equal(await cdp.evaluate('document.querySelector("#history-count").textContent'),"0 events");
 
   // Create a node and verify the semantic editor commits a new canonical version.
