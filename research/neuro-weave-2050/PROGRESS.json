@@ -929,7 +929,8 @@
     },
     {
       "task_id": "NW-04-04",
-      "status": "planned"
+      "status": "in_progress",
+      "evidence": "Implementation and tests added: restricted reference backend, capability manifest, verify-before-execute gate, deterministic dependency-closure scheduler, explicit grants, opcode allowlist, operation bounds, provenance-linked events and execution identity. CI pending."
     },
     {
       "task_id": "NW-04-05",
@@ -1050,7 +1051,7 @@
   "current_focus": {
     "phase_id": "NW-P4",
     "task_id": "NW-04-04",
-    "next_action": "Implement a restricted reference backend for a clearly enumerated IR 0.1 opcode subset. It must consume only successfully verified executable IR, declare backend capabilities, reject unsupported opcodes/effects, enforce operation bounds and deterministic logical ordering, and produce provenance-linked execution results.",
+    "next_action": "Run GitHub Actions for NW-04-04, fix any failures, then verify deterministic behavior and complete the task only after the full suite passes.",
     "blocked_by": [],
     "not_started_yet": "Deterministic replay and visual environment remain after the reference backend."
   },
@@ -1747,6 +1748,23 @@
         "research/neuro-weave-2050/PROGRESS.json"
       ],
       "verification": "GitHub Actions run 47540614700: syntax check passed; 247/247 tests passed. Semantic verifier only; no full Draft 2020-12 validator claim."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-04-04 implementation started: added restricted side-effect-free IR 0.1 reference backend with deterministic topological scheduling, explicit capability grants, fail-closed opcode allowlist, operation bounds, provenance-linked results and public API; added tests and backend specification. CI pending.",
+      "files": [
+        "packages/neuro-weave-core/src/reference-backend.js",
+        "packages/neuro-weave-core/test/lowering.test.js",
+        "packages/neuro-weave-core/src/index.js",
+        "packages/neuro-weave-core/package.json",
+        "packages/neuro-weave-core/REFERENCE-BACKEND.md",
+        "packages/neuro-weave-core/API.md",
+        "packages/neuro-weave-core/IR.md",
+        "packages/neuro-weave-core/README.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "Pending GitHub Actions syntax and full test suite; do not mark completed until green."
     }
   ],
   "status_vocabulary": {
