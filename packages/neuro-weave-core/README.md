@@ -58,3 +58,5 @@ Detailed traversal rules and interpretation limits are in [IMPACT.md](./IMPACT.m
 The constraint analyzer is `analyzeConstraintConflicts(model)`. It checks required causal paths against explicit blocks and does not execute or guess guard expressions.
 
 Formal constraint rules and guard limitations are in [CONSTRAINTS.md](./CONSTRAINTS.md).
+
+All model, analysis, migration, and history diagnostics follow the shared contract documented in [DIAGNOSTICS.md](./DIAGNOSTICS.md).
