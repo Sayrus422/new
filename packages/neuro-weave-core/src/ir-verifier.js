@@ -291,6 +291,7 @@ export function verifyIR(ir) {
 
 function report(issues, executable) {
   const errors = issues.filter(item => item.severity === "error").length;
+  const warnings = issues.filter(item => item.severity === "warning").length;
   return {
     valid: errors === 0,
     executable: errors === 0 && executable,
