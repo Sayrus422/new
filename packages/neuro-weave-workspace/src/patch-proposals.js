@@ -1,4 +1,4 @@
-const TOP_FIELDS=new Set(["schema","id","modelId","baseModelVersion","createdAt","author","generation","rationale","assumptions","operations","affectedElementIds","affectedConstraintIds","validationPlan","status","review","appliedAt"]);
+const TOP_FIELDS=new Set(["schema","id","modelId","baseModelVersion","createdAt","author","generation","rationale","assumptions","operations","affectedElementIds","affectedConstraintIds","validationPlan","status","review","appliedAt","supersedesProposalId","rebase"]);
 const AUTHOR_FIELDS=new Set(["id","kind"]);
 const GENERATION_FIELDS=new Set(["provider","model","requestId"]);
 const OPERATION_FIELDS=new Set(["kind","operation","targetId","value"]);
@@ -54,6 +54,14 @@ export function validatePatchProposal(proposal){
   if(!record(step)||Object.keys(step).some(key=>!VALIDATION_FIELDS.has(key))||typeof step.id!=="string"||!step.id.trim()||typeof step.description!=="string"||!step.description.trim()||typeof step.required!=="boolean")issues.push(issue("PATCH_VALIDATION_STEP_INVALID","Each validation step requires id, description and required boolean.","/validationPlan/"+index));
  });
  if(!STATUSES.has(proposal.status))issues.push(issue("PATCH_STATUS_INVALID","status must be draft, accepted, rejected or applied.","/status"));
+ if(proposal.supersedesProposalId!==undefined&&(typeof proposal.supersedesProposalId!=="string"||!proposal.supersedesProposalId.trim()||proposal.supersedesProposalId===proposal.id))issues.push(issue("PATCH_SUPERSEDES_INVALID","supersedesProposalId must identify a different prior proposal.","/supersedesProposalId"));
+ if(proposal.rebase!==undefined){
+  const value=proposal.rebase;
+  if(!record(value)||Object.keys(value).some(key=>!["fromProposalId","fromBaseVersion","fromModelVersion","rebasedAt"].includes(key))||
+    value.fromProposalId!==proposal.supersedesProposalId||!Number.isInteger(value.fromBaseVersion)||value.fromBaseVersion<1||
+    !Number.isInteger(value.fromModelVersion)||value.fromModelVersion<1||!isoDate(value.rebasedAt))
+   issues.push(issue("PATCH_REBASE_METADATA_INVALID","Rebase metadata must preserve the source proposal and version lineage.","/rebase"));
+ }else if(proposal.supersedesProposalId!==undefined)issues.push(issue("PATCH_REBASE_METADATA_MISSING","supersedesProposalId requires rebase metadata.","/rebase"));
  const review=proposal.review;
  if(proposal.status==="draft"&&(review!==undefined||proposal.appliedAt!==undefined))issues.push(issue("PATCH_DRAFT_REVIEW_FORBIDDEN","Draft proposals cannot contain review or appliedAt metadata."));
  if(["accepted","rejected","applied"].includes(proposal.status)){
