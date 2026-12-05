@@ -359,12 +359,11 @@
           "status": "completed",
           "deliverable": "Trace/evidence model",
           "acceptance": [
-            "Trace is an immutable neuro-weave/trace@0.1 envelope linked to exact model/scenario IDs, schemas and versions.",
-            "Events have stable contiguous IDs/sequences, logical ticks, typed kinds, source node/relation references and structured details.",
-            "Successful transitions retain Causal Witness Certificates; blocked and indeterminate outcomes remain distinct.",
-            "Timeline groups events by tick and flattening it reproduces canonical event order exactly.",
-            "Trace validator rejects duplicate/missing events, invalid tick order, timeline drift and dangling source references.",
-            "Trace schema is published as JSON Schema Draft 2020-12; no wall-clock timestamp or random identity is introduced."
+            "Каждый execution event имеет sequence, logical tick, scenario step/assertion reference и source model node/relation IDs.",
+            "Timeline группирует события по tick; flatten timeline точно совпадает с каноническим event sequence.",
+            "Успешные transition events сохраняют causal witness certificate с входными/выходными state IDs и relation IDs.",
+            "Blocked и indeterminate переходы различаются и сохраняют diagnostic provenance.",
+            "Trace immutable, deterministic, versioned и проверяется отдельным validator."
           ]
         },
         {
