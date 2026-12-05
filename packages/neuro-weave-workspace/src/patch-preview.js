@@ -53,6 +53,9 @@ export function previewPatchProposal(model,history,proposal){
   const result=target.kind==="node"?analyzeImpact(targetModel,{nodeId:target.targetId}):analyzeImpact(targetModel,{relationId:target.targetId});
   return {target,analysis:result};
  });
+ const impactedConstraintIds=new Set(impact.flatMap(item=>item.analysis.affectedConstraints??[]));
+ const omittedConstraintIds=[...impactedConstraintIds].filter(id=>!proposal.affectedConstraintIds.includes(id));
+ if(omittedConstraintIds.length)fail("PATCH_CONSTRAINT_SCOPE_INCOMPLETE","Every structurally affected constraint must be included in the proposal review scope.",{omittedConstraintIds});
  const constraintAnalysis=analyzeConstraintConflicts(candidate);
  const validation=validateModel(candidate);
  return Object.freeze({
