@@ -41,9 +41,8 @@ test("rebase refuses incomplete history and create-ID collisions",()=>{
  const {model,history}=fixture(),proposal=draft(model);
  const advanced={...model,version:2},truncated=createModelHistory({modelId:model.id,initialVersion:2});
  assert.equal(analyzePatchConflict(advanced,truncated,proposal).status,"history-gap");
- const collisionModel={...model,version:2,nodes:[...model.nodes,createNode({id:"completed",type:"state",label:"Existing"})]};
- const collisionHistory=createModelHistory({modelId:model.id,initialVersion:2});
- const result=rebasePatchProposal(collisionModel,collisionHistory,proposal,{newProposalId:"proposal-rebased",createdAt:"2026-12-05T12:02:00.000Z"});
+ const collision=applySemanticCommand(model,history,{commandId:"create-collision",expectedVersion:model.version,kind:"node",operation:"create",targetId:"completed",value:createNode({id:"completed",type:"state",label:"Existing"}),actor:{id:"user-1",type:"user"},provenance:{source:"user-input",reference:"workspace"},occurredAt:"2026-12-05T12:01:00.000Z"});
+ const result=rebasePatchProposal(collision.model,collision.history,proposal,{newProposalId:"proposal-rebased",createdAt:"2026-12-05T12:02:00.000Z"});
  assert.equal(result.status,"conflict");assert.deepEqual(result.analysis.collisions,["completed"]);
 });
 test("future versions, wrong model IDs and missing targets fail closed",()=>{
