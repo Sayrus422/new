@@ -52,6 +52,16 @@ export function phaseMatrix(phi) {
   return [1, 0, 0, 0, 0, 0, Math.cos(phi), Math.sin(phi)];
 }
 
+/**
+ * Rotation by `theta` around an arbitrary axis (nx,ny,nz):
+ * U = cos(theta/2) I - i sin(theta/2) (n·sigma).
+ * Used for imperfect decoupling pulses (axis/flip-angle errors).
+ */
+export function rotationMatrix(nx, ny, nz, theta) {
+  const c = Math.cos(theta / 2), s = Math.sin(theta / 2);
+  return [c, -s * nz, -s * ny, -s * nx, s * ny, -s * nx, c, s * nz];
+}
+
 export const SINGLE_GATES = ["I", "X", "Y", "Z", "H", "S", "T", "Rx", "Ry", "Rz", "Phase"];
 export const TWO_QUBIT_GATES = ["CNOT", "CZ", "SWAP"];
 export const ALL_GATES = [...SINGLE_GATES, ...TWO_QUBIT_GATES];
@@ -581,6 +591,7 @@ export const STABILIZATION_PROTOCOLS = {
   cpmg: { label: "CPMG (импульсы X)", short: "CPMG" },
   xy4: { label: "XY-4 (развязка)", short: "XY-4" },
   xy8: { label: "XY-8 (развязка)", short: "XY-8" },
+  kdd: { label: "KDD (компенсация ошибок импульсов)", short: "KDD" },
   udd: { label: "UDD (неравномерная развязка)", short: "UDD" },
   zeno: { label: "Эффект Зенона (частые измерения)", short: "Zeno" },
   feedback: { label: "Feedback (обратная связь)", short: "Feedback" },
@@ -588,8 +599,12 @@ export const STABILIZATION_PROTOCOLS = {
   combined: { label: "Комбинированный: XY-8 + Feedback", short: "Combined" },
 };
 
-const XY4 = ["X", "Y", "X", "Y"];
-const XY8 = ["X", "Y", "X", "Y", "Y", "X", "Y", "X"];
+// Pulse sequences as axis angles in degrees (X = 0°, Y = 90°).
+// KDD (Knill DD): phases 60°, 0°, 90°, 0°, 60° — symmetrises pulse errors.
+const CPMG_DEG = [0];
+const XY4_DEG = [0, 90, 0, 90];
+const XY8_DEG = [0, 90, 0, 90, 90, 0, 90, 0];
+const KDD_DEG = [60, 0, 90, 0, 60];
 
 function uddPulseSteps(totalSteps, count) {
   const steps = [];
@@ -691,14 +706,21 @@ function applyRepetitionCorrection(rho, n) {
  *
  * opts: { steps, dt, T1, T2, depolarizing, protocol, seed,
  *         pulseInterval, zenoInterval, feedbackGain, feedbackInterval,
- *         correctionInterval }
+ *         correctionInterval, flipError, flipJitter, axisError }
  * T1/T2 are in the same time units as dt; Infinity disables the channel.
+ * Pulse imperfections (NV-sensor regime):
+ *  - flipError: systematic fractional flip-angle error (angle = pi*(1+eps));
+ *  - flipJitter: per-pulse Gaussian jitter of the flip angle (std, fraction);
+ *  - axisError: pulse axis tilt in radians from the nominal XY-plane axis.
+ * In real NV ensembles eps ~ 0.06 limits XY-8 to ~500 pulses; KDD and
+ * concatenated sequences compensate these errors better.
  */
 export function runStabilization(n, targetState, opts = {}) {
   const {
     steps = 100, dt = 1, T1 = Infinity, T2 = Infinity, depolarizing = 0,
     protocol = "none", seed = 12345, pulseInterval = 5, zenoInterval = 4,
     feedbackGain = 0.35, feedbackInterval = 2, correctionInterval = 10,
+    flipError = 0, flipJitter = 0, axisError = 0,
   } = opts;
   const pDamping = Number.isFinite(T1) && T1 > 0 ? Math.min(1, dt / T1) : 0;
   const pDepolar = Math.max(0, Math.min(1, depolarizing));
@@ -740,24 +762,33 @@ export function runStabilization(n, targetState, opts = {}) {
     // Markovian channels (not refocusable, only correctable/suppressible)
     applyNoise(rho, n, { pDamping, pDepolar });
 
-    const doPulse = (seq) => {
-      const g = seq[pulseIdx % seq.length];
+    const doPulse = (seqDeg) => {
+      const phiDeg = seqDeg[pulseIdx % seqDeg.length];
       pulseIdx++;
-      const G = gateMatrix(g);
+      const jitter = flipJitter > 0 ? gaussian(rng) * flipJitter : 0;
+      const angle = Math.PI * (1 + flipError + jitter);
+      const phi = (phiDeg * Math.PI) / 180 + axisError;
+      const nx = Math.cos(phi), ny = Math.sin(phi);
+      // Lab evolution uses the ACTUAL (imperfect) pulse...
+      const G = rotationMatrix(nx, ny, 0, angle);
       for (let q = 0; q < n; q++) applySingleDensity(rho, n, q, G);
-      uCum = matMul2(G, uCum);
+      // ...while the toggling frame tracks the IDEAL pulse, so pulse
+      // imperfections show up as fidelity loss instead of being absorbed.
+      const Gideal = rotationMatrix(nx, ny, 0, Math.PI);
+      uCum = matMul2(Gideal, uCum);
     };
 
     switch (protocol) {
-      case "cpmg": if (step % pulseInterval === 0) doPulse(["X"]); break;
-      case "xy4": if (step % pulseInterval === 0) doPulse(XY4); break;
-      case "xy8": if (step % pulseInterval === 0) doPulse(XY8); break;
-      case "udd": if (uddSteps.has(step)) doPulse(XY8); break;
+      case "cpmg": if (step % pulseInterval === 0) doPulse(CPMG_DEG); break;
+      case "xy4": if (step % pulseInterval === 0) doPulse(XY4_DEG); break;
+      case "xy8": if (step % pulseInterval === 0) doPulse(XY8_DEG); break;
+      case "kdd": if (step % pulseInterval === 0) doPulse(KDD_DEG); break;
+      case "udd": if (uddSteps.has(step)) doPulse(XY8_DEG); break;
       case "zeno": if (step % zenoInterval === 0) measureChannelZ(rho, n); break;
       case "feedback": if (step % feedbackInterval === 0) applyFeedback(rho, n, targetState, feedbackGain, uCum); break;
       case "repetition": if (step % correctionInterval === 0) applyRepetitionCorrection(rho, n); break;
       case "combined":
-        if (step % pulseInterval === 0) doPulse(XY8);
+        if (step % pulseInterval === 0) doPulse(XY8_DEG);
         if (step % feedbackInterval === 0) applyFeedback(rho, n, targetState, feedbackGain, uCum);
         break;
       default: break;
@@ -780,12 +811,55 @@ export function runStabilization(n, targetState, opts = {}) {
   return { series, rho, metrics };
 }
 
+// ---------------------------------------------------------------------------
+// NV magnetometer sensitivity (model estimate)
+// ---------------------------------------------------------------------------
+
+/**
+ * Effective coherence time: first t where the per-qubit fidelity
+ * F^(1/n) drops below 1/e (linearly interpolated). Fidelity (not the
+ * coherence magnitude) is used because detuning rotates the phase while
+ * preserving |rho_01| — the magnitude alone would never decay.
+ * Returns the full duration if fidelity never drops that low.
+ */
+export function effectiveCoherenceTime(series, n = 1) {
+  const target = 1 / Math.E;
+  const f1 = (f) => Math.pow(Math.max(0, f), 1 / Math.max(1, n));
+  for (let i = 1; i < series.length; i++) {
+    if (f1(series[i].fidelity) < target) {
+      const prev = series[i - 1], cur = series[i];
+      const frac = (f1(prev.fidelity) - target) / Math.max(1e-12, f1(prev.fidelity) - f1(cur.fidelity));
+      return prev.t + frac * (cur.t - prev.t);
+    }
+  }
+  return series.length ? series[series.length - 1].t : 0;
+}
+
+/**
+ * Model AC-magnetometer sensitivity from a stabilization series.
+ * Assumptions (stated explicitly — this is an estimate, not a metrology claim):
+ *  - one simulation time unit = `dtSeconds` (default 1 µs);
+ *  - NV electron-spin gyromagnetic ratio gamma = 2π·28 GHz/T;
+ *  - ensemble of `spins` NV centers, contrast `contrast`;
+ *  - eta = 1 / (gamma · contrast · sqrt(T2eff · spins)), no readout noise.
+ * Returns { t2eff, t2effSeconds, eta_nT } with eta in nT/√Hz.
+ */
+export function sensitivityEstimate(series, { dtSeconds = 1e-6, gamma = 1.759e11, spins = 1e4, contrast = 1, n = 1 } = {}) {
+  const t2eff = effectiveCoherenceTime(series, n);
+  const t2effSeconds = t2eff * dtSeconds;
+  const etaTesla = 1 / (gamma * contrast * Math.sqrt(Math.max(t2effSeconds, 1e-12) * spins));
+  return { t2eff, t2effSeconds, eta_nT: etaTesla * 1e9 };
+}
+
 /** Heuristic protocol advisor based on noise regime and target coherence. */
-export function suggestProtocol({ T1 = Infinity, T2 = Infinity, depolarizing = 0, targetState = null, n = 1 } = {}) {
+export function suggestProtocol({ T1 = Infinity, T2 = Infinity, depolarizing = 0, targetState = null, n = 1, flipError = 0, flipJitter = 0 } = {}) {
   let targetCoherence = 0;
   if (targetState) {
     const rho = densityFromState(targetState);
     targetCoherence = coherenceDensity(rho);
+  }
+  if (flipError > 0.03 || flipJitter > 0.02) {
+    return { protocol: "xy8", reason: "Ошибки импульсов: CPMG разрушается на произвольной цели, XY-8 компенсирует flip-ошибки; KDD стоит попробовать при очень длинных последовательностях." };
   }
   const t2Short = Number.isFinite(T2) && (!Number.isFinite(T1) || T2 < T1 * 0.5);
   if (depolarizing > 0.05) {

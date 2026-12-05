@@ -31,6 +31,8 @@ export function defaultStabilization() {
     protocol: "xy8", pulseInterval: 5, zenoInterval: 4,
     feedbackGain: 0.35, feedbackInterval: 2, correctionInterval: 10,
     steps: 120, dt: 1,
+    // NV-sensor regime: imperfect pulses
+    flipError: 0, flipJitter: 0, axisError: 0,
   };
 }
 
@@ -83,6 +85,9 @@ export function validateProject(p) {
   if (st.T1 !== undefined && !(st.T1 > 0)) errors.push("T1 должен быть > 0");
   if (st.T2 !== undefined && !(st.T2 > 0)) errors.push("T2 должен быть > 0");
   if (st.depolarizing !== undefined && (st.depolarizing < 0 || st.depolarizing > 1)) errors.push("depolarizing вне [0,1]");
+  if (st.flipError !== undefined && (st.flipError < 0 || st.flipError > 0.5)) errors.push("flipError вне [0,0.5]");
+  if (st.flipJitter !== undefined && (st.flipJitter < 0 || st.flipJitter > 0.5)) errors.push("flipJitter вне [0,0.5]");
+  if (st.axisError !== undefined && (Math.abs(st.axisError) > 0.5)) errors.push("axisError вне [-0.5,0.5] рад");
   return { ok: errors.length === 0, errors };
 }
 
@@ -301,6 +306,22 @@ export function presetStabilizedDemo() {
   });
 }
 
+export function presetNV() {
+  // NV magnetometer regime: superposition along -Y (perpendicular to the
+  // CPMG axis — the hard case), imperfect pulses (flip error 6%).
+  return createProject({
+    name: "NV-магнитометр: |-y> + несовершенные импульсы",
+    layoutId: "2x1",
+    initialBasis: 0,
+    circuit: [makeGate("Rx", 0, { angle: Math.PI / 2 }), makeGate("Rx", 1, { angle: Math.PI / 2 })],
+    stabilization: {
+      ...defaultStabilization(),
+      protocol: "xy8", T1: 6000, T2: 8, depolarizing: 0,
+      pulseInterval: 4, steps: 100, flipError: 0.06, flipJitter: 0.01,
+    },
+  });
+}
+
 export const PRESETS = [
   { id: "blank", label: "Пустой дисплей", make: presetBlank },
   { id: "bell", label: "Белловская пара", make: presetBell },
@@ -308,4 +329,5 @@ export const PRESETS = [
   { id: "image", label: "Квантовое изображение", make: presetImage },
   { id: "plus", label: "Все |+> (суперпозиция)", make: presetPlus },
   { id: "stab", label: "Демо стабилизации", make: presetStabilizedDemo },
+  { id: "nv", label: "NV-магнитометр (ошибки импульсов)", make: presetNV },
 ];

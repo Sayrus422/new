@@ -6,6 +6,7 @@ import {
   densityFromState, fidelityToPure, purityDensity, coherenceDensity,
   applyNoise, measureChannelZ, runStabilization, suggestProtocol,
   gateMatrix, applySingleDensity, densityProbabilities,
+  rotationMatrix, effectiveCoherenceTime, sensitivityEstimate,
 } from "../src/quantum.js";
 
 const approx = (a, b, eps = 1e-9) => Math.abs(a - b) < eps;
@@ -115,6 +116,52 @@ test("gateMatrix Rx(0) is identity", () => {
   const m = gateMatrix("Rx", 0);
   const expected = [1, 0, 0, 0, 0, 0, 1, 0];
   m.forEach((v, i) => assert.ok(approx(v, expected[i])));
+});
+
+test("rotationMatrix matches Rx/Ry for X/Y axes", () => {
+  const rx = rotationMatrix(1, 0, 0, 1.1), ry = rotationMatrix(0, 1, 0, 1.1);
+  gateMatrix("Rx", 1.1).forEach((v, i) => assert.ok(approx(v, rx[i], 1e-12)));
+  gateMatrix("Ry", 1.1).forEach((v, i) => assert.ok(approx(v, ry[i], 1e-12)));
+});
+
+test("NV regime: CPMG collapses on perpendicular target with flip errors, XY-8 holds", () => {
+  // Superposition along -Y: perpendicular to the CPMG (X) axis.
+  const target = simulateCircuit(2, 0, [
+    { gate: "Rx", target: 0, angle: Math.PI / 2 },
+    { gate: "Rx", target: 1, angle: Math.PI / 2 },
+  ]);
+  const cpmg = runStabilization(2, target, { steps: 100, T2: 8, protocol: "cpmg", pulseInterval: 4, flipError: 0.06 });
+  const xy8 = runStabilization(2, target, { steps: 100, T2: 8, protocol: "xy8", pulseInterval: 4, flipError: 0.06 });
+  assert.ok(xy8.metrics.avgFidelity > 0.9, `xy8 ${xy8.metrics.avgFidelity}`);
+  assert.ok(cpmg.metrics.avgFidelity < 0.5, `cpmg ${cpmg.metrics.avgFidelity}`);
+  assert.ok(xy8.metrics.avgFidelity > cpmg.metrics.avgFidelity + 0.4);
+});
+
+test("KDD protocol runs and refocuses detuning", () => {
+  const target = simulateCircuit(1, 0, [{ gate: "H", target: 0 }]);
+  const base = runStabilization(1, target, { steps: 60, T2: 8, protocol: "none" });
+  const kdd = runStabilization(1, target, { steps: 60, T2: 8, protocol: "kdd", pulseInterval: 4 });
+  assert.ok(kdd.metrics.avgFidelity > base.metrics.avgFidelity);
+});
+
+test("effectiveCoherenceTime and sensitivityEstimate", () => {
+  const target = simulateCircuit(2, 0, [{ gate: "H", target: 0 }, { gate: "H", target: 1 }]);
+  const base = runStabilization(2, target, { steps: 100, T2: 8, protocol: "none" });
+  const xy = runStabilization(2, target, { steps: 100, T2: 8, protocol: "xy8", pulseInterval: 4 });
+  const t2base = effectiveCoherenceTime(base.series, 2);
+  const t2xy = effectiveCoherenceTime(xy.series, 2);
+  assert.ok(t2base > 0 && t2base < 100, `t2base ${t2base}`);
+  assert.ok(t2xy >= t2base);
+  const sBase = sensitivityEstimate(base.series, { n: 2 });
+  const sXY = sensitivityEstimate(xy.series, { n: 2 });
+  assert.ok(sXY.eta_nT <= sBase.eta_nT);
+  assert.ok(sBase.t2effSeconds > 0);
+});
+
+test("suggestProtocol recommends xy8 under pulse errors", () => {
+  const target = simulateCircuit(1, 0, [{ gate: "H", target: 0 }]);
+  const s = suggestProtocol({ T2: 10, targetState: target, n: 1, flipError: 0.08 });
+  assert.equal(s.protocol, "xy8");
 });
 
 test("applySingleDensity matches statevector for H", () => {

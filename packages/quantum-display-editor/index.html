@@ -127,6 +127,9 @@
         <label class="slider-label">Шагов эволюции: <output id="steps-output"></output><input id="stab-steps" type="range" min="20" max="300" step="10"></label>
         <label class="slider-label">Интервал импульсов: <output id="pulse-output"></output><input id="stab-pulse" type="range" min="2" max="20" step="1"></label>
         <label class="slider-label">Усиление feedback: <output id="gain-output"></output><input id="stab-gain" type="range" min="0" max="1" step="0.05"></label>
+        <label class="slider-label">Ошибка импульса flip error: <output id="flip-output"></output><input id="stab-flip" type="range" min="0" max="0.2" step="0.01"></label>
+        <label class="slider-label">Джиттер импульса: <output id="jitter-output"></output><input id="stab-jitter" type="range" min="0" max="0.1" step="0.01"></label>
+        <label class="slider-label">Наклон оси импульса: <output id="axis-output"></output><input id="stab-axis" type="range" min="0" max="20" step="1"></label>
       </div>
       <div class="row">
         <button id="run-stab" class="primary grow">▶ Запустить стабилизацию</button>
@@ -134,6 +137,9 @@
       </div>
       <p id="suggest-text" class="hint" role="status"></p>
       <div id="stab-metrics" class="stab-metrics"></div>
+      <div class="panel-head"><span class="eyebrow">NV-МАГНИТОМЕТР</span><h2>Чувствительность (модель)</h2></div>
+      <div id="nv-metrics" class="stab-metrics"></div>
+      <p class="hint">Модель: 1 ед. времени = 1 мкс, γ = 2π·28 ГГц/Тл, N = 10⁴ спинов, без шума считывания (идеальный предел; в реальности ~10³ раз хуже — литература: ~7 нТ/√Гц).</p>
       <div class="canvas-wrap small"><canvas id="stab-canvas" role="img" aria-label="График fidelity во времени: протокол против без стабилизации"></canvas></div>
       <div class="panel-head"><span class="eyebrow">ИТОГОВЫЙ ДИСПЛЕЙ</span><h2>После эволюции (диагональ ρ)</h2></div>
       <div class="canvas-wrap small"><canvas id="stab-display-canvas" role="img" aria-label="Дисплей после стабилизации"></canvas></div>

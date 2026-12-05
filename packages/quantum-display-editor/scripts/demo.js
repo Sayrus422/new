@@ -6,10 +6,10 @@
 import {
   simulateCircuit, probabilities, blochVector, entanglementMap,
   sampleOutcome, outcomeBits, runStabilization, suggestProtocol,
-  STABILIZATION_PROTOCOLS, mulberry32,
+  STABILIZATION_PROTOCOLS, mulberry32, sensitivityEstimate, effectiveCoherenceTime,
 } from "../src/quantum.js";
 import {
-  presetStabilizedDemo, presetBell, validateProject,
+  presetStabilizedDemo, presetBell, presetNV, validateProject,
   exportProject, importProject, toQASM,
 } from "../src/project.js";
 
@@ -77,4 +77,23 @@ const bell = presetBell();
 const bellState = simulateCircuit(bell.n, bell.initialBasis, bell.circuit);
 console.log(`\n6) Бонус — Белловская пара (2×1): P(|00⟩)=${pct(probabilities(bellState)[0])}, P(|11⟩)=${pct(probabilities(bellState)[3])}, negativity=${entanglementMap(bellState, 2)[0].negativity.toFixed(3)} (максимум 0.5)`);
 
-console.log("\n✓ Демо завершено. В браузере: откройте редактор, выберите пресет «Демо стабилизации», нажмите «▶ Запустить стабилизацию».");
+// 7. NV-магнитометр: несовершенные импульсы на перпендикулярной цели
+const nv = presetNV();
+const nvTarget = simulateCircuit(nv.n, nv.initialBasis, nv.circuit);
+const ns = nv.stabilization;
+console.log(`\n7) NV-режим: цель |-y> (перпендикулярна оси CPMG), flip error=${ns.flipError}, T2=${ns.T2}`);
+console.log(`   ${"Протокол".padEnd(12)} ${"Средняя F".padEnd(11)} ${"T2 eff".padEnd(9)} ${"η модель (нТ/√Гц)"}`);
+line();
+let nvBaseSens = null;
+for (const proto of ["none", "cpmg", "xy4", "xy8", "kdd"]) {
+  const r = runStabilization(nv.n, nvTarget, { ...ns, protocol: proto });
+  const sens = sensitivityEstimate(r.series, { n: nv.n });
+  if (proto === "none") nvBaseSens = sens;
+  const improve = nvBaseSens ? ` (×${(nvBaseSens.eta_nT / sens.eta_nT).toFixed(2)} к чувствительности)` : "";
+  console.log(`   ${STABILIZATION_PROTOCOLS[proto].short.padEnd(12)} ${pct(r.metrics.avgFidelity).padEnd(11)} ${(effectiveCoherenceTime(r.series, nv.n)).toFixed(0).padEnd(9)} ${sens.eta_nT.toFixed(4)}${improve}`);
+}
+line();
+console.log("   CPMG рушится на перпендикулярной цели при ошибках импульсов — как в литературе;");
+console.log("   XY-8 компенсирует flip-ошибки. η — идеализированная оценка (без шума считывания).");
+
+console.log("\n✓ Демо завершено. В браузере: откройте редактор, выберите пресет «Демо стабилизации» или «NV-магнитометр», нажмите «▶ Запустить стабилизацию».");

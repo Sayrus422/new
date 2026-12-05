@@ -7,7 +7,7 @@ import {
   ALL_GATES, STABILIZATION_PROTOCOLS, simulateCircuit, simulateCircuitSteps,
   probabilities, blochVector, qubitEntropy, qubitPurity, qubitOneProbability,
   entanglementMap, sampleOutcome, outcomeBits, runStabilization, suggestProtocol,
-  blochFromDensity, createState, applyGate,
+  blochFromDensity, createState, applyGate, sensitivityEstimate, effectiveCoherenceTime,
 } from "./src/quantum.js";
 import {
   LAYOUTS, PRESETS, createProject, createHistory, makeGate, addGate, removeGate,
@@ -416,6 +416,10 @@ function syncStabControls() {
   $("#stab-steps").value = s.steps; $("#steps-output").textContent = s.steps;
   $("#stab-pulse").value = s.pulseInterval; $("#pulse-output").textContent = s.pulseInterval;
   $("#stab-gain").value = s.feedbackGain; $("#gain-output").textContent = fmt(s.feedbackGain, 2);
+  $("#stab-flip").value = s.flipError ?? 0; $("#flip-output").textContent = fmt(s.flipError ?? 0, 2);
+  $("#stab-jitter").value = s.flipJitter ?? 0; $("#jitter-output").textContent = fmt(s.flipJitter ?? 0, 2);
+  const axisDeg = Math.round(((s.axisError ?? 0) * 180) / Math.PI);
+  $("#stab-axis").value = axisDeg; $("#axis-output").textContent = `${axisDeg}°`;
   $("#stab-protocol").value = s.protocol;
 }
 
@@ -424,6 +428,8 @@ function readStabControls() {
     T1: Number($("#stab-t1").value), T2: Number($("#stab-t2").value),
     depolarizing: Number($("#stab-dep").value), steps: Number($("#stab-steps").value),
     pulseInterval: Number($("#stab-pulse").value), feedbackGain: Number($("#stab-gain").value),
+    flipError: Number($("#stab-flip").value), flipJitter: Number($("#stab-jitter").value),
+    axisError: (Number($("#stab-axis").value) * Math.PI) / 180,
     protocol: $("#stab-protocol").value,
   };
 }
@@ -482,9 +488,24 @@ function renderStabChart() {
   ctx.fillStyle = "#a78bfa"; ctx.fillText("— чистота", padL + 360, h - 8);
 }
 
+function renderNVMetrics() {
+  const el = $("#nv-metrics");
+  if (!stabResult) { el.innerHTML = `<p class="hint">NV-метрики появятся после запуска.</p>`; return; }
+  const n = project.n;
+  const sens = sensitivityEstimate(stabResult.series, { n });
+  const sensBase = stabBase ? sensitivityEstimate(stabBase.series, { n }) : null;
+  const t2Base = stabBase ? effectiveCoherenceTime(stabBase.series, n) : null;
+  const improve = sensBase && sensBase.eta_nT > 0 ? sensBase.eta_nT / sens.eta_nT : null;
+  el.innerHTML = `
+    <div class="metric"><small>T2 eff (протокол)</small><strong>${sens.t2eff.toFixed(0)} мкс</strong></div>
+    <div class="metric"><small>T2 eff (без протокола)</small><strong>${t2Base !== null ? t2Base.toFixed(0) + " мкс" : "—"}</strong></div>
+    <div class="metric ${improve && improve > 1.2 ? "good" : ""}"><small>Выигрыш чувствительности</small><strong>${improve ? "×" + improve.toFixed(2) : "—"}</strong></div>
+    <div class="metric"><small>η модельная (идеал)</small><strong>${sens.eta_nT.toFixed(4)} нТ/√Гц</strong></div>`;
+}
+
 function renderStabMetrics() {
   const el = $("#stab-metrics");
-  if (!stabResult) { el.innerHTML = `<p class="hint">Метрики появятся после запуска.</p>`; return; }
+  if (!stabResult) { el.innerHTML = `<p class="hint">Метрики появятся после запуска.</p>`; renderNVMetrics(); return; }
   const m = stabResult.metrics;
   const gain = stabBase ? m.avgFidelity - stabBase.metrics.avgFidelity : 0;
   el.innerHTML = `
@@ -531,7 +552,7 @@ function runStabilizationUI() {
   stabResult = runStabilization(project.n, target, opts);
   stabBase = runStabilization(project.n, target, { ...opts, protocol: "none" });
   stabFinalProbs = Array.from({ length: project.n }, (_, q) => blochFromDensity(stabResult.rho, project.n, q).p1);
-  renderStabChart(); renderStabMetrics(); renderStabDisplay();
+  renderStabChart(); renderStabMetrics(); renderNVMetrics(); renderStabDisplay();
   const gain = stabResult.metrics.avgFidelity - stabBase.metrics.avgFidelity;
   log(`Стабилизация <b>${STABILIZATION_PROTOCOLS[settings.protocol].label}</b>: средняя fidelity <b>${pct(stabResult.metrics.avgFidelity)}</b> (без стабилизации ${pct(stabBase.metrics.avgFidelity)}, выигрыш ${(gain * 100).toFixed(1)} п.п.)`);
 }
@@ -697,13 +718,13 @@ function initControls() {
     project = { ...project, stabilization: { ...project.stabilization, ...settings } };
     syncStabControls();
   };
-  ["stab-t1", "stab-t2", "stab-dep", "stab-steps", "stab-pulse", "stab-gain", "stab-protocol"]
+  ["stab-t1", "stab-t2", "stab-dep", "stab-steps", "stab-pulse", "stab-gain", "stab-flip", "stab-jitter", "stab-axis", "stab-protocol"]
     .forEach((id) => $("#" + id).addEventListener("input", onStabInput));
   $("#run-stab").addEventListener("click", runStabilizationUI);
   $("#suggest-stab").addEventListener("click", () => {
     const settings = readStabControls();
     const target = makeTargetState($("#stab-target").value);
-    const s = suggestProtocol({ T1: settings.T1, T2: settings.T2, depolarizing: settings.depolarizing, targetState: target, n: project.n });
+    const s = suggestProtocol({ T1: settings.T1, T2: settings.T2, depolarizing: settings.depolarizing, targetState: target, n: project.n, flipError: settings.flipError, flipJitter: settings.flipJitter });
     $("#suggest-text").innerHTML = `<b>Рекомендация: ${STABILIZATION_PROTOCOLS[s.protocol].label}.</b> ${s.reason} <button id="apply-suggest" class="quiet">Применить</button>`;
     $("#apply-suggest").addEventListener("click", () => {
       $("#stab-protocol").value = s.protocol;

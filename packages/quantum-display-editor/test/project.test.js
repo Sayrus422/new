@@ -4,7 +4,7 @@ import {
   createProject, validateProject, addGate, removeGate, moveGate,
   setLayout, updateStabilization, createHistory,
   exportProject, importProject, toQASM,
-  presetBell, presetGHZ, presetStabilizedDemo, makeGate,
+  presetBell, presetGHZ, presetStabilizedDemo, presetNV, makeGate,
 } from "../src/project.js";
 
 test("createProject defaults to a valid 2x2 display", () => {
@@ -91,7 +91,14 @@ test("toQASM mentions register and gates", () => {
 });
 
 test("presets are valid", () => {
-  for (const p of [presetBell(), presetGHZ(), presetStabilizedDemo()]) {
+  for (const p of [presetBell(), presetGHZ(), presetStabilizedDemo(), presetNV()]) {
     assert.equal(validateProject(p).ok, true, p.name);
   }
+});
+
+test("NV preset carries pulse-error settings", () => {
+  const p = presetNV();
+  assert.equal(p.stabilization.flipError, 0.06);
+  assert.equal(p.stabilization.protocol, "xy8");
+  assert.equal(updateStabilization(p, { flipError: 0.9 }).ok, false);
 });
