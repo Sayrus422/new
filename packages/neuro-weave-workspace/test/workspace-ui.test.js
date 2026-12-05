@@ -6,14 +6,14 @@ const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
 const app=readFileSync(new URL("../app.js",import.meta.url),"utf8");
 
 test("every static app DOM selector resolves to an element in the workspace document",()=>{
-  const selectors=[...app.matchAll(/document\\.querySelector\\(["']#([a-z0-9-]+)["']\\)/g)].map(match=>match[1]);
-  const missing=[...new Set(selectors)].filter(id=>!new RegExp('\\\\bid=["\\\\"]'+id+'["\\\\"]').test(html));
+  const selectors=[...app.matchAll(/document\.querySelector\(["']#([a-z0-9-]+)["']\)/g)].map(match=>match[1]);
+  const missing=[...new Set(selectors)].filter(id=>!html.includes('id="'+id+'"')&&!html.includes("id='"+id+"'"));
   assert.deepEqual(missing,[]);
 });
 
 test("semantic editor, history and explanation controls are present and wired",()=>{
   for(const id of ["undo-command","redo-command","add-node","add-relation","edit-selected","delete-selected","editor-panel","editor-form","edit-status","history-list","history-count","semantic-explanation"])
-    assert.match(html,new RegExp('id=["\\\\"]'+id+'["\\\\"]'));
+    assert.ok(html.includes('id="'+id+'"')||html.includes("id='"+id+"'"),"missing HTML control "+id);
   for(const selector of ["#undo-command","#redo-command","#add-node","#add-relation","#edit-selected","#delete-selected"])
     assert.ok(app.includes(selector),"missing event wiring for "+selector);
   assert.match(app,/createCommandHistoryController/);
