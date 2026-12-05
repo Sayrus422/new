@@ -1,4 +1,4 @@
-//! Fail-closed process supervision contract. Native Windows primitives are experimental; no launcher is included.
+//! Fail-closed process supervision contract. Native Windows launch primitives are experimental; no production sandbox backend is included.
 
 #[cfg(windows)]
 pub mod appcontainer;
