@@ -1,7 +1,7 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "ROADMAP",
-  "document_version": "1.0.1",
+  "document_version": "1.0.2",
   "schema_version": "neuro-weave/roadmap@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
@@ -324,7 +324,7 @@
     {
       "id": "NW-P3",
       "name": "Scenario Simulation и Evidence",
-      "status": "planned",
+      "status": "completed",
       "goal": "Проверять модель на сценариях до компиляции и реального исполнения, исследовать альтернативные будущие и явно локализовать неопределённость.",
       "tasks": [
         {
@@ -437,31 +437,40 @@
         {
           "id": "NW-03-08",
           "title": "Спроектировать Intent Drift Radar",
-          "status": "in_progress",
-          "deliverable": "Intent Drift Radar architecture: immutable baseline, separate contract/semantic/evidence fingerprints, stable-ID criterion matching, causal-witness drift and explicit preservation status.",
+          "status": "completed",
+          "deliverable": "Intent Drift Radar 0.1: immutable SHA-256 baselines, separate Intent contract/semantic/presentation/evidence fingerprints, exact scenario/trace binding, causal-witness comparison, typed drift events and preserved/violated/unproven/out-of-scope classification.",
           "acceptance": [
             "Intent criteria are linked to scenarios and evidence.",
             "Model changes re-evaluate affected criteria and report preserved/violated/unproven.",
-            "Semantic drift can be detected even when structural dependencies remain connected."
+            "Semantic drift can be detected even when structural dependencies remain connected.",
+            "Baselines are immutable, content-addressed and internally fingerprint-validated.",
+            "Every evidence-linked scenario trace is supplied and validated against the exact model/scenario revision.",
+            "Causal witness changes are detected by stable scenario-step identity, even when the dependency path remains connected.",
+            "Presentation-only changes do not alter semantic fingerprints; changed criterion meaning is unproven until revalidated."
           ],
           "evidence": [
+            "packages/neuro-weave-core/src/intent-drift.js",
+            "packages/neuro-weave-core/schema/neuro-weave-intent-baseline.schema.json",
+            "packages/neuro-weave-core/schema/neuro-weave-intent-drift.schema.json",
+            "packages/neuro-weave-core/test/intent-drift.test.js",
             "packages/neuro-weave-core/INTENT-DRIFT.md",
             "research/neuro-weave-2050/NOVEL-MECHANISMS.md"
           ],
-          "verification": "Architecture design documented; implementation and experiments not started."
+          "verification": "GitHub Actions run 47536462540: syntax check passed; 223/223 tests passed. Controlled user research experiments remain outstanding."
         }
-      ]
+      ],
+      "note": "NW-03-01—NW-03-08 завершены: сценарии, симуляция, trace/evidence, ресурсы, counterfactual branches, uncertainty surface и Intent Drift Radar прошли CI."
     },
     {
       "id": "NW-P4",
       "name": "NeuroWeave IR и компиляционный конвейер",
-      "status": "planned",
+      "status": "in_progress",
       "goal": "Преобразовывать проверенную модель в платформенно-независимое промежуточное представление.",
       "tasks": [
         {
           "id": "NW-04-01",
           "title": "Специфицировать NeuroWeave IR",
-          "status": "planned",
+          "status": "in_progress",
           "deliverable": "IR specification и schema",
           "acceptance": [
             "Описаны операции, типы, эффекты, зависимости, ресурсы, provenance и наблюдаемость."
