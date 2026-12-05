@@ -64,3 +64,5 @@ All model, analysis, migration, and history diagnostics follow the shared contra
 Remediation is proposal-only: `generateRemediationProposals` creates suggestions requiring approval, and `reviewRemediationProposal` records a decision. Neither function changes the model or executes patches.
 
 Proposal generation and review boundaries are documented in [REMEDIATION.md](./REMEDIATION.md).
+
+Scenario contracts now use `createScenario` and `validateScenario` with explicit Given initial states, ordered When transition requests, Then assertions, and logical tick limits. The schema and semantics are documented in [SCENARIOS.md](./SCENARIOS.md).
