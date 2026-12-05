@@ -80,8 +80,9 @@ export function validateSchedulePlan(plan,limitInput={}){
 }
 function leaseMatches(lease,request,now){
  return record(lease)&&lease.requestId===request.requestId&&lease.principalId===request.principalId&&
-  lease.projectId===request.projectId&&lease.modelVersion===request.modelVersion&&
-  lease.operationId===request.operationId&&lease.action===request.action&&
+  lease.projectId===request.projectId&&lease.modelId===request.modelId&&lease.modelVersion===request.modelVersion&&
+  lease.executionId===request.executionId&&lease.operationId===request.operationId&&
+  lease.capabilityId===request.capabilityId&&lease.effectClass===request.effectClass&&lease.action===request.action&&
   equalJson(lease.resource,request.resource)&&lease.idempotencyKey===request.idempotencyKey&&
   Number.isFinite(Date.parse(lease.expiresAt))&&Date.parse(lease.expiresAt)>now&&
   Number.isInteger(lease.maxUses)&&lease.maxUses>=1;
@@ -131,6 +132,7 @@ export async function executeSchedule(plan,{execute,authorizeCapability,signal,l
        return {status:"blocked",reason:decision?.reasonCode??"CAPABILITY_DENIED"};
       capabilityLease=decision.lease;
      }
+     if(controller.signal.aborted)return {status:timedOut?"timed_out":"cancelled"};
      const value=await execute(structuredClone(task),{signal:controller.signal,attempt,executionId:plan.executionId,capabilityLease,idempotencyKey:task.idempotencyKey??null});
      if(controller.signal.aborted)return {status:timedOut?"timed_out":"cancelled"};
      if(!jsonValue(value))return {status:"failed",error:{code:"EXECUTOR_RESULT_INVALID",message:"Executor result must be finite JSON data."}};
