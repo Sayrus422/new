@@ -6,6 +6,7 @@ const expected = [
   "analyzeReachability",
   "analyzeCausalCycles",
   "explainCausalPath",
+  "analyzeImpact",
   "appendModelEvent", "buildAdjacency", "createMigrationRegistry",
   "createModel", "createModelEvent", "createModelHistory", "createNode",
   "createRelation", "findCycles", "findPath", "modelVocabulary",
