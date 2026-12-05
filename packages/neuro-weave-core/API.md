@@ -49,6 +49,9 @@ Runtime dependencies: none
 | `simulateCounterfactualBranch(model, branch)` | Reuses an exact shared prefix or safely falls back to full simulation. |
 | `compareCounterfactualBranches(model, baseScenario, baseSimulation, branchResults)` | Compares first divergence, state/transition deltas, assertions and causal witnesses. |
 | `buildUncertaintySurface(model, sources?)` | Aggregates typed uncertainty and exposes `true`/`false`/`unknown` assertion states with source uncertainty IDs; traces deterministic impact propagation without a confidence score. |
+| `createIntentBaseline(model, sources?)` | Creates an immutable, content-addressed Intent contract/semantic/evidence baseline. |
+| `validateIntentBaseline(baseline, model?)` | Verifies baseline identity/digest and optional model lineage. |
+| `analyzeIntentDrift(baseline, currentModel, sources?)` | Reports per-Intent preservation, violation, uncertainty or out-of-scope status with typed drift events. |
 | `NeuroWeaveError` | Shared base error class with stable `code` and `details`. |
 
 ## Diagnostic contract
