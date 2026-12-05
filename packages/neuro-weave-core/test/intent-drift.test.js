@@ -133,3 +133,59 @@ test("rejects a baseline from a different model lineage", () => {
   assert.throws(() => analyzeIntentDrift(baseline, other), error =>
     error instanceof NeuroWeaveError && error.code === "INTENT_DRIFT_MODEL_MISMATCH");
 });
+
+test("keeps a label-only change preserved when fresh evidence still covers the criterion", () => {
+  const { model, scenario, evidenceMap } = fixture();
+  const baseline = createIntentBaseline(model, { evidenceMaps: [evidenceMap] });
+  const changed = structuredClone(model);
+  changed.nodes.find(item => item.id === "s1").label = "Completed";
+  const simulation = simulateScenario(changed, scenario);
+  const currentEvidence = buildEvidenceMap(changed, {
+    scenarios: [scenario], simulations: [simulation],
+    links: [{ linkId: "link-ready", intentId: "intent-deliver", criterionId: "criterion-ready",
+      scenarioId: scenario.id, assertionIds: ["assert-ready"] }]
+  });
+  const result = analyzeIntentDrift(baseline, changed, { evidenceMaps: [currentEvidence] });
+  assert.equal(result.intents[0].status, "preserved");
+  assert.ok(result.events.some(item => item.type === "presentation-only-change"));
+});
+
+test("records a newly added required criterion as unproven until evidence is linked", () => {
+  const { model } = fixture();
+  const baseline = createIntentBaseline(model);
+  const changed = structuredClone(model);
+  changed.version += 1;
+  changed.nodes.find(item => item.id === "intent-deliver").properties.acceptanceCriteria.push({
+    id: "criterion-audited", description: "The result has an audit record.", required: true
+  });
+  const result = analyzeIntentDrift(baseline, changed);
+  assert.ok(result.events.some(item => item.type === "criterion-added" && item.criterionId === "criterion-audited"));
+  assert.equal(result.intents[0].criteria.find(item => item.criterionId === "criterion-audited").status, "unproven");
+  assert.equal(result.intents[0].status, "unproven");
+});
+
+test("reports newly introduced Intents without silently treating them as baselined", () => {
+  const { model } = fixture();
+  const baseline = createIntentBaseline(model);
+  const changed = structuredClone(model);
+  changed.version += 1;
+  changed.nodes.push(createNode({ id: "intent-new", type: "intent", label: "New objective", properties: {
+    acceptanceCriteria: [{ id: "criterion-new", description: "New objective is achieved." }]
+  } }));
+  const result = analyzeIntentDrift(baseline, changed);
+  assert.ok(result.events.some(item => item.type === "intent-added" && item.intentId === "intent-new"));
+  assert.equal(result.intents.find(item => item.intentId === "intent-new").status, "unproven");
+});
+
+test("rejects older model revisions and evidence maps from another revision", () => {
+  const newer = fixture(2);
+  const baseline = createIntentBaseline(newer.model);
+  const older = fixture(1);
+  assert.throws(() => analyzeIntentDrift(baseline, older.model), error =>
+    error instanceof NeuroWeaveError && error.code === "INTENT_DRIFT_MODEL_REVISION_REGRESSION");
+  const baselineOld = createIntentBaseline(older.model);
+  const staleMap = structuredClone(older.evidenceMap);
+  staleMap.modelRef.version = 2;
+  assert.throws(() => analyzeIntentDrift(baselineOld, older.model, { evidenceMaps: [staleMap] }), error =>
+    error instanceof NeuroWeaveError && error.code === "INTENT_DRIFT_EVIDENCE_MODEL_MISMATCH");
+});
