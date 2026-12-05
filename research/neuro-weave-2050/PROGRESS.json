@@ -1,7 +1,7 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "PROGRESS",
-  "document_version": "1.2.9",
+  "document_version": "1.3.0",
   "schema_version": "neuro-weave/progress@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
@@ -971,7 +971,7 @@
     {
       "task_id": "NW-05-07",
       "status": "in_progress",
-      "evidence": "CI run 47549737935: all browser/workspace/core jobs success; workspace 37/37, core 256/256. Chromium E2E passed keyboard editor create, focus restoration, keyboard Undo/Redo, CRUD, Lens Relay, save/restore, export/import and tamper rejection. Three CI samples per benchmark: 1,000/0 nodes/relations 169.1–252.5 ms; 250/500 230.7–346.7 ms; 1,000/2,000 469.6–681.7 ms. 390x844 no horizontal overflow; sampled footer contrast 4.84:1; browser errors/network failures 0. Timings are end-to-end import-to-list smoke measurements, not frame-time or production benchmarks. Screen-reader, keyboard-only import chooser, comprehensive contrast, varied edge distributions and sustained pan/zoom frame-time remain open."
+      "evidence": "CI run 47550122928: browser/workspace/core jobs all success; workspace 37/37, core 256/256. Chromium E2E and graph benchmarks passed. Automated DOM accessibility scan covered 57 visible text-bearing elements: 0 contrast failures, minimum computed contrast 4.84:1; 19 interactive controls, 0 unnamed. Initial scan found two decorative separators at 3.34:1; CSS raised them to #91a6ba and rerun passed. This is a default-state DOM heuristic, not WCAG conformance. 390x844 no overflow; browser errors/network failures 0. Screen-reader, focus/hover/disabled state contrast, native keyboard file chooser, and repeatable pan/zoom frame-time profiling remain open."
     },
     {
       "task_id": "NW-06-01",
@@ -1060,7 +1060,7 @@
   "current_focus": {
     "phase_id": "NW-P5",
     "task_id": "NW-05-07",
-    "next_action": "Провести screen-reader проверки с NVDA/JAWS/VoiceOver или доступным эквивалентом; расширить keyboard-only сценарий на выбор файла импорта и полный workflow; измерить контраст всех текстовых и интерактивных состояний; добавить устойчивые frame-time измерения при pan/zoom и разнообразных распределениях связей.",
+    "next_action": "Проверить открытие системного диалога импорта клавиатурой (Enter на file input) в Chromium; выполнить screen-reader проверки с NVDA/JAWS/VoiceOver или доступным эквивалентом; расширить контрастный аудит на hover/focus/selected/disabled состояния; добавить повторяемые frame-time измерения при pan/zoom и разнообразных распределениях связей.",
     "blocked_by": []
   },
   "verification_log": [
@@ -1453,6 +1453,15 @@
       "workflow_run_id": "47549737935",
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47549737935",
       "details": "All browser/workspace/core jobs success; workspace 37/37 and core 256/256. Keyboard-only editor create, focus restoration and Undo/Redo passed. Third import-to-list sample: 1,000/0 nodes/relations 169.1 ms; 250/500 230.7 ms; 1,000/2,000 469.6 ms. Three-run ranges: 169.1–252.5, 230.7–346.7 and 469.6–681.7 ms respectively. 390x844 no overflow; sampled footer contrast 4.84:1; browser errors/network failures 0. Not a stable performance or frame-time claim."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "browser_accessibility_name_and_contrast_scan",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47550122928",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47550122928",
+      "details": "All browser/workspace/core jobs success. Automated Chromium DOM scan: 57 visible text-bearing elements, 0 contrast failures, minimum computed ratio 4.84:1; 19 interactive controls and 0 unnamed. Initial run identified two decorative separators at 3.34:1; updated .field-hint separator color to #91a6ba and reran successfully. This nearest-opaque-ancestor scan covers default rendered state only and does not establish WCAG conformance. Workspace/core suites remain 37/37 and 256/256."
     }
   ],
   "change_log": [
@@ -2164,6 +2173,17 @@
         "research/neuro-weave-2050/PROGRESS.json"
       ],
       "verification": "GitHub Actions run 47549737935: browser/workspace/core success; workspace 37/37 and core 256/256. Third sample 1,000/0 169.1 ms, 250/500 230.7 ms, 1,000/2,000 469.6 ms. Three-run ranges documented."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "Added a browser-wide default-state text contrast scan and accessible-name check for visible interactive controls. The scan found two low-contrast decorative separators; raised their color and reran all CI jobs successfully. NW-05-07 remains open for real assistive technology, non-default states, native file chooser operation and sustained frame-time profiling.",
+      "files": [
+        "packages/neuro-weave-workspace/scripts/browser-smoke.js",
+        "packages/neuro-weave-workspace/styles.css",
+        "research/neuro-weave-2050/BROWSER-ACCESSIBILITY-PERFORMANCE-AUDIT.md",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47550122928: all jobs success; workspace 37/37, core 256/256; 57 text samples, 0 contrast failures, minimum 4.84:1; 19 interactive controls, 0 unnamed; 0 browser/network errors."
     }
   ],
   "status_vocabulary": {
@@ -2376,6 +2396,17 @@
         "research/neuro-weave-2050/PROGRESS.json"
       ],
       "verification": "GitHub Actions run 47549737935: all jobs success; workspace 37/37, core 256/256. Three-run import-to-list ranges: 1,000/0 169.1–252.5 ms; 250/500 230.7–346.7 ms; 1,000/2,000 469.6–681.7 ms."
+    },
+    {
+      "date": "2026-12-05",
+      "task_id": "NW-05-07",
+      "status": "in_progress",
+      "change": "Automated default-state contrast and accessible-name scan now runs in Chromium CI. Corrected two low-contrast decorative separators found by the first scan.",
+      "files": [
+        "packages/neuro-weave-workspace/scripts/browser-smoke.js",
+        "packages/neuro-weave-workspace/styles.css"
+      ],
+      "verification": "Run 47550122928 success. 57 visible text-bearing elements: zero contrast failures, minimum 4.84:1. 19 interactive controls: zero unnamed. This does not cover all UI states or assistive technology."
     }
   ]
 }
