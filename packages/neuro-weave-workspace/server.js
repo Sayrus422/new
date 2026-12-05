@@ -24,4 +24,4 @@ const server=http.createServer(async(request,response)=>{
   }
 });
 const port=Number(process.env.PORT??4173);
-server.listen(port,"127.0.0.1",()=>process.stdout.write("NeuroWeave workspace: http://127.0.0.1:"+port+"\\n"));
+server.listen(port,"127.0.0.1",()=>process.stdout.write("NeuroWeave workspace: http://127.0.0.1:"+port+"\n"));
