@@ -82,6 +82,56 @@ export function validatePluginManifest(manifest){
   issues.push(issue("PLUGIN_SIGNATURE_INVALID","Manifest requires an Ed25519 signature envelope with key ID and SHA-256 digest.","/signature"));
  return {valid:issues.length===0,issues};
 }
+function budgetWithin(requested,declared){
+ return requested.maxUses<=declared.maxUses&&requested.maxBytes<=declared.maxBytes&&
+  requested.maxDurationMs<=declared.maxDurationMs&&requested.maxConcurrent<=declared.maxConcurrent&&
+  (declared.maxCost===null||(requested.maxCost!==null&&Number(requested.maxCost)<=Number(declared.maxCost)));
+}
+export function createPluginOperationContext(manifest,operationId,{signal,deadlineAt,resourceBudget,requestEffect,emitDiagnostic,reportProgress}={}){
+ const checked=validatePluginManifest(manifest);
+ if(!checked.valid)throw Object.assign(new Error("Cannot create host context for invalid plugin manifest."),{code:"PLUGIN_MANIFEST_REJECTED",issues:checked.issues});
+ const operation=manifest.operations.find(item=>item.operationId===operationId);
+ if(!operation)throw Object.assign(new Error("Operation is not declared by this plugin."),{code:"PLUGIN_OPERATION_UNDECLARED"});
+ if(!signal||typeof signal.aborted!=="boolean"||typeof signal.addEventListener!=="function")throw new TypeError("Host AbortSignal is required.");
+ if(!nonEmpty(deadlineAt)||!Number.isFinite(Date.parse(deadlineAt)))throw new TypeError("A finite operation deadline is required.");
+ if(!record(resourceBudget)||!Number.isInteger(resourceBudget.memoryBytes)||resourceBudget.memoryBytes<0||!Number.isInteger(resourceBudget.cpuUnits)||resourceBudget.cpuUnits<1||
+  resourceBudget.memoryBytes>operation.resources.memoryBytes||resourceBudget.cpuUnits>operation.resources.cpuUnits)throw new TypeError("Host resource budget exceeds plugin operation declaration.");
+ if(typeof emitDiagnostic!=="function"||typeof reportProgress!=="function")throw new TypeError("Host diagnostic and progress channels are required.");
+ if(operation.effectClass!=="none"&&typeof requestEffect!=="function")throw new TypeError("Host-mediated effect channel is required.");
+ const requestEffectMethod=operation.effectClass==="none"?undefined:async request=>{
+  if(signal.aborted)throw Object.assign(new Error("Plugin operation cancelled."),{code:"PLUGIN_OPERATION_CANCELLED"});
+  if(Date.now()>=Date.parse(deadlineAt))throw Object.assign(new Error("Plugin operation deadline exceeded."),{code:"PLUGIN_OPERATION_DEADLINE"});
+  if(!record(request)||Object.keys(request).some(key=>!["capabilityId","action","resource","budget","payload","idempotencyKey"].includes(key))||
+   !nonEmpty(request.capabilityId)||!nonEmpty(request.action)||!record(request.resource)||!validBudget(request.budget)||
+   !validJsonPayload(request.payload)||!nonEmpty(request.idempotencyKey))throw new TypeError("Malformed host effect request.");
+  const declaration=operation.capabilityRequirements.find(item=>item.capabilityId===request.capabilityId&&item.action===request.action&&
+   digest(item.resource)===digest(request.resource));
+  if(!declaration||!budgetWithin(request.budget,declaration.budget))throw Object.assign(new Error("Effect request exceeds the declared capability contract."),{code:"PLUGIN_EFFECT_OUT_OF_SCOPE"});
+  return requestEffect({pluginId:manifest.pluginId,pluginVersion:manifest.version,operationId,effectClass:operation.effectClass,
+   capabilityId:request.capabilityId,action:request.action,resource:cloneRecord(request.resource),budget:cloneRecord(request.budget),
+   payload:cloneRecord(request.payload),idempotencyKey:request.idempotencyKey,signal,deadlineAt});
+ };
+ const context={signal,deadlineAt,resourceBudget:Object.freeze({...resourceBudget}),
+  emitDiagnostic:diagnostic=>{
+   if(!record(diagnostic)||!nonEmpty(diagnostic.code)||!nonEmpty(diagnostic.message)||diagnostic.code.length>128||diagnostic.message.length>2000)
+    throw new TypeError("Diagnostic must contain bounded code and message strings.");
+   emitDiagnostic({pluginId:manifest.pluginId,operationId,code:diagnostic.code,message:diagnostic.message});
+  },
+  reportProgress:progress=>{
+   if(!record(progress)||typeof progress.fraction!=="number"||!Number.isFinite(progress.fraction)||progress.fraction<0||progress.fraction>1||
+    typeof progress.message!=="string"||progress.message.length>500)throw new TypeError("Progress must have fraction 0..1 and a message up to 500 characters.");
+   reportProgress({pluginId:manifest.pluginId,operationId,fraction:progress.fraction,message:progress.message});
+  }};
+ if(requestEffectMethod)context.requestEffect=requestEffectMethod;
+ return Object.freeze(context);
+}
+function cloneRecord(value){return structuredClone(value)}
+function validJsonPayload(value,seen=new Set()){
+ if(value===null||typeof value==="string"||typeof value==="boolean")return true;
+ if(typeof value==="number")return Number.isFinite(value);
+ if(typeof value!=="object"||seen.has(value))return false;
+ seen.add(value);const valid=Array.isArray(value)?value.every(item=>validJsonPayload(item,seen)):record(value)&&Object.values(value).every(item=>validJsonPayload(item,seen));seen.delete(value);return valid;
+}
 export function getPluginManifestDigest(manifest){
  if(!record(manifest))return null;
  const unsigned={...manifest};delete unsigned.signature;
