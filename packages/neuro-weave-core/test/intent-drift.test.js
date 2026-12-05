@@ -23,7 +23,7 @@ function fixture(version = 1) {
       createRelation({ id: "r-intent", source: "intent-deliver", target: "service", type: "causes" }),
       createRelation({ id: "r1", source: "service", target: "s0", type: "causes" }),
       createRelation({ id: "r2", source: "s0", target: "t1", type: "causes" }),
-      createRelation({ id: "r3", source: "t1", target: "s1", type: "causes", guard: { kind: "always" } })
+      createRelation({ id: "r3", source: "t1", target: "s1", type: "causes" })
     ]
   });
   const scenario = createScenario({
