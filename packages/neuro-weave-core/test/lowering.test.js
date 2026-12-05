@@ -444,9 +444,27 @@ test("execution replay detects event, provenance, IR and envelope tampering", ()
 });
 
 test("execution replay refuses blocked runs, invalid IR and malformed records", () => {
+  const model = createModel({
+    id: "replay-blocked-model",
+    name: "Replay blocked fixture",
+    nodes: [
+      createNode({ id: "intent-blocked", type: "intent", label: "Requires grant" }),
+      createNode({ id: "entity-output", type: "entity", label: "Output" }),
+      createNode({ id: "capability-required", type: "capability", label: "Required grant" })
+    ],
+    relations: [
+      createRelation({ id: "relation-output", source: "intent-blocked", target: "entity-output", type: "causes" })
+    ]
+  });
+  const blockedIr = structuredClone(lowerModelToIR(model).ir);
+  blockedIr.operations.find(item => item.opcode === "relation.evaluate").capabilityRequirements = ["capability-required"];
+  const { irId, irDigest, ...payload } = blockedIr;
+  blockedIr.irDigest = contentDigest(payload);
+  blockedIr.irId = `ir-${blockedIr.irDigest.slice(0, 20)}`;
+  const blocked = executeIR(blockedIr);
+  assert.equal(blocked.status, "blocked");
+  assert.equal(createExecutionReplay(blockedIr, blocked).status, "invalid");
   const ir = backendFixture();
-  const blocked = executeIR(ir, { grantedCapabilities: [] });
-  assert.equal(createExecutionReplay(ir, blocked).status, "invalid");
   const invalid = structuredClone(ir);
   invalid.operations[0].sequence += 1;
   assert.equal(createExecutionReplay(invalid, executeIR(ir)).status, "invalid");
