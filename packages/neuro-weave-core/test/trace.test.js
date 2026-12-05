@@ -74,7 +74,7 @@ test("trace validator rejects duplicate IDs and invalid timeline coverage", () =
   const { model, scenario } = fixture();
   const trace = structuredClone(simulateScenario(model, scenario).trace);
   trace.events[1].eventId = trace.events[0].eventId;
-  trace.timeline[0].eventIds.pop();
+  trace.timeline[1].eventIds.pop();
   const result = validateExecutionTrace(trace, model, scenario);
   assert.equal(result.valid, false);
   assert.ok(result.issues.some(item => item.code === "TRACE_EVENT_SEQUENCE_INVALID"));
