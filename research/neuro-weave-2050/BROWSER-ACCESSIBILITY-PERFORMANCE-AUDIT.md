@@ -10,7 +10,7 @@ Scope: CI-hosted Chromium smoke/E2E run; this is not a full WCAG conformance aud
 - Node.js: 22.23.5
 - Chromium: 161.0.8204.0 (headless)
 - GPU acceleration disabled by the smoke runner; results are not a GPU rendering benchmark.
-- Workflow: [47548624469](https://github.com/Sayrus422/new/actions/runs/47548624469)
+- Workflow: [47548776795](https://github.com/Sayrus422/new/actions/runs/47548776795); previous successful browser run: [47548624469](https://github.com/Sayrus422/new/actions/runs/47548624469)
 
 ## Verified browser behavior
 
@@ -28,13 +28,13 @@ Scope: CI-hosted Chromium smoke/E2E run; this is not a full WCAG conformance aud
 
 | Measurement | Result | Scope |
 |---|---:|---|
-| Graph import + first 1,000-item list readiness | 246.2 ms | 1,000 nodes, 0 relations, World lens; measured in this CI run |
+| Graph import + first 1,000-item list readiness | 175.6 ms (latest); 246.2 ms (prior run) | 1,000 nodes, 0 relations, World lens; two CI runs, not a stable benchmark |
 | Mobile page horizontal overflow | none | 390 × 844 CSS-pixel viewport |
 | Tested footer text contrast | 4.84:1 | Footer foreground against body background only |
 | Browser runtime/console errors | 0 | Covered smoke path |
 | Failed network requests | 0 | Covered smoke path |
 
-The 246.2 ms value is an end-to-end file import/readiness measurement, not an isolated canvas frame-time or sustained interaction benchmark. It must not be extrapolated to dense graphs, large relation sets, different hardware, or production builds.
+These values are end-to-end file import/readiness measurements, not isolated canvas frame-times or sustained interaction benchmarks. The variation across two CI runs also shows that this is only an initial smoke measurement. Do not extrapolate it to dense graphs, large relation sets, different hardware, or production builds.
 
 ## Accessibility findings and remaining work
 
