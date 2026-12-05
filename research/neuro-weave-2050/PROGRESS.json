@@ -1054,7 +1054,7 @@
   "current_focus": {
     "phase_id": "NW-P5",
     "task_id": "NW-05-03",
-    "next_action": "Run workspace and core GitHub Actions checks; repair any contract failures before marking the semantic command layer complete. Browser edit controls remain a later UI integration item.",
+    "next_action": "Integrate applySemanticCommand into the browser workspace: add node/relation create and edit flows, confirmation for destructive actions, and update all five projections after a validated commit. Then add browser-facing command tests before closing NW-05-03.",
     "blocked_by": []
   },
   "verification_log": [
@@ -1357,6 +1357,15 @@
       "workflow_run_id": "47543731383",
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47543731383",
       "details": "NW-05-02 completed. Workspace job syntax check passed and 7/7 tests passed, including spatial-index viewport query over 10,000 positioned elements. Core job syntax check passed and 256/256 tests passed. Browser frame-rate benchmark and formal accessibility audit remain NW-05-07."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "semantic_command_api_ci",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47544160018",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47544160018",
+      "details": "Core syntax check passed and 256/256 core tests passed. Workspace syntax check passed and 14/14 workspace tests passed. Two initial workspace test assertions failed due to test setup assumptions; corrected stale-version fixture and invalid-relation fixture, then reran the complete workflow successfully. NW-05-03 remains in_progress because browser edit controls are not yet wired to the validated command API."
     }
   ],
   "change_log": [
