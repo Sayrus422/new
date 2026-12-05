@@ -10,7 +10,7 @@ Scope: CI-hosted Chromium smoke/E2E run; this is not a full WCAG conformance aud
 - Node.js: 22.23.5
 - Chromium: 161.0.8204.0 (headless)
 - GPU acceleration disabled by the smoke runner; results are not a GPU rendering benchmark.
-- Latest workflow: [47549528419](https://github.com/Sayrus422/new/actions/runs/47549528419); prior successful runs: [47549327692](https://github.com/Sayrus422/new/actions/runs/47549327692), [47548872312](https://github.com/Sayrus422/new/actions/runs/47548872312), [47548776795](https://github.com/Sayrus422/new/actions/runs/47548776795)
+- Latest workflow: [47549627979](https://github.com/Sayrus422/new/actions/runs/47549627979); prior successful runs: [47549528419](https://github.com/Sayrus422/new/actions/runs/47549528419), [47549327692](https://github.com/Sayrus422/new/actions/runs/47549327692), [47548872312](https://github.com/Sayrus422/new/actions/runs/47548872312)
 
 ## Verified browser behavior
 
@@ -30,15 +30,15 @@ Scope: CI-hosted Chromium smoke/E2E run; this is not a full WCAG conformance aud
 
 | Measurement | Result | Scope |
 |---|---:|---|
-| Graph import + list readiness | 211.3 ms (latest); 177.0 ms prior | 1,000 nodes, 0 relations, World lens; two CI runs, not a stable benchmark |
-| Relation-bearing graph readiness | 329.6 ms | 250 nodes, 500 relations, 750 listed elements; one CI run |
-| Dense relation-bearing graph readiness | 543.4 ms | 1,000 nodes, 2,000 relations, 3,000 listed elements; one CI run |
+| Graph import + list readiness | 211.3–252.5 ms | 1,000 nodes, 0 relations, World lens; two CI runs |
+| Relation-bearing graph readiness | 329.6–346.7 ms | 250 nodes, 500 relations, 750 listed elements; two CI runs |
+| Dense relation-bearing graph readiness | 543.4–681.7 ms | 1,000 nodes, 2,000 relations, 3,000 listed elements; two CI runs |
 | Mobile page horizontal overflow | none | 390 × 844 CSS-pixel viewport |
 | Tested footer text contrast | 4.84:1 | Footer foreground against body background only |
 | Browser runtime/console errors | 0 | Covered smoke path |
 | Failed network requests | 0 | Covered smoke path |
 
-These values are end-to-end file import/readiness measurements, not isolated canvas frame-times or sustained interaction benchmarks. Each relation-bearing case has only one measurement so far; the zero-relation 1,000-node case varied from 177.0 to 211.3 ms across two runs. Treat all figures as smoke measurements, not stable performance claims. Do not extrapolate them to larger graphs, different edge distributions, different hardware, or production builds.
+These values are end-to-end file import/readiness measurements, not isolated canvas frame-times or sustained interaction benchmarks. Two CI runs per case show measurable variability: 1,000/0 varied from 211.3 to 252.5 ms; 250/500 from 329.6 to 346.7 ms; 1,000/2,000 from 543.4 to 681.7 ms. Treat all figures as smoke measurements, not stable performance claims. Do not extrapolate them to larger graphs, different edge distributions, different hardware, or production builds.
 
 ## Accessibility findings and remaining work
 
@@ -59,7 +59,7 @@ Not yet verified; do not claim WCAG 2.2 AA conformance:
 - Contrast of every text, icon, disabled, hover, selected and focus state; the 4.84:1 result covers only the footer sample.
 - Full semantic audit of dynamically generated labels, error association, focus restoration and announcement quality.
 - Responsive layouts beyond the single 390 × 844 viewport.
-- Repeated performance samples, denser edge distributions, and sustained pan/zoom/render frame-time under load.
+- More repeated performance samples, denser and varied edge distributions, and sustained pan/zoom/render frame-time under load.
 
 ## Decision
 
