@@ -2,7 +2,7 @@ import { sampleModel } from "./sample-model.js";
 import {
   createWorkspaceSession, projectLens, resolveLensRelay, switchWorkspaceLens,
   selectWorkspaceElements, navigateWorkspaceSelection, zoomWorkspaceView,
-  panWorkspaceView, updateWorkspaceLensView
+  panWorkspaceView, updateWorkspaceLensView, buildWorkspaceSpatialIndex, queryWorkspaceSpatialIndex
 } from "./workspace.js";
 
 const lensMeta = {
@@ -19,7 +19,9 @@ const canvas = document.querySelector("#semantic-field");
 const ctx = canvas.getContext("2d");
 const wrap = document.querySelector("#field-wrap");
 const positions = new Map();
-let dragging = null, pointerMoved = false, searchTerm = "";
+let dragging = null, pointerMoved = false, searchTerm = "", spatialIndex = null;
+const relationIdsByNode = new Map();
+const projectionRelationIds = new Set();
 const palette = { intent:"#79d9c4",entity:"#8eb7ff",state:"#9eacff",transition:"#e2b875",constraint:"#e79aab",capability:"#c3a0f4",observation:"#83cbd8" };
 const relationPalette = { causes:"#71cbb8",permits:"#a3c6ff",requires:"#b0a5ed",blocks:"#e28b9b",transforms:"#d3b46e",observes:"#75c4d2",compensates:"#b9a1d9","depends-on":"#7f91a8" };
 const nodeById = new Map(model.nodes.map(node => [node.id,node]));
@@ -33,6 +35,13 @@ function makePositions(){
     const col=index%cols,row=Math.floor(index/cols);
     positions.set(node.id,{x:150+col*205+(row%2)*30,y:105+row*145});
   });
+  spatialIndex = buildWorkspaceSpatialIndex(positions, 256);
+  for (const relation of model.relations) {
+    for (const id of [relation.source, relation.target]) {
+      if (!relationIdsByNode.has(id)) relationIdsByNode.set(id, []);
+      relationIdsByNode.get(id).push(relation.id);
+    }
+  }
 }
 function resize(){
   const rect=wrap.getBoundingClientRect(),ratio=window.devicePixelRatio||1;
@@ -52,8 +61,15 @@ function draw(){
   ctx.strokeStyle="#263547";ctx.lineWidth=1;
   for(let x=0;x<w;x+=44){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}
   for(let y=0;y<h;y+=44){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}
-  const visible=new Set(projection.nodes.map(n=>n.id));
+  const view=currentView();
+  const visibleIds=queryWorkspaceSpatialIndex(spatialIndex,{minX:(0-view.panX)/view.zoom,minY:(0-view.panY)/view.zoom,maxX:(w-view.panX)/view.zoom,maxY:(h-view.panY)/view.zoom});
+  const visibleNodeIds=new Set(visibleIds);
+  const projectionNodeIds=new Set(projection.nodes.map(node=>node.id));
+  const projectionRelationIds=new Set(projection.relations.map(relation=>relation.id));
+  const candidateRelationIds=new Set();
+  for(const id of visibleIds)for(const relationId of relationIdsByNode.get(id)||[])if(projectionRelationIds.has(relationId))candidateRelationIds.add(relationId);
   for(const relation of projection.relations){
+    if(!candidateRelationIds.has(relation.id))continue;
     const a=pointFor(relation.source),b=pointFor(relation.target);if(!a||!b)continue;
     if((a.x<-100&&b.x<-100)||(a.x>w+100&&b.x>w+100)||(a.y<-100&&b.y<-100)||(a.y>h+100&&b.y>h+100))continue;
     const selected=currentSelection()===relation.id;
@@ -63,7 +79,9 @@ function draw(){
     ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x-size*Math.cos(angle-.45),b.y-size*Math.sin(angle-.45));ctx.lineTo(b.x-size*Math.cos(angle+.45),b.y-size*Math.sin(angle+.45));ctx.closePath();ctx.fill();
     const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;ctx.globalAlpha=.95;ctx.font=` ${Math.max(8,9*currentView().zoom)}px Segoe UI`;ctx.fillStyle="#a9b7c8";ctx.fillText(relation.type,mx+5,my-5);
   }
-  for(const node of projection.nodes){
+  for(const nodeId of visibleIds){
+    if(!projectionNodeIds.has(nodeId))continue;
+    const node=nodeById.get(nodeId);
     const p=pointFor(node.id);if(!p||p.x<-150||p.x>w+150||p.y<-70||p.y>h+70)continue;
     const focus=projection.focusIds.includes(node.id),selected=currentSelection()===node.id;
     const width=Math.max(112,Math.min(190,node.label.length*6.4+34))*Math.min(1.3,currentView().zoom);
