@@ -56,3 +56,5 @@ NeuroWeave не запрещает текст и код. Они остаются
 7. Безопасность, доступность и возможность ручного контроля — часть ядра.
 
 - [Interactive workspace contract](../../packages/neuro-weave-workspace/WORKSPACE.md)
+
+- [Interactive workspace prototype](../../packages/neuro-weave-workspace/README.md)
