@@ -369,3 +369,33 @@ test("reference backend validates entrypoint selection and operation bounds", ()
   assert.equal(executeIR(ir, { maxOperationCount: 0 }).diagnostics[0].code, "BACKEND_OPERATION_LIMIT_INVALID");
   assert.equal(executeIR(ir, { unknownOption: true }).diagnostics[0].code, "BACKEND_OPTIONS_INVALID");
 });
+
+
+test("reference backend blocks missing capability grants and runs after explicit grant", () => {
+  const model = createModel({
+    id: "reference-capability-model",
+    name: "Capability gate fixture",
+    nodes: [
+      createNode({ id: "intent-requires", type: "intent", label: "Requires permission" }),
+      createNode({ id: "capability-grant", type: "capability", label: "Explicit permission" })
+    ],
+    relations: [
+      createRelation({ id: "relation-requires", source: "intent-requires", target: "capability-grant", type: "requires" })
+    ]
+  });
+  const ir = lowerModelToIR(model).ir;
+  const blocked = executeIR(ir);
+  assert.equal(blocked.status, "blocked");
+  assert.equal(blocked.diagnostics[0].code, "BACKEND_CAPABILITY_DENIED");
+  const completed = executeIR(ir, { grantedCapabilities: ["capability-grant"] });
+  assert.equal(completed.status, "completed");
+  assert.deepEqual(completed.executedOperations.map(item => item.opcode),
+    ["capability.require", "relation.evaluate"]);
+  assert.equal(completed.summary.finalLogicalTick, 1);
+});
+
+test("reference backend capability manifest is immutable", () => {
+  const profile = getReferenceBackendCapabilities();
+  assert.equal(Object.isFrozen(profile), true);
+  assert.equal(Object.isFrozen(profile.supportedOpcodes), true);
+});
