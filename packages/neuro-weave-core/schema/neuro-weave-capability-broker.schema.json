@@ -1,0 +1,462 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vornexis.dev/neuro-weave/schemas/capability-broker-0.1.json",
+  "title": "NeuroWeave Capability Broker Contracts",
+  "description": "Untrusted requests, trusted grants and broker decisions. Model capability declarations are not grants.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/request"
+    },
+    {
+      "$ref": "#/$defs/grant"
+    },
+    {
+      "$ref": "#/$defs/decision"
+    }
+  ],
+  "$defs": {
+    "principal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "principalId",
+        "principalType"
+      ],
+      "properties": {
+        "principalId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "principalType": {
+          "enum": [
+            "human",
+            "service"
+          ]
+        }
+      }
+    },
+    "resource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "resourceType",
+        "resourceId"
+      ],
+      "properties": {
+        "resourceType": {
+          "enum": [
+            "file",
+            "directory",
+            "https-origin",
+            "process",
+            "device",
+            "service",
+            "account",
+            "project"
+          ]
+        },
+        "resourceId": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "maxUses",
+        "maxBytes",
+        "maxDurationMs",
+        "maxConcurrent",
+        "maxCost"
+      ],
+      "properties": {
+        "maxUses": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maxDurationMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxConcurrent": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxCost": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^(0|[1-9][0-9]*)(\\\\.[0-9]+)?$"
+        }
+      }
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "requestId",
+        "principalId",
+        "projectId",
+        "modelId",
+        "modelVersion",
+        "executionId",
+        "operationId",
+        "capabilityId",
+        "action",
+        "resource",
+        "effectClass",
+        "idempotencyKey",
+        "requestedAt",
+        "budget"
+      ],
+      "properties": {
+        "schema": {
+          "const": "neuro-weave/capability-request@0.1"
+        },
+        "requestId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "principalId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "projectId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "modelId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "modelVersion": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "executionId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "operationId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "capabilityId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^*]+$"
+        },
+        "resource": {
+          "$ref": "#/$defs/resource"
+        },
+        "effectClass": {
+          "enum": [
+            "read-local",
+            "write-local",
+            "read-network",
+            "write-network",
+            "process-exec",
+            "device-control",
+            "financial",
+            "irreversible"
+          ]
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "minLength": 1
+        },
+        "requestedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "budget": {
+          "$ref": "#/$defs/budget"
+        }
+      }
+    },
+    "grant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "grantId",
+        "issuer",
+        "subject",
+        "projectId",
+        "capabilityId",
+        "actions",
+        "resource",
+        "effectClass",
+        "confirmationRequired",
+        "issuedAt",
+        "expiresAt",
+        "policyId",
+        "policyRevision",
+        "budget",
+        "integrity"
+      ],
+      "properties": {
+        "schema": {
+          "const": "neuro-weave/capability-grant@0.1"
+        },
+        "grantId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "issuer": {
+          "$ref": "#/$defs/principal"
+        },
+        "subject": {
+          "$ref": "#/$defs/principal"
+        },
+        "projectId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "capabilityId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "actions": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[^*]+$"
+          }
+        },
+        "resource": {
+          "$ref": "#/$defs/resource"
+        },
+        "effectClass": {
+          "enum": [
+            "read-local",
+            "write-local",
+            "read-network",
+            "write-network",
+            "process-exec",
+            "device-control",
+            "financial",
+            "irreversible"
+          ]
+        },
+        "confirmationRequired": {
+          "type": "boolean"
+        },
+        "issuedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "policyId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "policyRevision": {
+          "type": "string",
+          "minLength": 1
+        },
+        "budget": {
+          "$ref": "#/$defs/budget"
+        },
+        "integrity": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "algorithm",
+            "keyId",
+            "signature"
+          ],
+          "properties": {
+            "algorithm": {
+              "const": "ed25519"
+            },
+            "keyId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "signature": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "lease": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requestId",
+        "principalId",
+        "projectId",
+        "modelVersion",
+        "operationId",
+        "action",
+        "resource",
+        "idempotencyKey",
+        "expiresAt",
+        "maxUses"
+      ],
+      "properties": {
+        "requestId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "principalId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "projectId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "modelVersion": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "operationId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1
+        },
+        "resource": {
+          "$ref": "#/$defs/resource"
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "maxUses": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "decisionId",
+        "requestId",
+        "outcome",
+        "reasonCode",
+        "policyId",
+        "policyRevision",
+        "decidedAt"
+      ],
+      "properties": {
+        "schema": {
+          "const": "neuro-weave/capability-decision@0.1"
+        },
+        "decisionId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "requestId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "outcome": {
+          "enum": [
+            "allow",
+            "deny",
+            "require-confirmation"
+          ]
+        },
+        "reasonCode": {
+          "type": "string",
+          "minLength": 1
+        },
+        "policyId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "policyRevision": {
+          "type": "string",
+          "minLength": 1
+        },
+        "decidedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "grantId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lease": {
+          "$ref": "#/$defs/lease"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "outcome": {
+                "const": "allow"
+              }
+            },
+            "required": [
+              "outcome"
+            ]
+          },
+          "then": {
+            "required": [
+              "grantId",
+              "lease"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "outcome": {
+                "enum": [
+                  "deny",
+                  "require-confirmation"
+                ]
+              }
+            },
+            "required": [
+              "outcome"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "lease"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}
