@@ -1,7 +1,7 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "PROGRESS",
-  "document_version": "1.5.4",
+  "document_version": "1.5.5",
   "schema_version": "neuro-weave/progress@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
@@ -1604,11 +1604,20 @@
     {
       "date": "2026-12-05",
       "kind": "windows_win02_startup_attributes",
-      "result": "pending",
+      "result": "windows_job_passed_full_run_pending",
       "workflow_name": "NeuroWeave Core",
       "workflow_run_id": 47560027147,
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47560027147",
-      "details": "Added RAII owner for InitializeProcThreadAttributeList/UpdateProcThreadAttribute/DeleteProcThreadAttributeList. SECURITY_CAPABILITIES points to the per-invocation AppContainer SID with no capabilities. Initial run 47559972702 failed at cargo fmt --check only; formatting corrected in commit b3c7112bc6357543917abb5b8286f290bcacf479. Corrected CI is pending."
+      "details": "Added RAII owner for InitializeProcThreadAttributeList/UpdateProcThreadAttribute/DeleteProcThreadAttributeList. SECURITY_CAPABILITIES points to the per-invocation AppContainer SID with no capabilities. Initial run 47559972702 failed at cargo fmt --check only; formatting corrected in commit b3c7112bc6357543917abb5b8286f290bcacf479. Corrected CI is pending. Windows supervisor job completed successfully, including cargo fmt --check and cargo test. Core, Runtime, Workspace, Browser and Plugin SDK also passed. Plugin Runner remains in progress; the overall workflow is not yet marked successful."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "windows_win02_appcontainer_profile",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": 47559674168,
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47559674168",
+      "details": "All 7 jobs passed. Windows supervisor job compiled and tested the AppContainer profile/SID creation primitive, including two unique zero-capability profiles and SID ownership."
     }
   ],
   "change_log": [
@@ -2579,6 +2588,14 @@
         "packages/neuro-weave-plugin-supervisor/src/appcontainer.rs"
       ],
       "verification": "Run 47559972702 stopped at rustfmt; formatting correction commit b3c7112bc6357543917abb5b8286f290bcacf479; corrected run 47560027147 pending."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "Подтверждена успешная Windows-проверка AppContainerLaunchAttributes: cargo fmt --check и cargo test прошли в job windows-supervisor-contract. В том же CI Core, Runtime, Workspace, Browser и Plugin SDK прошли; Plugin Runner ещё выполняется.",
+      "files": [
+        "packages/neuro-weave-plugin-supervisor/src/appcontainer.rs"
+      ],
+      "verification": "Windows job passed in run 47560027147; Plugin Runner pending, full workflow not yet green."
     }
   ],
   "status_vocabulary": {
@@ -2960,6 +2977,16 @@
         "packages/neuro-weave-plugin-supervisor/src/appcontainer.rs"
       ],
       "verification": "Windows compile/test pending in run 47560027147."
+    },
+    {
+      "date": "2026-12-05",
+      "task_id": "NW-07-04",
+      "status": "in_progress",
+      "change": "Windows CI подтвердил компиляцию и тест AppContainer STARTUPINFOEX attribute-list helper. Полный workflow ещё не завершён: ожидается Plugin Runner.",
+      "files": [
+        "packages/neuro-weave-plugin-supervisor/src/appcontainer.rs"
+      ],
+      "verification": "Windows supervisor job passed in run 47560027147; overall CI pending."
     }
   ]
 }
