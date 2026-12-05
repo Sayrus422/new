@@ -34,6 +34,10 @@ function issue(code, message, affectedIds = []) {
 function sameSet(left, right) {
   return JSON.stringify(sorted(left)) === JSON.stringify(sorted(right));
 }
+function sameContent(left, right) {
+  try { return contentDigest(left) === contentDigest(right); }
+  catch { return false; }
+}
 function matchesDigest(value, digest) {
   try { return typeof digest === "string" && contentDigest(value) === digest; }
   catch { return false; }
@@ -64,21 +68,21 @@ function validateCheckpointInternal(checkpoint, model, branchScenario, baseScena
       checkpoint.prefixSteps.length !== checkpoint.prefixStepIds.length ||
       checkpoint.prefixStepIds.some((id, index) => id !== checkpoint.prefixSteps[index]?.stepId) ||
       checkpoint.prefixSteps.length > branchScenario.when.length ||
-      contentDigest(checkpoint.prefixSteps) !== contentDigest(branchScenario.when.slice(0, checkpoint.prefixSteps.length))) {
+      !sameContent(checkpoint.prefixSteps, branchScenario.when.slice(0, checkpoint.prefixSteps.length))) {
     issues.push(issue("COUNTERFACTUAL_PREFIX_MISMATCH", "Branch scenario does not preserve the exact checkpoint prefix.", [branchScenario.id]));
   }
   if (!isRecord(checkpoint.scenarioOptions) ||
       !matchesDigest(checkpoint.scenarioOptions, contentDigest(branchScenario.options))) {
     issues.push(issue("COUNTERFACTUAL_SCENARIO_OPTIONS_MISMATCH", "Checkpoint scenario execution limits differ from the branch."));
   }
-  const expectedPrefix = contentDigest({
+  const expectedPrefixPayload = {
     modelDigest: checkpoint.modelDigest,
     simulationVersion: checkpoint.simulationVersion,
-    initialStateIds: sorted(checkpoint.initialStateIds ?? []),
+    initialStateIds: Array.isArray(checkpoint.initialStateIds) ? sorted(checkpoint.initialStateIds) : [],
     scenarioOptions: checkpoint.scenarioOptions,
-    prefixSteps: checkpoint.prefixSteps ?? []
-  });
-  if (checkpoint.prefixFingerprint !== expectedPrefix) {
+    prefixSteps: Array.isArray(checkpoint.prefixSteps) ? checkpoint.prefixSteps : []
+  };
+  if (!matchesDigest(expectedPrefixPayload, checkpoint.prefixFingerprint)) {
     issues.push(issue("COUNTERFACTUAL_PREFIX_FINGERPRINT_INVALID", "Checkpoint prefix fingerprint is invalid."));
   }
   if (!Array.isArray(checkpoint.activeStateIds) || !isRecord(checkpoint.stateActivationTicks) ||
@@ -298,7 +302,7 @@ export function simulateCounterfactualBranch(model, branch) {
     Number.isInteger(branch.sharedPrefix.length) &&
     branch.baseScenarioRef.digest === branch.checkpoint.baseScenarioDigest &&
     branch.sharedPrefix.length === branch.checkpoint.prefixSteps.length &&
-    matchesDigest(branch.sharedPrefix.stepIds, contentDigest(branch.checkpoint.prefixStepIds));
+    sameContent(branch.sharedPrefix.stepIds, branch.checkpoint.prefixStepIds);
   const canReuse = branch.sharedPrefix.reusable === true && scenarioIdentityMatches &&
     branchLineageMatches && checkpointValidation.valid;
   const simulation = canReuse
