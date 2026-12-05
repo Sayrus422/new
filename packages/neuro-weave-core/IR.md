@@ -90,7 +90,7 @@ Each relation guard/effect is represented independently; a transition with multi
 - `absent` — the source relation declares no guard/effect;
 - `resolved` — represented by a typed declarative expression/effect supported by the IR contract;
 - `unresolved` — retains source relation ID, source digest and a diagnostic reason code, but has no executable body;
-- `null` — no guard/effect was declared.
+- `absent` — the source relation declares no guard/effect.
 
 Each binding includes the exact source `relationId`. An unresolved guard or effect may be carried for analysis and explanation, but a backend cannot execute an operation that requires its resolution. No JavaScript, Python, shell, SQL or other arbitrary source text is executable IR 0.1.
 
