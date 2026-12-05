@@ -11,6 +11,7 @@ const expected = [
   "generateRemediationProposals", "reviewRemediationProposal", "validateRemediationProposal",
   "createScenario", "validateScenario",
   "createExecutionTrace", "validateExecutionTrace",
+  "buildEvidenceMap",
   "simulateScenario",
   "analyzeConstraintConflicts",
   "appendModelEvent", "buildAdjacency", "createMigrationRegistry",
