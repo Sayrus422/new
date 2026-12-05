@@ -12,6 +12,7 @@ const expected = [
   "createScenario", "validateScenario",
   "createExecutionTrace", "validateExecutionTrace",
   "buildEvidenceMap",
+  "createResourceProfile", "validateResourceProfile", "analyzeResourceBudget",
   "simulateScenario",
   "analyzeConstraintConflicts",
   "appendModelEvent", "buildAdjacency", "createMigrationRegistry",
