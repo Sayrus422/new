@@ -1,0 +1,2473 @@
+{
+  "project": "Vornexis NeuroWeave 2050",
+  "document": "PROGRESS",
+  "document_version": "1.3.3",
+  "schema_version": "neuro-weave/progress@1.0",
+  "language": "ru",
+  "branch": "feat/neuro-weave-2050-foundation",
+  "baseline_commit": "5ab8a99c2ebf8a804007f984ce8dfb28eb116832",
+  "last_updated": "2026-12-05",
+  "overall_status": "in_progress",
+  "overall_completion_percent": 74.19354838709677,
+  "calculation": {
+    "method": "completed_tasks / total_tasks * 100",
+    "completed_tasks": 44,
+    "total_tasks": 62,
+    "percent_exact": 70.96774193548387,
+    "note": "В знаменатель включены 3 исследовательские задачи NW-03-06—NW-03-08. NW-05-06 завершена; NW-05-07 остаётся in_progress: Chromium E2E foundation and initial performance/accessibility smoke verified, but comprehensive accessibility and broader performance gates remain open."
+  },
+  "baseline_evidence": {
+    "concept_documents": [
+      "research/neuro-weave-2050/README.md",
+      "research/neuro-weave-2050/MANIFESTO.md",
+      "research/neuro-weave-2050/ARCHITECTURE.md",
+      "research/neuro-weave-2050/ROADMAP.md",
+      "research/neuro-weave-2050/PROTOTYPE.md"
+    ],
+    "core_package": "packages/neuro-weave-core",
+    "implemented_capabilities": [
+      "Каноническая модель schema neuro-weave/model@0.1",
+      "Базовые типизированные узлы и отношения",
+      "Построение смежности и поиск пути",
+      "Обнаружение циклов",
+      "Базовая структурная и семантическая валидация",
+      "Начальные constraint kinds: requires-causal-path, requires-capability, max-retries",
+      "Intent Drift Radar 0.1: immutable Intent baselines, trace-backed causal witness drift and evidence-aware preservation status"
+    ],
+    "test_evidence": {
+      "unit_tests_passed": 8,
+      "unit_tests_total": 8,
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47521986767",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47521986767",
+      "result": "success",
+      "scope_note": "Успешный workflow проверил первый срез ядра. После него обновлялась документация; новые JSON-файлы ещё не проходили отдельную автоматическую проверку."
+    },
+    "schema_contract": {
+      "schema": "packages/neuro-weave-core/schema/neuro-weave-model.schema.json",
+      "compatibility": "packages/neuro-weave-core/schema/COMPATIBILITY.md",
+      "tests": "packages/neuro-weave-core/test/schema.test.js",
+      "standard": "JSON Schema Draft 2020-12",
+      "model_format": "neuro-weave/model@0.1",
+      "workflow_run_id": "47523872850",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47523872850",
+      "result": "success",
+      "note": "CI проверил синтаксис пакета и тесты контракта; тесты проверяют структуру схемы и согласованность словаря типов. Полноценный запуск внешнего JSON Schema validator пока не подключён."
+    },
+    "migration_registry": {
+      "source": "packages/neuro-weave-core/src/migrations.js",
+      "tests": "packages/neuro-weave-core/test/migrations.test.js",
+      "fixture": "packages/neuro-weave-core/test/fixtures/model-legacy.json",
+      "documentation": "packages/neuro-weave-core/MIGRATIONS.md",
+      "capabilities": [
+        "explicit directed migration registry",
+        "unique-path resolution",
+        "missing and ambiguous path errors",
+        "pure callback determinism check",
+        "recursive object and array data-loss detection",
+        "JSON Pointer loss diagnostics",
+        "optional target validation",
+        "source immutability"
+      ],
+      "production_migrations_registered": 0,
+      "note": "Нет ранее опубликованной production schema до model@0.1, поэтому реальные production migration edges намеренно не выдуманы. Тестовые schema identifiers используются только в fixture."
+    },
+    "provenance_history": {
+      "module": "packages/neuro-weave-core/src/history.js",
+      "schema": "packages/neuro-weave-core/schema/neuro-weave-history.schema.json",
+      "tests": "packages/neuro-weave-core/test/history.test.js",
+      "documentation": [
+        "packages/neuro-weave-core/HISTORY.md",
+        "research/neuro-weave-2050/ARCHITECTURE.md"
+      ],
+      "format": "neuro-weave/history@0.1",
+      "capabilities": [
+        "explicit actor identity and type",
+        "source provenance reference",
+        "canonical UTC timestamps",
+        "contiguous event sequence",
+        "baseVersion to modelVersion continuity",
+        "previousEventId chain linkage",
+        "before/after change records",
+        "immutable snapshots",
+        "strict JSON payload validation",
+        "stale version conflict detection"
+      ],
+      "limitations": [
+        "not cryptographically tamper-proof",
+        "automatic event replay and snapshot compaction not implemented",
+        "eventId and occurredAt supplied by caller"
+      ],
+      "workflow_run_id": "47524859763",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47524859763",
+      "result": "success",
+      "tests_passed": 41
+    },
+    "public_api": {
+      "contract": "packages/neuro-weave-core/API.md",
+      "tests": "packages/neuro-weave-core/test/api.test.js",
+      "shared_error": "packages/neuro-weave-core/src/errors.js",
+      "model_factory": "packages/neuro-weave-core/src/model.js",
+      "graph_api": "packages/neuro-weave-core/src/graph.js",
+      "validator": "packages/neuro-weave-core/src/validator.js",
+      "workflow_run_id": "47525403822",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47525403822",
+      "result": "success",
+      "tests_passed": 51,
+      "capabilities": [
+        "documented ESM export surface",
+        "shared NeuroWeaveError base",
+        "stable factory and graph error codes",
+        "strict model/node/relation field validation",
+        "strict JSON value checks",
+        "stable model validation issue codes",
+        "API export contract tests"
+      ]
+    },
+    "reachability": {
+      "module": "packages/neuro-weave-core/src/reachability.js",
+      "tests": "packages/neuro-weave-core/test/reachability.test.js",
+      "documentation": [
+        "packages/neuro-weave-core/REACHABILITY.md",
+        "packages/neuro-weave-core/API.md"
+      ],
+      "api": "analyzeReachability(model, { initialStateIds })",
+      "analysis_kind": "structural",
+      "semantics": {
+        "transition_activation_any": "OR: at least one source state must be reachable",
+        "transition_activation_all": "AND: every source state must be reachable"
+      },
+      "statuses": [
+        "indeterminate",
+        "invalid",
+        "incomplete",
+        "complete"
+      ],
+      "workflow_run_id": "47525805183",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47525805183",
+      "result": "success",
+      "tests_passed": 60,
+      "limitations": [
+        "guards and effects are not evaluated",
+        "no runtime or probabilistic execution claims",
+        "full causal path explanations are deferred to NW-02-03"
+      ]
+    },
+    "cycle_analysis": {
+      "module": "packages/neuro-weave-core/src/cycle-analysis.js",
+      "tests": "packages/neuro-weave-core/test/cycle-analysis.test.js",
+      "documentation": [
+        "packages/neuro-weave-core/CYCLES.md",
+        "packages/neuro-weave-core/API.md"
+      ],
+      "api": "analyzeCausalCycles(model)",
+      "algorithm": "Tarjan strongly connected components over causes relations",
+      "classifications": [
+        "bounded",
+        "termination-declared-unverified",
+        "unclassified",
+        "mixed",
+        "invalid-policy"
+      ],
+      "cycle_policy": {
+        "bounded_repeat": "{ kind: bounded-repeat, maxIterations: positive integer }",
+        "termination_declared": "{ kind: termination-declared, reference: non-empty evidence reference }"
+      },
+      "workflow_run_id": "47526035972",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47526035972",
+      "result": "success",
+      "tests_passed": 68,
+      "limitation": "termination-declared is an auditable declaration, not a proof; no cycle is labelled infinite solely because it exists."
+    },
+    "path_explanation": {
+      "module": "packages/neuro-weave-core/src/path-explanation.js",
+      "tests": "packages/neuro-weave-core/test/path-explanation.test.js",
+      "documentation": [
+        "packages/neuro-weave-core/PATHS.md",
+        "packages/neuro-weave-core/API.md"
+      ],
+      "api": "explainCausalPath(model, { from, to, relationTypes, maxAlternatives })",
+      "algorithm": "breadth-first shortest path with predecessor DAG and bounded shortest-path enumeration",
+      "default_relation_types": [
+        "causes"
+      ],
+      "tie_break": "lexicographic relation ID sequence",
+      "workflow_run_id": "47526413886",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47526413886",
+      "result": "success",
+      "tests_passed": 76,
+      "limitations": [
+        "structural route only; guards/effects are not evaluated",
+        "only shortest alternatives are returned",
+        "alternative count is capped"
+      ]
+    },
+    "impact_analysis": {
+      "module": "packages/neuro-weave-core/src/impact-analysis.js",
+      "tests": "packages/neuro-weave-core/test/impact-analysis.test.js",
+      "documentation": [
+        "packages/neuro-weave-core/IMPACT.md",
+        "packages/neuro-weave-core/API.md"
+      ],
+      "api": "analyzeImpact(model, { nodeId }) or analyzeImpact(model, { relationId })",
+      "default_dependency_types": [
+        "causes",
+        "depends-on",
+        "requires",
+        "transforms"
+      ],
+      "separately_reported": [
+        "constraints",
+        "observations"
+      ],
+      "workflow_run_id": "47526649642",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47526649642",
+      "result": "success",
+      "tests_passed": 83,
+      "limitations": [
+        "structural impact estimate, not runtime guarantee",
+        "does not execute guards or effects"
+      ]
+    },
+    "constraint_conflicts": {
+      "module": "packages/neuro-weave-core/src/constraint-conflicts.js",
+      "tests": "packages/neuro-weave-core/test/constraint-conflicts.test.js",
+      "documentation": [
+        "packages/neuro-weave-core/CONSTRAINTS.md",
+        "packages/neuro-weave-core/API.md"
+      ],
+      "api": "analyzeConstraintConflicts(model)",
+      "supported_rules": [
+        "requires-causal-path vs explicit blocks",
+        "requires-capability reference validity",
+        "max-retries non-negative integer"
+      ],
+      "statuses": [
+        "complete",
+        "incomplete",
+        "conflict",
+        "invalid"
+      ],
+      "guard_policy": "null guard is treated as unconditional; non-null guard is not evaluated and produces incomplete status when it controls all remaining paths",
+      "workflow_run_id": "47526915285",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47526915285",
+      "result": "success",
+      "tests_passed": 89,
+      "limitations": [
+        "does not evaluate guard expressions",
+        "does not infer conflicts from multiple max-retries values without defined scope semantics"
+      ]
+    },
+    "diagnostic_contract": {
+      "module": "packages/neuro-weave-core/src/diagnostics.js",
+      "tests": "packages/neuro-weave-core/test/diagnostics.test.js",
+      "documentation": "packages/neuro-weave-core/DIAGNOSTICS.md",
+      "public_exports": [
+        "createDiagnostic",
+        "normalizeDiagnostic",
+        "validateDiagnostic"
+      ],
+      "required_fields": [
+        "code",
+        "severity",
+        "explanation",
+        "affectedIds",
+        "trace:{nodeIds,relationIds}",
+        "remediation"
+      ],
+      "adapted_modules": [
+        "validator",
+        "reachability",
+        "cycle-analysis",
+        "path-explanation",
+        "impact-analysis",
+        "constraint-conflicts",
+        "migrations",
+        "history"
+      ],
+      "workflow_run_id": "47527264473",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47527264473",
+      "result": "success",
+      "tests_passed": 93
+    },
+    "remediation_proposals": {
+      "module": "packages/neuro-weave-core/src/remediation.js",
+      "schema": "packages/neuro-weave-core/schema/neuro-weave-remediation.schema.json",
+      "tests": "packages/neuro-weave-core/test/remediation.test.js",
+      "documentation": "packages/neuro-weave-core/REMEDIATION.md",
+      "exports": [
+        "generateRemediationProposals",
+        "reviewRemediationProposal",
+        "validateRemediationProposal"
+      ],
+      "statuses": [
+        "proposed",
+        "approved",
+        "rejected"
+      ],
+      "safety": [
+        "requiresApproval always true",
+        "proposedChanges constrained to empty array in schema 0.1",
+        "no apply/execution API",
+        "human reviewer and canonical timestamp required",
+        "proposal generation/review do not mutate model"
+      ],
+      "workflow_run_id": "47527675124",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47527675124",
+      "result": "success",
+      "tests_passed": 101
+    },
+    "adversarial_testing": {
+      "tests": "packages/neuro-weave-core/test/adversarial.test.js",
+      "cases": [
+        "reachability declaration-order invariance",
+        "180-state transition chain",
+        "SCC declaration-order invariance",
+        "300-node strongly connected component",
+        "shortest-path alternative truncation",
+        "path search in cyclic graph",
+        "impact traversal in cyclic graph",
+        "migration graph cycle termination",
+        "cyclic/sparse/non-finite JSON rejection",
+        "immutable remediation review"
+      ],
+      "workflow_run_id": "47527791650",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47527791650",
+      "result": "success",
+      "tests_passed": 111
+    },
+    "scenario_specification": {
+      "module": "packages/neuro-weave-core/src/scenario.js",
+      "schema": "packages/neuro-weave-core/schema/neuro-weave-scenario.schema.json",
+      "tests": "packages/neuro-weave-core/test/scenario.test.js",
+      "documentation": "packages/neuro-weave-core/SCENARIOS.md",
+      "api": [
+        "createScenario",
+        "validateScenario"
+      ],
+      "contract": {
+        "given": "explicit unique initialStateIds and JSON context",
+        "when": "ordered request-transition steps with monotonic logical ticks",
+        "then": "typed state/transition/diagnostic assertions",
+        "limits": [
+          "maxLogicalTicks",
+          "maxTransitionRequests"
+        ]
+      },
+      "workflow_run_id": "47528102406",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47528102406",
+      "result": "success",
+      "tests_passed": 120,
+      "limitation": "Scenario validation does not execute scenarios; simulation runtime is NW-03-02."
+    },
+    "simulation_engine": {
+      "module": "packages/neuro-weave-core/src/simulation.js",
+      "tests": "packages/neuro-weave-core/test/simulation.test.js",
+      "documentation": "packages/neuro-weave-core/SIMULATION.md",
+      "api": "simulateScenario(model, scenario)",
+      "semantics": [
+        "explicit initial states",
+        "state-to-transition-to-state causes topology",
+        "any/all activation",
+        "sequential same-tick requests",
+        "logical tick assertions",
+        "monotonic active state set",
+        "repeated transition requests recorded independently",
+        "deterministic causal witness certificates",
+        "unique state witnesses despite parallel relations",
+        "unconditional constraint block enforcement"
+      ],
+      "safety": [
+        "pure in-memory execution",
+        "no external side effects",
+        "no arbitrary code or eval",
+        "no wall-clock or random dependencies",
+        "model/scenario inputs remain unchanged",
+        "guard/effect/unsupported temporal semantics fail closed as indeterminate",
+        "missing capability grants never imply authorization",
+        "uncertainty propagates to affected assertions"
+      ],
+      "workflow_run_id": "47528820864",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47528820864",
+      "result": "success",
+      "tests_passed": 139,
+      "limitations": [
+        "guard and effect expressions are not evaluated",
+        "state deactivation is not part of simulation 0.1",
+        "capability grants are not represented in scenario 0.1",
+        "full immutable execution trace and timeline are NW-03-03",
+        "full uncertainty surface is proposed in NW-03-07",
+        "counterfactual branches reuse exact scenario prefixes; model-level interventions remain unsupported"
+      ],
+      "statuses": [
+        "passed",
+        "failed",
+        "indeterminate",
+        "invalid"
+      ],
+      "refinements": [
+        "minimal deterministic causal witness certificates for any/all activation",
+        "indeterminate status for guarded blocks, missing capability grants, and unsupported guard/effect/temporal semantics",
+        "assertions that depend on unresolved transitions remain indeterminate rather than false pass/fail"
+      ],
+      "latest_workflow_run_id": "47529568382",
+      "latest_workflow_url": "https://github.com/Sayrus422/new/actions/runs/47529568382",
+      "latest_result": "success",
+      "latest_tests_passed": 149
+    },
+    "execution_trace": {
+      "module": "packages/neuro-weave-core/src/trace.js",
+      "schema": "packages/neuro-weave-core/schema/neuro-weave-trace.schema.json",
+      "tests": "packages/neuro-weave-core/test/trace.test.js",
+      "documentation": "packages/neuro-weave-core/TRACE.md",
+      "exports": [
+        "createExecutionTrace",
+        "validateExecutionTrace"
+      ],
+      "attached_by": "packages/neuro-weave-core/src/simulation.js",
+      "event_kinds": [
+        "scenario-started",
+        "initial-state-active",
+        "transition-requested",
+        "transition-activated",
+        "transition-blocked",
+        "transition-indeterminate",
+        "state-activated",
+        "diagnostic-emitted",
+        "assertion-evaluated",
+        "scenario-completed"
+      ],
+      "guarantees": [
+        "immutable deep-frozen trace",
+        "deterministic event IDs and sequence",
+        "logical tick timeline",
+        "model/scenario provenance references",
+        "causal witness relation references",
+        "timeline exact event-order coverage",
+        "strict trace validator"
+      ],
+      "workflow_run_id": "47529568382",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47529568382",
+      "result": "success",
+      "tests_passed": 149,
+      "limitations": [
+        "trace records simulator evidence, not proof of real-world causality",
+        "unresolved semantics remain explicitly indeterminate"
+      ]
+    },
+    "intent_evidence_mapping": {
+      "module": "packages/neuro-weave-core/src/evidence.js",
+      "tests": "packages/neuro-weave-core/test/evidence.test.js",
+      "schema": "packages/neuro-weave-core/schema/neuro-weave-evidence-map.schema.json",
+      "documentation": "packages/neuro-weave-core/EVIDENCE.md",
+      "api": "buildEvidenceMap(model, { scenarios, simulations, links })",
+      "statuses": [
+        "covered",
+        "failed",
+        "indeterminate",
+        "unproven",
+        "invalid"
+      ],
+      "semantics": [
+        "Intent properties.acceptanceCriteria declares stable criterion IDs and descriptions",
+        "explicit evidence links bind Intent criteria to scenario Then assertion IDs",
+        "every assertion result must match an immutable assertion-evaluated trace event",
+        "missing evidence remains unproven",
+        "failed and indeterminate assertions remain distinct",
+        "optional criteria are excluded from required coverage denominator",
+        "invalid source versions, duplicate links, malformed references and trace/result mismatches are rejected"
+      ],
+      "workflow_run_id": "47530005869",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47530005869",
+      "result": "success",
+      "tests_passed": 161
+    },
+    "resource_shadow": {
+      "module": "packages/neuro-weave-core/src/resources.js",
+      "tests": "packages/neuro-weave-core/test/resources.test.js",
+      "schema": "packages/neuro-weave-core/schema/neuro-weave-resource-profile.schema.json",
+      "documentation": "packages/neuro-weave-core/RESOURCES.md",
+      "exports": [
+        "createResourceProfile",
+        "validateResourceProfile",
+        "analyzeResourceBudget"
+      ],
+      "dimensions": [
+        "cpu",
+        "memory",
+        "network",
+        "time",
+        "cost",
+        "energy",
+        "storage",
+        "custom"
+      ],
+      "provenance": [
+        "measured",
+        "estimated",
+        "assumed",
+        "unknown"
+      ],
+      "classifications": [
+        "within",
+        "exceeded",
+        "indeterminate",
+        "unproven",
+        "not-applicable",
+        "invalid"
+      ],
+      "semantics": [
+        "version-bound overlay profile, no canonical model mutation",
+        "interval arithmetic with conservative comparison",
+        "request-vs-activation charging policy",
+        "repeated trace events multiply per-event demand",
+        "explicit covered transition with no demand is zero demand",
+        "uncovered executed transition is unproven",
+        "unknown values remain indeterminate",
+        "no matching events are not-applicable"
+      ],
+      "workflow_run_id": "47530513301",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47530513301",
+      "result": "success",
+      "tests_passed": 173
+    },
+    "counterfactual_branch_lattice": {
+      "module": "packages/neuro-weave-core/src/counterfactual.js",
+      "fingerprint": "packages/neuro-weave-core/src/fingerprint.js",
+      "simulation_integration": "packages/neuro-weave-core/src/simulation.js",
+      "schema": "packages/neuro-weave-core/schema/neuro-weave-counterfactual-branch.schema.json",
+      "tests": "packages/neuro-weave-core/test/counterfactual.test.js",
+      "documentation": "packages/neuro-weave-core/COUNTERFACTUAL.md",
+      "exports": [
+        "createCounterfactualBranch",
+        "validateCounterfactualCheckpoint",
+        "simulateCounterfactualBranch",
+        "compareCounterfactualBranches"
+      ],
+      "interventions": [
+        "replace-initial-states",
+        "insert-transition-request",
+        "remove-transition-request",
+        "replace-transition-request"
+      ],
+      "checkpoint_identity": [
+        "canonical model SHA-256 content digest",
+        "base scenario digest",
+        "simulation semantics version",
+        "scenario execution limits",
+        "initial-state set",
+        "exact ordered scenario prefix",
+        "checkpoint content digest",
+        "branch lineage and intervention digest"
+      ],
+      "comparison": [
+        "first divergent step",
+        "final state delta",
+        "activated transition delta",
+        "Then assertion changes",
+        "diagnostic code delta",
+        "causal witness delta"
+      ],
+      "safety": [
+        "branch creation does not mutate base model or scenario",
+        "no arbitrary code or implicit model edits",
+        "checkpoint mismatch forces full simulation",
+        "no unsupported probability estimates"
+      ],
+      "workflow_run_id": "47532334880",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47532334880",
+      "result": "success",
+      "tests_passed": 187,
+      "limitations": [
+        "scenario-level interventions only; model-parameter interventions are not implemented",
+        "checkpoint is a local deterministic cache, not a signed or cryptographic proof",
+        "no probability or likelihood estimates",
+        "branch result comparison is limited to simulation 0.1 semantics"
+      ]
+    },
+    "uncertainty_surface": {
+      "module": "packages/neuro-weave-core/src/uncertainty.js",
+      "schema": "packages/neuro-weave-core/schema/neuro-weave-uncertainty-surface.schema.json",
+      "tests": "packages/neuro-weave-core/test/uncertainty.test.js",
+      "documentation": "packages/neuro-weave-core/UNCERTAINTY.md",
+      "api": "buildUncertaintySurface(model, sources?)",
+      "epistemic_states": [
+        "unknown",
+        "indeterminate",
+        "unproven",
+        "conflicting",
+        "stale"
+      ],
+      "source_domains": [
+        "execution",
+        "intent",
+        "resource",
+        "constraint"
+      ],
+      "propagation_semantics": {
+        "forward": [
+          "causes",
+          "permits",
+          "blocks",
+          "transforms"
+        ],
+        "reverse": [
+          "requires",
+          "depends-on"
+        ],
+        "excluded": [
+          "observes",
+          "compensates"
+        ]
+      },
+      "guarantees": [
+        "simulation result/trace coherence checks",
+        "exact trace-event joins for Intent evidence",
+        "stale simulation/evidence/resource analyses excluded from current claims",
+        "unknown capacity/demand separated from missing resource coverage",
+        "known failures and overruns are not relabelled as uncertainty",
+        "deterministic breadth-first propagation",
+        "explicit propagationTruncated flag",
+        "read-only aggregation and immutable output",
+        "no probability or confidence score",
+        "explicit true/false/unknown truth values for scenario assertions",
+        "every unknown assertion references one or more source uncertainty IDs"
+      ],
+      "limitations": [
+        "not a formal proof of downstream real-world effects",
+        "external telemetry and observations are not ingested yet",
+        "resource analysis profile itself is not cryptographically signed",
+        "observes and compensates propagation semantics are deferred"
+      ],
+      "latest_workflow_run_id": "47534737071",
+      "latest_workflow_url": "https://github.com/Sayrus422/new/actions/runs/47534737071",
+      "latest_result": "success",
+      "latest_tests_passed": 208,
+      "status": "completed"
+    },
+    "intent_drift_radar": {
+      "design": "packages/neuro-weave-core/INTENT-DRIFT.md",
+      "implementation": "packages/neuro-weave-core/src/intent-drift.js",
+      "baseline_schema": "packages/neuro-weave-core/schema/neuro-weave-intent-baseline.schema.json",
+      "result_schema": "packages/neuro-weave-core/schema/neuro-weave-intent-drift.schema.json",
+      "tests": "packages/neuro-weave-core/test/intent-drift.test.js",
+      "status": "completed",
+      "implementation_started": true,
+      "latest_workflow_run_id": "47536462540",
+      "latest_workflow_url": "https://github.com/Sayrus422/new/actions/runs/47536462540",
+      "latest_tests_passed": 223,
+      "fingerprints": [
+        "intent-contract",
+        "semantic-implementation",
+        "presentation",
+        "trace-backed-evidence"
+      ],
+      "statuses": [
+        "preserved",
+        "violated",
+        "unproven",
+        "out-of-scope"
+      ],
+      "guarantees": [
+        "immutable SHA-256 baseline with independent component fingerprint validation",
+        "exact model/scenario/simulation trace lineage required for linked evidence",
+        "causal witness certificates compared by stable scenario-step identity",
+        "presentation-only labels/known visual properties excluded from semantic fingerprint",
+        "criterion description changes become unproven until independently revalidated",
+        "unknown or missing evidence never becomes preserved"
+      ],
+      "limitations": [
+        "controlled user research experiments have not been conducted",
+        "JSON Schema documents are structurally tested but no external Draft 2020-12 validator is integrated",
+        "no natural-language equivalence or hidden dependency inference",
+        "out-of-scope classification uses the declared directed semantic region and is not proof of real-world independence",
+        "causal witness changes are review events, not automatic violations"
+      ]
+    },
+    "neuro_weave_ir": {
+      "specification": "packages/neuro-weave-core/IR.md",
+      "schema": "packages/neuro-weave-core/schema/neuro-weave-ir.schema.json",
+      "schema_tests": "packages/neuro-weave-core/test/ir-schema.test.js",
+      "status": "specification_completed",
+      "implementation_started": false,
+      "schema_identifier": "neuro-weave/ir@0.1",
+      "design": "Four-Rail IR",
+      "rails": [
+        "dataflow",
+        "execution-order",
+        "causal-justification",
+        "evidence-provenance"
+      ],
+      "guarantees": [
+        "typed symbols and operation ports",
+        "unresolved guard/effect/temporal semantics are explicit and fail closed",
+        "exact source model/scenario content identity",
+        "capability requirements are separate from authorization grants",
+        "resource dimensions, units, intervals and provenance are explicit",
+        "deterministic logical-tick scheduling contract",
+        "source maps, evidence obligations and observability mappings"
+      ],
+      "limitations": [
+        "no model-to-IR lowering compiler yet",
+        "no IR verifier or backend yet",
+        "no external Draft 2020-12 validator integrated; schema tests are structural",
+        "Four-Rail contribution is a research hypothesis, not a proven novelty claim"
+      ],
+      "latest_workflow_run_id": "47537103840",
+      "latest_workflow_url": "https://github.com/Sayrus422/new/actions/runs/47537103840",
+      "latest_tests_passed": 228
+    }
+  },
+  "phase_status": [
+    {
+      "phase_id": "NW-P0",
+      "status": "completed",
+      "note": "Этап 0 завершён: концепция, терминология, обзор смежных парадигм и план проверяемых исследований зафиксированы."
+    },
+    {
+      "phase_id": "NW-P1",
+      "status": "completed",
+      "note": "Этап P1 завершён: каноническая модель, JSON Schema, миграции, provenance/history и публичный API с единым контрактом ошибок реализованы и проверены."
+    },
+    {
+      "phase_id": "NW-P2",
+      "status": "completed",
+      "note": "Этап P2 закрыт: причинная достижимость, SCC, path explanation, impact, constraint conflicts, unified diagnostics, approval-gated remediation и adversarial tests прошли CI."
+    },
+    {
+      "phase_id": "NW-P3",
+      "status": "completed",
+      "note": "NW-03-01—NW-03-08 завершены: сценарии, симуляция, trace/evidence, ресурсы, counterfactual branches, uncertainty surface и Intent Drift Radar прошли CI."
+    },
+    {
+      "phase_id": "NW-P4",
+      "status": "completed",
+      "note": "Этап P4 завершён: IR, lowering, verifier, ограниченный reference backend и deterministic replay прошли CI."
+    },
+    {
+      "phase_id": "NW-P5",
+      "status": "in_progress",
+      "note": "NW-05-01—NW-05-06 завершены. NW-05-07: Chromium E2E, keyboard-only создание узла, Undo/Redo и focus restoration проходят CI; responsive smoke и первичные benchmarks пройдены для 1,000/0, 250/500 и 1,000/2,000 nodes/relations. Screen-reader, полный keyboard-only import workflow, comprehensive contrast, повторяемые stress/frame-time измерения остаются открытыми."
+    },
+    {
+      "phase_id": "NW-P6",
+      "status": "in_progress",
+      "note": "NW-06-01 и NW-06-02 завершены. Patch Proposal имеет строгую схему и runtime-валидацию; preview выполняет изолированный replay через semantic commands, строит diff/impact/constraint review и проверен в Chromium: активная модель не меняется. NW-06-03 начата: явное человеческое принятие/отклонение и контролируемое применение."
+    },
+    {
+      "phase_id": "NW-P7",
+      "status": "not_started"
+    },
+    {
+      "phase_id": "NW-P8",
+      "status": "not_started"
+    }
+  ],
+  "task_status": [
+    {
+      "task_id": "NW-00-01",
+      "status": "completed",
+      "evidence": "MANIFESTO.md и README.md"
+    },
+    {
+      "task_id": "NW-00-02",
+      "status": "completed",
+      "evidence": "Пять визуальных линз зафиксированы в концептуальных документах."
+    },
+    {
+      "task_id": "NW-00-03",
+      "status": "completed",
+      "evidence": "ARCHITECTURE.md"
+    },
+    {
+      "task_id": "NW-00-04",
+      "status": "completed",
+      "evidence": "PROTOTYPE.md"
+    },
+    {
+      "task_id": "NW-00-05",
+      "status": "completed",
+      "evidence": "research/neuro-weave-2050/GLOSSARY.md — терминология, границы понятий и правила именования."
+    },
+    {
+      "task_id": "NW-00-06",
+      "status": "completed",
+      "evidence": "research/neuro-weave-2050/RELATED-WORK.md — сравнение Scratch, LabVIEW, Node-RED, Unreal Blueprints, UML, W3C PROV и SCM с первичными ссылками."
+    },
+    {
+      "task_id": "NW-00-07",
+      "status": "completed",
+      "evidence": "research/neuro-weave-2050/RESEARCH-HYPOTHESES.md — 8 проверяемых гипотез с экспериментами, метриками и критериями опровержения."
+    },
+    {
+      "task_id": "NW-01-01",
+      "status": "completed",
+      "evidence": "packages/neuro-weave-core/package.json и src/index.js"
+    },
+    {
+      "task_id": "NW-01-02",
+      "status": "completed",
+      "evidence": "packages/neuro-weave-core/src/model.js"
+    },
+    {
+      "task_id": "NW-01-03",
+      "status": "completed",
+      "evidence": "packages/neuro-weave-core/src/graph.js"
+    },
+    {
+      "task_id": "NW-01-04",
+      "status": "completed",
+      "evidence": "packages/neuro-weave-core/src/validator.js"
+    },
+    {
+      "task_id": "NW-01-05",
+      "status": "completed",
+      "evidence": "8 unit tests в packages/neuro-weave-core/test/core.test.js"
+    },
+    {
+      "task_id": "NW-01-06",
+      "status": "completed",
+      "evidence": "GitHub Actions run 47521986767 success"
+    },
+    {
+      "task_id": "NW-01-07",
+      "status": "completed",
+      "evidence": "packages/neuro-weave-core/schema/neuro-weave-model.schema.json; schema/COMPATIBILITY.md; test/schema.test.js; GitHub Actions run 47523872850 success."
+    },
+    {
+      "task_id": "NW-01-08",
+      "status": "completed",
+      "evidence": "packages/neuro-weave-core/src/migrations.js; test/migrations.test.js; test/fixtures/model-legacy.json; MIGRATIONS.md; GitHub Actions run 47524362514 success."
+    },
+    {
+      "task_id": "NW-01-09",
+      "status": "completed",
+      "evidence": "packages/neuro-weave-core/src/history.js; schema/neuro-weave-history.schema.json; test/history.test.js; HISTORY.md; research/neuro-weave-2050/ARCHITECTURE.md; GitHub Actions run 47524859763 success (41/41 tests)."
+    },
+    {
+      "task_id": "NW-01-10",
+      "status": "completed",
+      "evidence": "packages/neuro-weave-core/API.md; test/api.test.js; src/errors.js; strict model factory and validator contracts; GitHub Actions run 47525403822 success (51/51 tests)."
+    },
+    {
+      "task_id": "NW-02-01",
+      "status": "completed",
+      "evidence": "packages/neuro-weave-core/src/reachability.js; test/reachability.test.js; REACHABILITY.md; API.md; GitHub Actions run 47525805183 success (60/60 tests)."
+    },
+    {
+      "task_id": "NW-02-02",
+      "status": "completed",
+      "evidence": "packages/neuro-weave-core/src/cycle-analysis.js; test/cycle-analysis.test.js; CYCLES.md; API.md; GitHub Actions run 47526035972 success (68/68 tests)."
+    },
+    {
+      "task_id": "NW-02-03",
+      "status": "completed",
+      "evidence": "packages/neuro-weave-core/src/path-explanation.js; test/path-explanation.test.js; PATHS.md; API.md; GitHub Actions run 47526413886 success (76/76 tests)."
+    },
+    {
+      "task_id": "NW-02-04",
+      "status": "completed",
+      "evidence": "packages/neuro-weave-core/src/impact-analysis.js; test/impact-analysis.test.js; IMPACT.md; API.md; GitHub Actions run 47526649642 success (83/83 tests)."
+    },
+    {
+      "task_id": "NW-02-05",
+      "status": "completed",
+      "evidence": "packages/neuro-weave-core/src/constraint-conflicts.js; test/constraint-conflicts.test.js; CONSTRAINTS.md; API.md; GitHub Actions run 47526915285 success (89/89 tests)."
+    },
+    {
+      "task_id": "NW-02-06",
+      "status": "completed",
+      "evidence": "packages/neuro-weave-core/src/diagnostics.js; test/diagnostics.test.js; DIAGNOSTICS.md; all model/analysis/migration/history diagnostic emitters adapted; GitHub Actions run 47527264473 success (93/93 tests)."
+    },
+    {
+      "task_id": "NW-02-07",
+      "status": "completed",
+      "evidence": "packages/neuro-weave-core/src/remediation.js; schema/neuro-weave-remediation.schema.json; test/remediation.test.js; REMEDIATION.md; GitHub Actions run 47527675124 success (101/101 tests)."
+    },
+    {
+      "task_id": "NW-02-08",
+      "status": "completed",
+      "evidence": "packages/neuro-weave-core/test/adversarial.test.js; GitHub Actions run 47527791650 success (111/111 tests)."
+    },
+    {
+      "task_id": "NW-03-01",
+      "status": "completed",
+      "evidence": "packages/neuro-weave-core/src/scenario.js; schema/neuro-weave-scenario.schema.json; test/scenario.test.js; SCENARIOS.md; GitHub Actions run 47528102406 success (120/120 tests)."
+    },
+    {
+      "task_id": "NW-03-02",
+      "status": "completed",
+      "evidence": "packages/neuro-weave-core/src/simulation.js; test/simulation.test.js; SIMULATION.md; Causal Witness Certificates; fail-closed indeterminate semantics; enforced unconditional blocks; capability guard; GitHub Actions run 47528820864 success (139/139 tests)."
+    },
+    {
+      "task_id": "NW-03-03",
+      "status": "completed",
+      "evidence": "packages/neuro-weave-core/src/trace.js; schema/neuro-weave-trace.schema.json; test/trace.test.js; TRACE.md; simulation.js attaches trace to every valid simulation; GitHub Actions run 47529568382 success (149/149 tests)."
+    },
+    {
+      "task_id": "NW-03-04",
+      "status": "completed",
+      "evidence": "packages/neuro-weave-core/src/evidence.js; test/evidence.test.js; schema/neuro-weave-evidence-map.schema.json; EVIDENCE.md; buildEvidenceMap maps Intent acceptance criteria to scenario assertion results and immutable trace events; CI run 47530005869 success (161/161 tests)."
+    },
+    {
+      "task_id": "NW-03-05",
+      "status": "completed",
+      "evidence": "packages/neuro-weave-core/src/resources.js; test/resources.test.js; schema/neuro-weave-resource-profile.schema.json; RESOURCES.md; createResourceProfile/validateResourceProfile/analyzeResourceBudget; interval arithmetic with provenance and explicit coverage; GitHub Actions run 47530513301 success (173/173 tests)."
+    },
+    {
+      "task_id": "NW-04-01",
+      "status": "completed",
+      "evidence": "NeuroWeave IR 0.1 specification and normative Draft 2020-12 schema published. Four-Rail design keeps dataflow, execution order, causal justification and evidence/provenance independently addressable. Contract covers typed symbols/ports, operation opcodes, guards/effects/temporal policies with explicit unresolved states, capabilities, resource intervals/units/provenance, evidence obligations, observability, source maps, deterministic logical scheduling, content identity and backend capability manifests. GitHub Actions run 47537103840: 228/228 tests passed. Schema is structurally tested; no external Draft 2020-12 validator is integrated."
+    },
+    {
+      "task_id": "NW-04-02",
+      "status": "completed",
+      "evidence": "Deterministic model-to-IR lowering implemented. Four-Rail operations, exact source model/scenario digests, source maps, typed resource overlays, unresolved guard/effect/temporal bindings, fail-closed validation and operation limits. API/IR/README documentation updated. GitHub Actions run 47539378663: syntax check success, 240/240 tests passed."
+    },
+    {
+      "task_id": "NW-04-03",
+      "status": "completed",
+      "evidence": "Standalone verifyIR(ir) implemented and exported. Checks IR 0.1 schema identity and content digest, closed top-level envelope, unique IDs, typed symbol/port links, operation contracts, dependency references and DAG cycles, causal bindings, capability symbols, entrypoints, source-map completeness, observability/evidence links, unresolved semantics and unknown resource bounds. Analysis-only IR remains non-executable. Input immutability and tamper detection covered. GitHub Actions run 47540614700: syntax check passed; 247/247 tests passed. Not a complete JSON Schema validator."
+    },
+    {
+      "task_id": "NW-04-04",
+      "status": "completed",
+      "evidence": "Restricted side-effect-free IR 0.1 reference backend implemented and exported. It verifies IR before execution; supports only state.read, capability.require, relation.evaluate and observation.record; rejects unsupported opcodes before execution; runs selected entrypoint dependency closures in deterministic topological order; enforces explicit capability grants and operation bounds; returns deterministic execution identity, logical events and source-map provenance. API/docs/tests updated. GitHub Actions run 47541765654: syntax check passed; 253/253 tests passed."
+    },
+    {
+      "task_id": "NW-04-05",
+      "status": "completed",
+      "evidence": "Deterministic replay implemented and exported: versioned neuro-weave/replay@0.1 envelope, content-addressed replay identity, execution digest binding exact IR/backend/config, full operation/value/event/tick/provenance record, strict envelope validation, tamper detection and deterministic replay reconstruction. Replay re-evaluates only the side-effect-free reference backend; no external I/O or effects are performed. GitHub Actions run 47542144787: syntax check passed; 256/256 tests passed."
+    },
+    {
+      "task_id": "NW-05-01",
+      "status": "completed",
+      "evidence": "Created VISUAL-ENVIRONMENT-UX.md with the five synchronized lens contracts, Lens Relay selection continuity, workspace shell and wireframes, command/version/history editing contract, inspector semantics, keyboard/accessibility requirements, separation of workspace presentation state from canonical model state, and first usable visual slice. README linked. Reviewed against current canonical model/IR/history/replay boundaries; no frontend implementation claimed."
+    },
+    {
+      "task_id": "NW-05-02",
+      "status": "completed",
+      "evidence": "Implemented packages/neuro-weave-workspace: canonical workspace session neuro-weave/workspace@0.1; five one-hop lens projections; Lens Relay preserving IDs across lenses and reporting contextual/out-of-scope selections; canvas field with pointer pan, wheel/toolbar zoom and grid spatial-index viewport queries; direct node/relation selection; keyboard navigation and 1–5 lens switching; accessible element list; read-only inspector; loopback static server and demo model. Presentation state is separate from semantic model. GitHub Actions run 47543731383: workspace 7/7 tests passed (including 10,000-position spatial query), core 256/256 passed; both syntax checks passed. Browser frame-rate benchmark and accessibility audit remain NW-05-07."
+    },
+    {
+      "task_id": "NW-05-03",
+      "status": "completed",
+      "evidence": "GitHub Actions run 47545795414: browser app syntax check and 27/27 workspace tests passed; core 256/256 passed. UI DOM contract test confirms all static app selectors exist in index.html and edit/create/delete handlers are wired. Manual interactive browser automation is not yet performed; it remains part of NW-05-07 validation."
+    },
+    {
+      "task_id": "NW-05-04",
+      "status": "completed",
+      "evidence": "GitHub Actions run 47545795414: workspace 27/27 and core 256/256 tests passed. Inspector renders explainWorkspaceElement output for selected canonical node/relation, including declared role, provenance, structural impact, linked constraints/capabilities and explicit limitations. Static DOM contract confirms semantic explanation container exists."
+    },
+    {
+      "task_id": "NW-05-05",
+      "status": "completed",
+      "evidence": "GitHub Actions run 47545795414: workspace 27/27 and core 256/256 tests passed. Browser UI exposes Undo/Redo, current-session event journal and status. Controller uses captured inverse/forward payloads, provenance-tagged compensation events, branch reconstruction and append-only history. Multi-step undo/redo regression test passes."
+    },
+    {
+      "task_id": "NW-05-06",
+      "status": "completed",
+      "evidence": "GitHub Actions run 47546944584: workspace syntax check passed and 37/37 tests passed; core syntax check passed and 256/256 tests passed. Coverage includes envelope round-trip, model/history SHA-256 integrity, separate presentation digest, export timestamp integrity, history reverse/forward consistency, deletion ordering, undo/redo history replay, malformed/unknown/version mismatch rejection, local storage adapters and schema references. Browser UI DOM wiring checks include Save/Export/Import controls. Manual browser E2E and performance/accessibility audit remain NW-05-07."
+    },
+    {
+      "task_id": "NW-05-07",
+      "status": "in_progress",
+      "evidence": "CI run 47550262809: browser/workspace/core jobs all success; workspace 37/37, core 256/256. Chromium E2E verified keyboard activation of the native import chooser: Enter on focused #import-project emitted Page.fileChooserOpened; selected test file was supplied by DevTools in headless CI, so native dialog navigation/selection is not yet verified. Automated DOM scan: 57 visible text-bearing elements, 0 default-state contrast failures, minimum computed 4.84:1; 19 interactive controls, 0 unnamed. 390x844 no overflow; browser errors/network failures 0. Graph import-to-list smoke: 1,000/0 141.2 ms; 250/500 202.9 ms; 1,000/2,000 395.9 ms. Screen-reader, non-default contrast states and sustained pan/zoom frame-time profiling remain open."
+    },
+    {
+      "task_id": "NW-06-01",
+      "status": "completed",
+      "evidence": "packages/neuro-weave-workspace/schema/neuro-weave-patch-proposal.schema.json; src/patch-proposals.js; test/patch-proposals.test.js; PATCH-PROPOSALS.md. GitHub Actions run 47551061327: workspace 42/42, core 256/256, Chromium browser E2E success."
+    },
+    {
+      "task_id": "NW-06-02",
+      "status": "completed",
+      "evidence": "src/patch-preview.js; app.js/index.html/styles.css; test/patch-preview.test.js; test/workspace-ui.test.js; browser-smoke.js. GitHub Actions run 47551524022: workspace 48/48, core 256/256, Chromium E2E success. Browser scenario imported proposal, rendered preview, and verified active MODEL 11 and canonical element list were unchanged."
+    },
+    {
+      "task_id": "NW-06-03",
+      "status": "in_progress",
+      "evidence": "Design/implementation pending: human review record, explicit accept/reject controls, accepted-only apply service, revalidation of base version/model/constraints and append-only history."
+    },
+    {
+      "task_id": "NW-06-04",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-06-05",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-06-06",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-07-01",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-07-02",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-07-03",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-07-04",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-07-05",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-07-06",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-08-01",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-08-02",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-08-03",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-08-04",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-08-05",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-03-06",
+      "status": "completed",
+      "evidence": "Counterfactual Branch Lattice 0.1: typed interventions, immutable branch snapshots, model/runtime/scenario/prefix-bound checkpoints, safe full-simulation fallback, first-divergence and causal-witness comparison; schema and tamper tests. CI run 47532334880: 187/187 tests passed."
+    },
+    {
+      "task_id": "NW-03-07",
+      "status": "completed",
+      "evidence": "Uncertainty Surface 0.1 completed: typed unknown/indeterminate/unproven/conflicting/stale states; explicit true/false/unknown assertion truth; each unknown assertion references source uncertainty IDs; trace/result and evidence-event coherence; direction-aware propagation; stale-source handling; decision blockers; bounded traversal. CI run 47534737071: 208/208 tests passed."
+    },
+    {
+      "task_id": "NW-03-08",
+      "status": "completed",
+      "evidence": "Intent Drift Radar 0.1 implemented: immutable SHA-256 baselines with internal fingerprint validation; separate contract, semantic, presentation and evidence fingerprints; stable criterion IDs; exact model/scenario/trace lineage checks; trace-backed causal witness comparison; criterion/semantic/resource drift events; preserved/violated/unproven/out-of-scope statuses. GitHub Actions run 47536462540: 223/223 tests passed. Controlled user research experiments remain outstanding."
+    }
+  ],
+  "current_focus": {
+    "phase_id": "NW-P6",
+    "task_id": "NW-06-03",
+    "next_action": "Реализовать reviewPatchProposal с обязательным человеческим reviewer и явным решением; добавить applyAcceptedPatchProposal, который повторно проверяет proposal/base version/history/семантику и возвращает новый model+append-only history только после принятия. Подключить Accept/Reject/Apply controls и проверить stale conflict и отказ до изменения active model.",
+    "blocked_by": []
+  },
+  "verification_log": [
+    {
+      "date": "2026-12-05",
+      "kind": "baseline_import",
+      "result": "recorded",
+      "details": "Состояние проекта перенесено в структурированный JSON-прогресс на основе существующих файлов и известного успешного CI run."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "research_foundation_documents",
+      "result": "recorded",
+      "details": "Созданы GLOSSARY.md, RELATED-WORK.md и RESEARCH-HYPOTHESES.md. Документы включают границы терминов, первичные источники, 8 опровержимых гипотез, протоколы и метрики. Эксперименты ещё не проводились."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "github_actions",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47522997043",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47522997043",
+      "details": "Syntax check и unit tests завершились успешно после добавления исследовательских документов и обновления реестра прогресса."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "model_schema_and_compatibility",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47523872850",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47523872850",
+      "details": "Добавлена JSON Schema Draft 2020-12 для neuro-weave/model@0.1, документированы правила совместимости; schema.test.js проверяет JSON Schema contract, vocabulary, strict object boundaries и supported constraint variants. GitHub Actions syntax check и unit tests завершились успешно."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "model_migration_registry",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47524362514",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47524362514",
+      "details": "Добавлен явный registry миграций с поиском уникального пути, проверкой детерминизма повторным вызовом, target validation, сохранением исходной модели, диагностикой потери object/array данных по JSON Pointer и provenance каждого diagnostic. GitHub Actions syntax check и unit tests завершились успешно."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "provenance_and_model_history",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47524859763",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47524859763",
+      "details": "Добавлен отдельный history@0.1 envelope, event schema, actor/provenance, canonical timestamps, contiguous sequence and version chain, before/after changes, immutable snapshots and strict JSON validation. Исправлен тестовый дефект duplicate event ID после неуспешных CI запусков; итоговый CI прошёл: 41/41 tests."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "public_api_stabilization",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47525403822",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47525403822",
+      "details": "Зафиксирован публичный ESM export surface и API.md; введён NeuroWeaveError, MigrationError/HistoryError наследуются от него; factory/graph errors имеют стабильные codes; validator согласован с основным schema contract и защищён от malformed collection members. GitHub Actions: 51/51 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "structural_reachability_analysis",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47525805183",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47525805183",
+      "details": "Добавлен analyzeReachability с явным initialStateIds, структурной моделью state->transition->state, activation any/all, fixed-point closure, deterministic sorted outputs, blocked transition explanations and state traces. Отсутствие start set даёт indeterminate; неполная семантика перехода даёт incomplete без ложных unreachable claims. CI: 60/60 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "scc_causal_cycle_classification",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47526035972",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47526035972",
+      "details": "Добавлен Tarjan SCC analyzer по causes relations, self-loop detection, bounded-repeat/termination-declared policy parsing, mixed/missing/invalid policy diagnostics. Termination declarations остаются unverified; циклы не объявляются бесконечными автоматически. CI: 68/68 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "explainable_causal_path_search",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47526413886",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47526413886",
+      "details": "Добавлен explainCausalPath: BFS shortest route, relation/node details, per-step rationale, bounded shortest alternatives, deterministic tie-break by relation ID, relation type filtering and explicit path diagnostics. CI: 76/76 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "dependency_impact_analysis",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47526649642",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47526649642",
+      "details": "Добавлен analyzeImpact для изменённого node или relation, downstream traversal по явному dependency relation set, отдельное обнаружение constraints и observations, объяснения причин включения и affected relation IDs. CI: 83/83 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "constraint_conflict_analysis",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47526915285",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47526915285",
+      "details": "Добавлен анализ requires-causal-path против unconditional blocks; альтернативные unblocked paths сохраняют constraint satisfied; non-null guards не интерпретируются и дают incomplete; supported capability/retry constraints проверяются формально. CI: 89/89 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "unified_diagnostic_contract",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47527264473",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47527264473",
+      "details": "Введён createDiagnostic/normalizeDiagnostic/validateDiagnostic. Все validator, causal analyzer, impact, constraint, migration и history diagnostics приведены к code/severity/explanation/affectedIds/trace/remediation. Trace нормализован к {nodeIds,relationIds}; сохранены совместимые message/elementIds aliases. CI: 93/93 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "approval_gated_remediation_proposals",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47527675124",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47527675124",
+      "details": "Добавлены deterministic remediation proposals, playbook hints, alternatives, risk/expected outcome, explicit reviewer approval/rejection, proposal validation and JSON Schema. proposedChanges is schema-constrained to empty in 0.1; no apply/execution API exists. CI: 101/101 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "causal_engine_adversarial_tests",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47527791650",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47527791650",
+      "details": "Добавлены adversarial/scale тесты для 180-state reachability chain, 300-node SCC, order invariance, cyclic path/impact traversal, shortest alternative truncation, migration graph cycles, JSON payload edge cases and immutable remediation review. CI: 111/111 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "given_when_then_scenario_contract",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47528102406",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47528102406",
+      "details": "Добавлены scenario@0.1 JSON Schema, createScenario/validateScenario, explicit initial states, typed request-transition steps, typed Then assertions, monotonic logical ticks, execution bounds and model cross-reference checks. Arbitrary scripts and wall-clock timing are excluded. CI: 120/120 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "deterministic_scenario_simulation",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47528554708",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47528554708",
+      "details": "Добавлен simulateScenario: Given initial states, ordered request-transition When steps, any/all input readiness, logical activation ticks, state/transition activation histories and Then assertions. Same-tick steps execute sequentially; repeated requests are distinct; no external effects; state endpoints deduplicated. CI: 132/132 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "causal_witness_and_uncertainty_simulation",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47528820864",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47528820864",
+      "details": "Усилена simulateScenario: causal witness certificates; deterministic minimal any/all witnesses; deduplication of parallel state relations; explicit indeterminate for guarded/effectful/unsupported temporal relations and missing capability grants; unconditional blocks enforced; uncertainty propagated to affected assertions. CI: 139/139 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "immutable_execution_trace_and_timeline",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47529465166",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47529465166",
+      "details": "Добавлены immutable neuro-weave/trace@0.1, typed event stream, deterministic event IDs, causal witness provenance, logical timeline, source-reference validation, schema and integrity-boundary documentation. Hardened timeline coverage against duplicate event IDs and missing events; CI: 148/148 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "immutable_execution_trace_and_timeline",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47529568382",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47529568382",
+      "details": "Добавлены trace@0.1 JSON Schema, createExecutionTrace/validateExecutionTrace, immutable deterministic event sequence, logical timeline, node/relation provenance, causal witness certificates, blocked/indeterminate event kinds, diagnostic and assertion events. Simulation now attaches trace to valid results. Trace validator enforces strict fields, reference validity, event order and timeline coverage. CI: 149/149 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "intent_to_evidence_mapping",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47530005869",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47530005869",
+      "details": "Добавлен buildEvidenceMap: Intent acceptanceCriteria → explicit links → scenario assertion results → immutable trace events. Статусы covered/failed/indeterminate/unproven/invalid, проверка версии модели, валидности trace, совпадения assertion status и trace event, optional criteria. CI: 161/161 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "resource_shadow_interval_analysis",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47530513301",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47530513301",
+      "details": "Добавлены version-bound resource profiles, dimensions/units, capacity and demand intervals, measured/estimated/assumed/unknown provenance, chargeOn requested/activated, explicit coverage, interval classifications and schema. Incomplete coverage remains unproven; unknowns remain indeterminate. CI: 173/173 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "counterfactual_branch_lattice",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47532334880",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47532334880",
+      "details": "Добавлены typed interventions, immutable branch/checkpoint, SHA-256 content identity, strict scenario/runtime/prefix validation, safe fallback to full simulation, first-divergence/state/assertion/diagnostic/causal-witness comparison, JSON Schema и tamper tests. CI: 187/187 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "uncertainty_surface_incremental_validation",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47534026917",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47534026917",
+      "details": "Uncertainty Surface 0.1 prototype: five epistemic states, source joins, trace/result consistency, direction-aware propagation, resource/evidence/constraint aggregation and bounded traversal. CI: 203/203 tests passed. NW-03-07 remains in progress."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "uncertainty_surface_hardening",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47534303704",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47534303704",
+      "details": "Усилена проверка согласованности simulation result и immutable trace; evidence links проверяются по точным trace events; добавлены stale evidence handling, capability/constraint/resource propagation, decision blocker deduplication и explicit truncation. CI: 204/204 tests passed. NW-03-07 остаётся in progress."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "uncertainty_surface_completion",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47534737071",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47534737071",
+      "details": "Завершён Uncertainty Surface 0.1: пять эпистемических статусов, true/false/unknown assertions, source uncertainty IDs для unknown assertions, строгая trace/evidence coherence, resource/constraint joins, directed propagation и explicit truncation. CI: 208/208 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "intent_drift_radar_completion",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47536462540",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47536462540",
+      "details": "NW-03-08 completed. Intent Drift Radar 0.1: immutable SHA-256 baselines; independent contract/semantic/presentation/evidence fingerprints; exact model/scenario/trace validation; trace-backed causal witness comparison; evidence-aware criterion statuses; semantic, contract, presentation and resource drift events. CI: syntax check passed, 223/223 tests passed. Controlled user research remains outstanding."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "neuro_weave_ir_specification",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47537103840",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47537103840",
+      "details": "NW-04-01 completed. Published Four-Rail IR 0.1 specification and Draft 2020-12 schema, including typed operations/ports, causal and execution rails, unresolved semantics, capabilities, resource units/provenance, evidence obligations, observability and deterministic scheduling. CI: 228/228 tests passed. External schema validator not integrated."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "model_to_ir_lowering_completion",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47539378663",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47539378663",
+      "details": "NW-04-02 completed. Deterministic fail-closed model-to-IR lowering with Four-Rail operations, source maps, scenario/resource bindings, unresolved semantics and operation bounds. Added tests for source-map completeness, dependency references, entrypoint references and unknown options. GitHub Actions syntax check passed; 240/240 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "ir_verifier_completion",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47540614700",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47540614700",
+      "details": "NW-04-03 completed. GitHub Actions syntax check passed and 247/247 unit tests passed. Verifies IR 0.1 content identity, closed envelope, typed references, operation dependencies/DAG, causal and capability bindings, source maps, entrypoints, evidence/observability and fail-closed readiness. Does not implement full JSON Schema Draft 2020-12 validation."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "reference_backend_completion",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47541765654",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47541765654",
+      "details": "NW-04-04 completed. Syntax check passed; 253/253 unit tests passed. Deterministic side-effect-free reference profile supports state.read, capability.require, relation.evaluate and observation.record; unsupported opcodes rejected."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "deterministic_replay_completion",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47542144787",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47542144787",
+      "details": "NW-04-05 completed. Syntax check passed; 256/256 unit tests passed. Deterministic replay envelope, execution digest, exact IR/backend/config binding, event and provenance verification, and replay reconstruction implemented. Scope is limited to the pure side-effect-free reference backend 0.1."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "five_lens_ux_architecture",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47542438044",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47542438044",
+      "details": "NW-05-01 UX specification committed. GitHub Actions core syntax check passed and 256/256 core tests passed. The UX deliverable is a reviewed design specification and text wireframes; it is not a frontend implementation and has no browser UI test yet."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "interactive_workspace_completion",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47543731383",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47543731383",
+      "details": "NW-05-02 completed. Workspace job syntax check passed and 7/7 tests passed, including spatial-index viewport query over 10,000 positioned elements. Core job syntax check passed and 256/256 tests passed. Browser frame-rate benchmark and formal accessibility audit remain NW-05-07."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "semantic_command_api_ci",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47544160018",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47544160018",
+      "details": "Core syntax check passed and 256/256 core tests passed. Workspace syntax check passed and 14/14 workspace tests passed. Two initial workspace test assertions failed due to test setup assumptions; corrected stale-version fixture and invalid-relation fixture, then reran the complete workflow successfully. NW-05-03 remains in_progress because browser edit controls are not yet wired to the validated command API."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "interactive_semantic_editor_ci",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47544416370",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47544416370",
+      "details": "Current branch head 63e421af568c919a268262e84df92859c157914f. Workspace syntax check passed; 14/14 workspace tests passed. Core syntax check passed; 256/256 core tests passed. Browser editing wired to applySemanticCommand; task NW-05-03 closed."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "semantic_inspector_explanation_ci",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47544731141",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47544731141",
+      "details": "Workspace syntax check passed and 19/19 tests passed. Core syntax check passed and 256/256 tests passed. Includes canonical demo fixture validation and explanation tests for nodes, relations, source refs, invalid targets and capability authorization boundary."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "semantic_workspace_editor_inspector_history_ui_ci",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47545795414",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47545795414",
+      "details": "Workspace syntax check passed and 27/27 tests passed, including two DOM wiring checks confirming all static app selectors resolve to HTML elements and create/edit/delete/undo/redo/history controls are present and wired. Core syntax check passed and 256/256 tests passed. Browser UI is integrated; manual browser E2E and formal accessibility/performance audit remain NW-05-07."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "versioned_project_persistence_ci",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47546944584",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47546944584",
+      "details": "Workspace syntax check passed; 37/37 workspace tests passed. Core syntax check passed; 256/256 core tests passed. Project envelope schema, model/history integrity, separate presentation integrity, history chain reconstruction, JSON round-trip, tamper rejection and local storage adapters verified. Static DOM wiring includes Save/Export/Import controls. Manual browser E2E remains NW-05-07."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "chromium_browser_e2e_and_initial_accessibility_performance_smoke",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47548776795",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47548776795",
+      "details": "Latest GitHub Actions run 47548776795 success: Chromium E2E covers node/relation CRUD, invalid input rejection, undo/redo, Lens Relay, local save/restore, JSON export/import and tamper rejection. Native Tab test reaches Export/Import/Add Node/Add Relation/Reset/search/zoom/canvas; native keyboard 3 switches to Causality. 1,000-node, zero-relation import-to-list readiness: 175.6 ms (prior CI run: 246.2 ms), Ubuntu 26.04, Node 22.23.5, Chromium 161; 390x844 no horizontal overflow; tested footer contrast 4.84:1; browser errors/network failures 0. Audit: research/neuro-weave-2050/BROWSER-ACCESSIBILITY-PERFORMANCE-AUDIT.md. Full keyboard editor/history, assistive-technology, comprehensive contrast and broader graph performance remain unverified."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "chromium_keyboard_editor_history_focus_e2e",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47549327692",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47549327692",
+      "details": "Browser job passed on Chromium 161. Native keyboard-only Tab/Enter opens the semantic editor, enters node label, submits, and restores focus to Add Node; Undo/Redo work by Enter and focus moves to an enabled history action when Redo becomes disabled. Full workflow success: workspace 37/37, core 256/256, browser E2E. 1,000-node, zero-relation import-to-list readiness 177.0 ms; mobile 390x844 no overflow; sampled footer contrast 4.84:1; browser runtime errors/network failures 0. This does not establish screen-reader support or WCAG 2.2 AA."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "chromium_relation_bearing_graph_benchmarks",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47549528419",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47549528419",
+      "details": "All browser/workspace/core jobs success; workspace 37/37 and core 256/256. Chromium 161 import-to-list readiness: 1,000 nodes/0 relations 211.3 ms; 250 nodes/500 relations 329.6 ms (750 list elements); 1,000 nodes/2,000 relations 543.4 ms (3,000 list elements). Responsive 390x844 no horizontal overflow; sampled footer contrast 4.84:1; browser errors/network failures 0. Relation-bearing timings are single-run smoke measurements, not stable frame-time benchmarks."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "chromium_repeatability_and_relation_benchmark",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47549627979",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47549627979",
+      "details": "All browser/workspace/core jobs success; workspace 37/37 and core 256/256. Keyboard-only editor create, focus restoration and Undo/Redo passed. Second sample for each import-to-list case: 1,000/0 nodes/relations 252.5 ms; 250/500 346.7 ms; 1,000/2,000 681.7 ms. Combined two-run ranges: 211.3–252.5, 329.6–346.7 and 543.4–681.7 ms respectively. 390x844 no overflow; sampled footer contrast 4.84:1; browser errors/network failures 0. Not a stable performance or frame-time claim."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "chromium_third_sample_graph_benchmark",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47549737935",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47549737935",
+      "details": "All browser/workspace/core jobs success; workspace 37/37 and core 256/256. Keyboard-only editor create, focus restoration and Undo/Redo passed. Third import-to-list sample: 1,000/0 nodes/relations 169.1 ms; 250/500 230.7 ms; 1,000/2,000 469.6 ms. Three-run ranges: 169.1–252.5, 230.7–346.7 and 469.6–681.7 ms respectively. 390x844 no overflow; sampled footer contrast 4.84:1; browser errors/network failures 0. Not a stable performance or frame-time claim."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "browser_accessibility_name_and_contrast_scan",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47550122928",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47550122928",
+      "details": "All browser/workspace/core jobs success. Automated Chromium DOM scan: 57 visible text-bearing elements, 0 contrast failures, minimum computed ratio 4.84:1; 19 interactive controls and 0 unnamed. Initial run identified two decorative separators at 3.34:1; updated .field-hint separator color to #91a6ba and reran successfully. This nearest-opaque-ancestor scan covers default rendered state only and does not establish WCAG conformance. Workspace/core suites remain 37/37 and 256/256."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "keyboard_native_file_chooser_activation",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47550262809",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47550262809",
+      "details": "All browser/workspace/core jobs success. Keyboard-focused Import input and Enter caused Chromium Page.fileChooserOpened. The native chooser was intercepted in headless CI and test file selection was automated through DevTools; this proves keyboard activation/opening, not OS dialog navigation/selection. Workspace/core suites 37/37 and 256/256. Default-state accessibility scan: 57 text elements, 0 contrast failures, minimum 4.84:1; 19 controls, 0 unnamed. Import-to-list: 1,000/0 141.2 ms; 250/500 202.9 ms; 1,000/2,000 395.9 ms. No browser/network errors."
+    }
+  ],
+  "change_log": [
+    {
+      "date": "2026-12-05",
+      "change": "Создана исходная структура планирования и учёта прогресса.",
+      "files": [
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "change": "Синхронизирован реестр статусов со всеми задачами дорожной карты; добавлены записи planned для будущих задач.",
+      "files": [
+        "research/neuro-weave-2050/PROGRESS.json"
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "change": "Завершён этап P0: добавлены терминологический словарь, сравнительный обзор и план исследовательских гипотез.",
+      "files": [
+        "research/neuro-weave-2050/GLOSSARY.md",
+        "research/neuro-weave-2050/RELATED-WORK.md",
+        "research/neuro-weave-2050/RESEARCH-HYPOTHESES.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "change": "Подтверждён GitHub Actions run #12: syntax check и unit tests успешны.",
+      "files": [
+        ".github/workflows/neuro-weave-core.yml"
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "change": "Добавлен формальный JSON Schema контракт 0.1 и правила совместимости версий; NW-01-07 закрыта после успешного CI.",
+      "files": [
+        "packages/neuro-weave-core/schema/neuro-weave-model.schema.json",
+        "packages/neuro-weave-core/schema/COMPATIBILITY.md",
+        "packages/neuro-weave-core/test/schema.test.js",
+        "packages/neuro-weave-core/README.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-01-08 завершена: реализован реестр миграций и тестовые fixtures; реальные production edges не добавлялись, поскольку более ранняя опубликованная схема отсутствует.",
+      "files": [
+        "packages/neuro-weave-core/src/migrations.js",
+        "packages/neuro-weave-core/test/migrations.test.js",
+        "packages/neuro-weave-core/test/fixtures/model-legacy.json",
+        "packages/neuro-weave-core/MIGRATIONS.md",
+        "packages/neuro-weave-core/src/index.js",
+        "packages/neuro-weave-core/package.json",
+        "packages/neuro-weave-core/README.md"
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-01-09 завершена: provenance и append-only модельная история вынесены в отдельный history@0.1 контракт без изменения model@0.1.",
+      "files": [
+        "packages/neuro-weave-core/src/history.js",
+        "packages/neuro-weave-core/schema/neuro-weave-history.schema.json",
+        "packages/neuro-weave-core/test/history.test.js",
+        "packages/neuro-weave-core/HISTORY.md",
+        "packages/neuro-weave-core/README.md",
+        "research/neuro-weave-2050/ARCHITECTURE.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-01-10 завершена, этап NW-P1 закрыт. Публичный API и контракт ошибок документированы и покрыты тестами; начат NW-P2 Causal Intelligence Engine.",
+      "files": [
+        "packages/neuro-weave-core/API.md",
+        "packages/neuro-weave-core/test/api.test.js",
+        "packages/neuro-weave-core/src/errors.js",
+        "packages/neuro-weave-core/src/model.js",
+        "packages/neuro-weave-core/src/graph.js",
+        "packages/neuro-weave-core/src/validator.js",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-02-01 завершена: добавлен структурный анализ достижимости по явно заданным начальным состояниям.",
+      "files": [
+        "packages/neuro-weave-core/src/reachability.js",
+        "packages/neuro-weave-core/test/reachability.test.js",
+        "packages/neuro-weave-core/REACHABILITY.md",
+        "packages/neuro-weave-core/API.md",
+        "packages/neuro-weave-core/README.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-02-02 завершена: добавлен SCC-анализ причинных циклов с осторожной классификацией политик повторения/завершения.",
+      "files": [
+        "packages/neuro-weave-core/src/cycle-analysis.js",
+        "packages/neuro-weave-core/test/cycle-analysis.test.js",
+        "packages/neuro-weave-core/CYCLES.md",
+        "packages/neuro-weave-core/API.md",
+        "packages/neuro-weave-core/README.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-02-03 завершена: добавлено объяснение кратчайших причинных путей и детерминированный вывод альтернатив.",
+      "files": [
+        "packages/neuro-weave-core/src/path-explanation.js",
+        "packages/neuro-weave-core/test/path-explanation.test.js",
+        "packages/neuro-weave-core/PATHS.md",
+        "packages/neuro-weave-core/API.md",
+        "packages/neuro-weave-core/README.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-02-04 завершена: реализован структурный impact analysis с отдельными результатами для downstream nodes, constraints и observations.",
+      "files": [
+        "packages/neuro-weave-core/src/impact-analysis.js",
+        "packages/neuro-weave-core/test/impact-analysis.test.js",
+        "packages/neuro-weave-core/IMPACT.md",
+        "packages/neuro-weave-core/API.md",
+        "packages/neuro-weave-core/README.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-02-05 завершена: реализован формальный анализ противоречий required causal paths и explicit block relations без исполнения произвольных выражений.",
+      "files": [
+        "packages/neuro-weave-core/src/constraint-conflicts.js",
+        "packages/neuro-weave-core/test/constraint-conflicts.test.js",
+        "packages/neuro-weave-core/CONSTRAINTS.md",
+        "packages/neuro-weave-core/API.md",
+        "packages/neuro-weave-core/README.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-02-06 завершена: введён единый контракт диагностик и адаптированы все публичные анализаторы, миграции и history validation.",
+      "files": [
+        "packages/neuro-weave-core/src/diagnostics.js",
+        "packages/neuro-weave-core/test/diagnostics.test.js",
+        "packages/neuro-weave-core/DIAGNOSTICS.md",
+        "packages/neuro-weave-core/src/validator.js",
+        "packages/neuro-weave-core/src/reachability.js",
+        "packages/neuro-weave-core/src/cycle-analysis.js",
+        "packages/neuro-weave-core/src/path-explanation.js",
+        "packages/neuro-weave-core/src/impact-analysis.js",
+        "packages/neuro-weave-core/src/constraint-conflicts.js",
+        "packages/neuro-weave-core/src/migrations.js",
+        "packages/neuro-weave-core/src/history.js",
+        "packages/neuro-weave-core/API.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-02-07 завершена: добавлены review-only remediation proposals с обязательным human approval; автоматическое применение патчей отсутствует.",
+      "files": [
+        "packages/neuro-weave-core/src/remediation.js",
+        "packages/neuro-weave-core/schema/neuro-weave-remediation.schema.json",
+        "packages/neuro-weave-core/test/remediation.test.js",
+        "packages/neuro-weave-core/REMEDIATION.md",
+        "packages/neuro-weave-core/API.md",
+        "packages/neuro-weave-core/README.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-02-08 завершена; этап NW-P2 Causal Intelligence Engine закрыт после 111 успешных тестов. Начат NW-P3 Scenario Simulation и Evidence.",
+      "files": [
+        "packages/neuro-weave-core/test/adversarial.test.js",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-03-01 завершена: формализован детерминированный Given/When/Then scenario contract; выполнение сценариев остаётся отдельной задачей.",
+      "files": [
+        "packages/neuro-weave-core/src/scenario.js",
+        "packages/neuro-weave-core/schema/neuro-weave-scenario.schema.json",
+        "packages/neuro-weave-core/test/scenario.test.js",
+        "packages/neuro-weave-core/SCENARIOS.md",
+        "packages/neuro-weave-core/API.md",
+        "packages/neuro-weave-core/README.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-03-02 завершена: реализована детерминированная side-effect-free scenario simulation.",
+      "files": [
+        "packages/neuro-weave-core/src/simulation.js",
+        "packages/neuro-weave-core/test/simulation.test.js",
+        "packages/neuro-weave-core/SIMULATION.md",
+        "packages/neuro-weave-core/API.md",
+        "packages/neuro-weave-core/README.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-03-02 уточнена и усилена: Causal Witness Certificates, fail-closed uncertainty and constraint/capability semantics. Добавлены три исследовательских направления: Counterfactual Branch Lattice, Uncertainty Surface, Intent Drift Radar.",
+      "files": [
+        "packages/neuro-weave-core/src/simulation.js",
+        "packages/neuro-weave-core/test/simulation.test.js",
+        "packages/neuro-weave-core/SIMULATION.md",
+        "research/neuro-weave-2050/NOVEL-MECHANISMS.md",
+        "research/neuro-weave-2050/ARCHITECTURE.md",
+        "research/neuro-weave-2050/RESEARCH-HYPOTHESES.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-03-03 завершена: создан immutable execution trace с логической временной шкалой, causal provenance и проверкой полноты/порядка событий.",
+      "files": [
+        "packages/neuro-weave-core/src/trace.js",
+        "packages/neuro-weave-core/test/trace.test.js",
+        "packages/neuro-weave-core/schema/neuro-weave-trace.schema.json",
+        "packages/neuro-weave-core/TRACE.md",
+        "packages/neuro-weave-core/API.md",
+        "packages/neuro-weave-core/README.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-03-03 завершена: simulation results теперь содержат immutable trace@0.1 и logical timeline; причинные witnesses и uncertainty остаются прослеживаемыми.",
+      "files": [
+        "packages/neuro-weave-core/src/trace.js",
+        "packages/neuro-weave-core/schema/neuro-weave-trace.schema.json",
+        "packages/neuro-weave-core/test/trace.test.js",
+        "packages/neuro-weave-core/TRACE.md",
+        "packages/neuro-weave-core/src/simulation.js",
+        "packages/neuro-weave-core/API.md",
+        "packages/neuro-weave-core/README.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-03-04 завершена: реализовано сопоставление критериев Intent с assertions и immutable trace evidence; отсутствующее доказательство не считается успехом.",
+      "files": [
+        "packages/neuro-weave-core/src/evidence.js",
+        "packages/neuro-weave-core/test/evidence.test.js",
+        "packages/neuro-weave-core/schema/neuro-weave-evidence-map.schema.json",
+        "packages/neuro-weave-core/EVIDENCE.md",
+        "packages/neuro-weave-core/API.md",
+        "packages/neuro-weave-core/README.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-03-05 завершена: реализован Resource Shadow с интервальными бюджетами и явной достоверностью данных; missing coverage не считается нулевым потреблением.",
+      "files": [
+        "packages/neuro-weave-core/src/resources.js",
+        "packages/neuro-weave-core/test/resources.test.js",
+        "packages/neuro-weave-core/schema/neuro-weave-resource-profile.schema.json",
+        "packages/neuro-weave-core/RESOURCES.md",
+        "packages/neuro-weave-core/API.md",
+        "packages/neuro-weave-core/README.md",
+        "research/neuro-weave-2050/NOVEL-MECHANISMS.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-03-06 завершена: реализована Counterfactual Branch Lattice. Альтернативные сценарии строятся через типизированные вмешательства; неизменённые префиксы переиспользуются только при совпадении полного набора контрольных отпечатков; сравнение показывает первое расхождение, дельты состояний, assertions, diagnostics и причинных свидетельств.",
+      "files": [
+        "packages/neuro-weave-core/src/fingerprint.js",
+        "packages/neuro-weave-core/src/counterfactual.js",
+        "packages/neuro-weave-core/src/simulation.js",
+        "packages/neuro-weave-core/schema/neuro-weave-counterfactual-branch.schema.json",
+        "packages/neuro-weave-core/test/counterfactual.test.js",
+        "packages/neuro-weave-core/COUNTERFACTUAL.md",
+        "packages/neuro-weave-core/API.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47532334880: syntax check success, 187/187 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "Начата NW-03-07: создан Uncertainty Surface как отдельный эпистемический слой. Он разделяет unknown/indeterminate/unproven/conflicting/stale, связывает выводы с текущими trace и model/scenario revisions, распространяет неопределённость по направленным семантическим зависимостям и явно сообщает об усечении обхода.",
+      "files": [
+        "packages/neuro-weave-core/src/uncertainty.js",
+        "packages/neuro-weave-core/schema/neuro-weave-uncertainty-surface.schema.json",
+        "packages/neuro-weave-core/test/uncertainty.test.js",
+        "packages/neuro-weave-core/UNCERTAINTY.md",
+        "packages/neuro-weave-core/src/index.js",
+        "packages/neuro-weave-core/API.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47534026917: syntax check success, 203/203 tests passed. Task remains in progress."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "Усилен Uncertainty Surface: недоверенные simulation result поля сверяются с immutable trace; Intent evidence принимается только при совпадении текущего traceId и assertion-evaluated event; неизвестные ресурсные значения и неполное покрытие представлены отдельными причинами; добавлены распространение через requires/blocks и дедупликация decision blockers.",
+      "files": [
+        "packages/neuro-weave-core/src/uncertainty.js",
+        "packages/neuro-weave-core/test/uncertainty.test.js",
+        "packages/neuro-weave-core/UNCERTAINTY.md",
+        "research/neuro-weave-2050/NOVEL-MECHANISMS.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47534303704: syntax check success, 204/204 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-03-07 завершена: Uncertainty Surface теперь публикует true/false/unknown для каждого assertion, а каждое unknown assertion связано с источниками неопределённости. Завершена проверка trace/result coherence, stale joins, cyclic propagation, deterministic IDs, resource causes and blocker deduplication. Начата архитектура NW-03-08 Intent Drift Radar.",
+      "files": [
+        "packages/neuro-weave-core/src/uncertainty.js",
+        "packages/neuro-weave-core/schema/neuro-weave-uncertainty-surface.schema.json",
+        "packages/neuro-weave-core/test/uncertainty.test.js",
+        "packages/neuro-weave-core/UNCERTAINTY.md",
+        "packages/neuro-weave-core/INTENT-DRIFT.md",
+        "research/neuro-weave-2050/NOVEL-MECHANISMS.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47534737071: syntax check success, 208/208 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "Завершён Intent Drift Radar 0.1. Добавлены immutable Intent baselines, SHA-256 identity/fingerprints, отдельные contract/semantic/presentation/evidence слои, exact trace lineage, causal-witness comparison, критерийная переоценка и статусы preserved/violated/unproven/out-of-scope. Начат NW-P4 NeuroWeave IR.",
+      "files": [
+        "packages/neuro-weave-core/src/intent-drift.js",
+        "packages/neuro-weave-core/schema/neuro-weave-intent-baseline.schema.json",
+        "packages/neuro-weave-core/schema/neuro-weave-intent-drift.schema.json",
+        "packages/neuro-weave-core/test/intent-drift.test.js",
+        "packages/neuro-weave-core/INTENT-DRIFT.md",
+        "research/neuro-weave-2050/NOVEL-MECHANISMS.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47536462540: syntax check success, 223/223 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "Завершена спецификация NeuroWeave IR 0.1. Зафиксирован Four-Rail контракт: dataflow, execution order, causal justification, evidence/provenance; добавлены типы, операции, эффекты, capability boundary, resource units/intervals, unresolved semantics, observability, source maps и deterministic scheduling. Начат NW-04-02 model-to-IR lowering.",
+      "files": [
+        "packages/neuro-weave-core/IR.md",
+        "packages/neuro-weave-core/schema/neuro-weave-ir.schema.json",
+        "packages/neuro-weave-core/test/ir-schema.test.js",
+        "research/neuro-weave-2050/ARCHITECTURE.md",
+        "research/neuro-weave-2050/NOVEL-MECHANISMS.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47537103840: syntax check success, 228/228 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-04-02 completed: implemented deterministic fail-closed model-to-IR lowering with Four-Rail operation records, source maps, scenario/resource bindings, unresolved semantic preservation and structured diagnostics. Added source-map/dependency/entrypoint integrity tests and corrected public API/IR status documentation.",
+      "files": [
+        "packages/neuro-weave-core/src/lowering.js",
+        "packages/neuro-weave-core/test/lowering.test.js",
+        "packages/neuro-weave-core/API.md",
+        "packages/neuro-weave-core/IR.md",
+        "packages/neuro-weave-core/README.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47539378663: syntax check passed; 240/240 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-04-03 implementation started: added fail-closed IR 0.1 verifier, content-addressed identity verification, dependency DAG checks, typed reference/capability/source-map/evidence validation, executable readiness gating, tests and API documentation. CI verification pending.",
+      "files": [
+        "packages/neuro-weave-core/src/ir-verifier.js",
+        "packages/neuro-weave-core/test/lowering.test.js",
+        "packages/neuro-weave-core/src/index.js",
+        "packages/neuro-weave-core/package.json",
+        "packages/neuro-weave-core/API.md",
+        "packages/neuro-weave-core/IR.md",
+        "packages/neuro-weave-core/README.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "Pending GitHub Actions run; do not mark NW-04-03 completed until syntax and full tests pass."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-04-03 completed: standalone fail-closed IR verifier validates content-addressed identity, closed IR envelope, type/port references, operation and entrypoint identity, execution DAG, causal/capability references, source maps, observability/evidence, deterministic policy and unresolved semantics/resource readiness. Added adversarial tests for cycles, dangling references, tampering and input immutability.",
+      "files": [
+        "packages/neuro-weave-core/src/ir-verifier.js",
+        "packages/neuro-weave-core/test/lowering.test.js",
+        "packages/neuro-weave-core/src/index.js",
+        "packages/neuro-weave-core/package.json",
+        "packages/neuro-weave-core/API.md",
+        "packages/neuro-weave-core/IR.md",
+        "packages/neuro-weave-core/README.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47540614700: syntax check passed; 247/247 tests passed. Semantic verifier only; no full Draft 2020-12 validator claim."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-04-04 implementation started: added restricted side-effect-free IR 0.1 reference backend with deterministic topological scheduling, explicit capability grants, fail-closed opcode allowlist, operation bounds, provenance-linked results and public API; added tests and backend specification. CI pending.",
+      "files": [
+        "packages/neuro-weave-core/src/reference-backend.js",
+        "packages/neuro-weave-core/test/lowering.test.js",
+        "packages/neuro-weave-core/src/index.js",
+        "packages/neuro-weave-core/package.json",
+        "packages/neuro-weave-core/REFERENCE-BACKEND.md",
+        "packages/neuro-weave-core/API.md",
+        "packages/neuro-weave-core/IR.md",
+        "packages/neuro-weave-core/README.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "Pending GitHub Actions syntax and full test suite; do not mark completed until green."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-04-04 validation refinement: corrected the public ESM export contract for executeIR/getReferenceBackendCapabilities; added capability-denial/explicit-grant coverage and immutable manifest coverage; froze the manifest opcode list and aligned finalLogicalTick with zero-based event ticks. Initial CI had 250 passing tests and one export-contract failure; rerun pending.",
+      "files": [
+        "packages/neuro-weave-core/src/reference-backend.js",
+        "packages/neuro-weave-core/test/lowering.test.js",
+        "packages/neuro-weave-core/test/api.test.js",
+        "packages/neuro-weave-core/API.md",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "Initial run 47541427749: syntax check passed; 250 tests passed and 1 API export test failed. Fixes committed; awaiting rerun."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-04-04 completed: restricted side-effect-free reference backend verifies IR before execution, supports four explicit opcodes, rejects unsupported opcodes, schedules selected dependency closures deterministically, enforces capability grants and operation limits, and emits deterministic provenance-linked results. Added public exports, API contract, backend specification and adversarial tests.",
+      "files": [
+        "packages/neuro-weave-core/src/reference-backend.js",
+        "packages/neuro-weave-core/test/lowering.test.js",
+        "packages/neuro-weave-core/test/api.test.js",
+        "packages/neuro-weave-core/src/index.js",
+        "packages/neuro-weave-core/package.json",
+        "packages/neuro-weave-core/REFERENCE-BACKEND.md",
+        "packages/neuro-weave-core/API.md",
+        "packages/neuro-weave-core/IR.md",
+        "packages/neuro-weave-core/README.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47541765654: syntax check passed; 253/253 tests passed. Reference backend remains side-effect-free and intentionally does not implement transition/effect execution."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-04-05 implementation started: added execution digests/config binding to reference results; added versioned neuro-weave/replay@0.1 envelopes, replay identity/digest validation and deterministic pure-profile reconstruction; added tests and replay specification. CI pending.",
+      "files": [
+        "packages/neuro-weave-core/src/reference-backend.js",
+        "packages/neuro-weave-core/src/replay.js",
+        "packages/neuro-weave-core/src/index.js",
+        "packages/neuro-weave-core/test/lowering.test.js",
+        "packages/neuro-weave-core/test/api.test.js",
+        "packages/neuro-weave-core/package.json",
+        "packages/neuro-weave-core/REPLAY.md",
+        "packages/neuro-weave-core/REFERENCE-BACKEND.md",
+        "packages/neuro-weave-core/API.md",
+        "packages/neuro-weave-core/IR.md",
+        "packages/neuro-weave-core/README.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "Pending GitHub Actions syntax check and full test suite; do not mark completed until green."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-04-05 completed: introduced versioned content-addressed deterministic replay records, exact IR/backend/execution-config binding, execution and replay digests, strict envelope validation, full result/event/provenance equivalence checks and replay reconstruction using only the side-effect-free reference backend. Added tamper, divergence, blocked-run and API export tests plus normative documentation.",
+      "files": [
+        "packages/neuro-weave-core/src/reference-backend.js",
+        "packages/neuro-weave-core/src/replay.js",
+        "packages/neuro-weave-core/src/index.js",
+        "packages/neuro-weave-core/test/lowering.test.js",
+        "packages/neuro-weave-core/test/api.test.js",
+        "packages/neuro-weave-core/package.json",
+        "packages/neuro-weave-core/REPLAY.md",
+        "packages/neuro-weave-core/REFERENCE-BACKEND.md",
+        "packages/neuro-weave-core/API.md",
+        "packages/neuro-weave-core/IR.md",
+        "packages/neuro-weave-core/README.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47542144787: syntax check passed; 256/256 tests passed. Replay guarantee is scoped to the side-effect-free reference backend 0.1."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-05-01 completed: specified the five-lens UX as synchronized projections over one canonical model; defined Lens Relay, shared canonical selection, lens-local camera/layout state, command-based validated editing, inspector, text wireframes, keyboard/accessibility contract and the first usable visual slice. Documentation-only; no frontend implementation claimed.",
+      "files": [
+        "research/neuro-weave-2050/VISUAL-ENVIRONMENT-UX.md",
+        "research/neuro-weave-2050/README.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "Reviewed specification against canonical model, history, IR, verifier, backend and replay contracts. JSON roadmap/progress parsed before commit; no UI runtime test applies to this design-only task."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-05-01 documentation verification: core CI remained green after the five-lens UX specification and README link were committed. Clarified that the next tasks are actual interactive workspace implementation, not completed UI.",
+      "files": [
+        "research/neuro-weave-2050/VISUAL-ENVIRONMENT-UX.md",
+        "research/neuro-weave-2050/README.md",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47542438044: syntax check passed; 256/256 core tests passed. No browser UI exists yet."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-05-02 implementation started: created the zero-dependency interactive workspace package, framework-independent workspace session/projection API, five lens adapters, Lens Relay, canvas field with pan/zoom and offscreen culling, keyboard navigation, accessible element list, read-only inspector and sample project. Added workspace CI job; verification pending.",
+      "files": [
+        "packages/neuro-weave-workspace/src/workspace.js",
+        "packages/neuro-weave-workspace/test/workspace.test.js",
+        "packages/neuro-weave-workspace/sample-model.js",
+        "packages/neuro-weave-workspace/index.html",
+        "packages/neuro-weave-workspace/styles.css",
+        "packages/neuro-weave-workspace/app.js",
+        "packages/neuro-weave-workspace/server.js",
+        "packages/neuro-weave-workspace/package.json",
+        "packages/neuro-weave-workspace/README.md",
+        ".github/workflows/neuro-weave-core.yml"
+      ],
+      "verification": "Pending GitHub Actions syntax checks and test suite for core and workspace packages."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-05-02 completed: implemented the first interactive five-lens workspace prototype, separate version-pinned presentation session, canonical-ID projections and Lens Relay, pointer pan/zoom, keyboard selection/lens switching, accessible element list, read-only inspector and grid spatial index. Added a 10,000-position viewport query test and expanded CI to validate core and workspace packages.",
+      "files": [
+        "packages/neuro-weave-workspace/src/workspace.js",
+        "packages/neuro-weave-workspace/test/workspace.test.js",
+        "packages/neuro-weave-workspace/sample-model.js",
+        "packages/neuro-weave-workspace/index.html",
+        "packages/neuro-weave-workspace/styles.css",
+        "packages/neuro-weave-workspace/app.js",
+        "packages/neuro-weave-workspace/server.js",
+        "packages/neuro-weave-workspace/package.json",
+        "packages/neuro-weave-workspace/README.md",
+        "packages/neuro-weave-workspace/WORKSPACE.md",
+        ".github/workflows/neuro-weave-core.yml",
+        "research/neuro-weave-2050/README.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47543731383: workspace syntax check passed; 7/7 workspace tests passed; core syntax check passed; 256/256 core tests passed. Browser frame-rate benchmark and formal accessibility audit are deferred to NW-05-07."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-05-03 completed: integrated validated semantic commands into the browser workspace. Added node/relation create and edit forms, delete confirmation, visible validation status, model-version updates, rebuilt ID/spatial indexes, refreshed all lens projections and append-only in-memory history. Durable persistence and undo/redo remain separate roadmap tasks.",
+      "files": [
+        "packages/neuro-weave-workspace/src/commands.js",
+        "packages/neuro-weave-workspace/app.js",
+        "packages/neuro-weave-workspace/index.html",
+        "packages/neuro-weave-workspace/styles.css",
+        "packages/neuro-weave-workspace/README.md",
+        "packages/neuro-weave-workspace/WORKSPACE.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47544416370: workspace syntax check passed; 14/14 workspace tests passed; core syntax check passed; 256/256 core tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-05-04 completed: added explainWorkspaceElement and integrated semantic inspector details. Explanations are bound to canonical IDs and include declared node/relation role, provenance, incoming/outgoing relations, linked constraints/capabilities, structural impact and constraint analysis diagnostics/status. Explicitly states structural-only limitations, unevaluated guards/effects and capability-not-authorization. Corrected demo max-retries constraint fixture to canonical {kind,value} and added validation regression test.",
+      "files": [
+        "packages/neuro-weave-workspace/src/explanation.js",
+        "packages/neuro-weave-workspace/test/explanation.test.js",
+        "packages/neuro-weave-workspace/app.js",
+        "packages/neuro-weave-workspace/index.html",
+        "packages/neuro-weave-workspace/styles.css",
+        "packages/neuro-weave-workspace/sample-model.js",
+        "packages/neuro-weave-workspace/WORKSPACE.md",
+        "packages/neuro-weave-workspace/package.json",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47544731141: workspace 19/19 tests passed; core 256/256 tests passed; syntax checks passed."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "Progress audit: API-level command, explanation and undo/redo work is present and CI-tested, but browser UI wiring is not yet verified in the current branch. Corrected roadmap/progress statuses so NW-05-03—NW-05-05 remain in_progress rather than overstating completion. Current verified latest CI run 47544882791 passes 24/24 workspace and 256/256 core tests; this is contract/API verification, not browser interaction verification.",
+      "files": [
+        "packages/neuro-weave-workspace/src/commands.js",
+        "packages/neuro-weave-workspace/src/explanation.js",
+        "packages/neuro-weave-workspace/src/command-history.js",
+        "packages/neuro-weave-workspace/test/commands.test.js",
+        "packages/neuro-weave-workspace/test/explanation.test.js",
+        "packages/neuro-weave-workspace/test/command-history.test.js",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47544882791: workspace 24/24 tests, core 256/256 tests, syntax checks passed. Browser UI wiring is explicitly not claimed."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "Completed NW-05-03, NW-05-04 and NW-05-05 after integrating the semantic editor, explanation inspector and append-only history controls into app.js/index.html. Corrected multi-step undo inversion and added replayable branch markers. Added static UI wiring checks and refreshed workspace docs. Also corrected NW-P4 phase status to completed; all five P4 tasks are completed.",
+      "files": [
+        "packages/neuro-weave-workspace/app.js",
+        "packages/neuro-weave-workspace/index.html",
+        "packages/neuro-weave-workspace/styles.css",
+        "packages/neuro-weave-workspace/src/command-history.js",
+        "packages/neuro-weave-workspace/test/command-history.test.js",
+        "packages/neuro-weave-workspace/test/workspace-ui.test.js",
+        "packages/neuro-weave-workspace/package.json",
+        "packages/neuro-weave-workspace/README.md",
+        "packages/neuro-weave-workspace/WORKSPACE.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47545795414: workspace 27/27, core 256/256, syntax checks passed. Browser E2E not yet manually performed; NW-05-07 owns end-to-end usability/accessibility/performance verification."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "Completed NW-05-06: published project envelope v1 schema and format spec, canonical model/history SHA-256 integrity plus independent presentation-state integrity, bidirectional event-chain consistency verification, browser JSON import/export, per-model localStorage save and last-project restore. Added round-trip, tamper, malformed envelope, event divergence, deletion ordering, undo/redo replay, local storage and schema tests.",
+      "files": [
+        "packages/neuro-weave-workspace/src/project-store.js",
+        "packages/neuro-weave-workspace/schema/neuro-weave-project.schema.json",
+        "packages/neuro-weave-workspace/PROJECT-FORMAT.md",
+        "packages/neuro-weave-workspace/test/project-store.test.js",
+        "packages/neuro-weave-workspace/app.js",
+        "packages/neuro-weave-workspace/index.html",
+        "packages/neuro-weave-workspace/styles.css",
+        "packages/neuro-weave-workspace/README.md",
+        "packages/neuro-weave-workspace/WORKSPACE.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47546944584: workspace 37/37 tests passed, core 256/256 tests passed, syntax checks passed. Manual browser E2E remains NW-05-07."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "Fixed local server favicon 403 that caused false-positive browser network errors. Kept project import file input keyboard-focusable instead of display:none; expanded Chromium smoke to use native Tab navigation and a native keyboard lens-switch event. Added measured audit report. NW-05-07 remains in_progress because editor/history keyboard completion, screen-reader checks, full contrast audit and broader graph benchmarks are not yet verified.",
+      "files": [
+        "packages/neuro-weave-workspace/server.js",
+        "packages/neuro-weave-workspace/styles.css",
+        "packages/neuro-weave-workspace/scripts/browser-smoke.js",
+        "research/neuro-weave-2050/BROWSER-ACCESSIBILITY-PERFORMANCE-AUDIT.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "Latest GitHub Actions run 47548776795 success: browser E2E, core 256/256, workspace 37/37. 1,000-node zero-relation import-to-list readiness 175.6 ms (prior run 246.2 ms); 390x844 no horizontal overflow; sampled footer contrast 4.84:1; browser errors/network failures 0. Full keyboard editor/history, screen-reader, comprehensive contrast and broader performance remain outstanding."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "Extended browser accessibility smoke with keyboard-only node creation and Undo/Redo. Added editor focus entry and return on save/cancel, plus fallback focus when a history action becomes disabled. Verified all three CI jobs. NW-05-07 remains in_progress because real assistive technology, comprehensive contrast, keyboard-only file import and relation-heavy graph performance remain unverified.",
+      "files": [
+        "packages/neuro-weave-workspace/app.js",
+        "packages/neuro-weave-workspace/scripts/browser-smoke.js",
+        "research/neuro-weave-2050/BROWSER-ACCESSIBILITY-PERFORMANCE-AUDIT.md",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47549327692: browser, workspace and core jobs completed successfully; 37/37 workspace tests and 256/256 core tests passed. Browser E2E passed keyboard editor, focus restoration, Undo/Redo, import/export/tamper rejection, local restore and Lens Relay. 1,000-node zero-relation import-to-list readiness 177.0 ms; mobile no overflow; sampled footer contrast 4.84:1; zero browser errors/network failures."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "Expanded Chromium graph benchmark from a single 1,000-node/no-relation case to deterministic 1,000/0, 250/500 and 1,000/2,000 node/relation cases. Recorded import-to-list readiness and explicitly scoped results as single-run smoke measurements. NW-05-07 remains in_progress pending assistive technology, comprehensive contrast, keyboard-only import and repeatable frame-time stress tests.",
+      "files": [
+        "packages/neuro-weave-workspace/scripts/browser-smoke.js",
+        "research/neuro-weave-2050/BROWSER-ACCESSIBILITY-PERFORMANCE-AUDIT.md",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47549528419: all three jobs success; workspace 37/37 and core 256/256. Chromium E2E passed. Import-to-list readiness 211.3 ms for 1,000/0, 329.6 ms for 250/500, and 543.4 ms for 1,000/2,000 nodes/relations. No horizontal overflow; 0 browser errors and network failures."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "Repeated all three browser import-to-list benchmark cases in a second CI run and recorded ranges instead of presenting single-run timings. All three CI jobs passed again. Performance remains smoke-level; sustained rendering/frame-time and broader edge distributions remain open.",
+      "files": [
+        "packages/neuro-weave-workspace/scripts/browser-smoke.js",
+        "research/neuro-weave-2050/BROWSER-ACCESSIBILITY-PERFORMANCE-AUDIT.md",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47549627979: browser/workspace/core success; workspace 37/37 and core 256/256. Second benchmark sample 1,000/0 252.5 ms, 250/500 346.7 ms, 1,000/2,000 681.7 ms. Two-run ranges documented in audit."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "Collected a third CI sample for each browser graph benchmark case and updated the audit with three-run variability ranges. Keyboard E2E and all unit suites remained green. NW-05-07 remains open for real assistive technology, comprehensive contrast, keyboard-only import and sustained frame-time profiling.",
+      "files": [
+        "research/neuro-weave-2050/BROWSER-ACCESSIBILITY-PERFORMANCE-AUDIT.md",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47549737935: browser/workspace/core success; workspace 37/37 and core 256/256. Third sample 1,000/0 169.1 ms, 250/500 230.7 ms, 1,000/2,000 469.6 ms. Three-run ranges documented."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "Added a browser-wide default-state text contrast scan and accessible-name check for visible interactive controls. The scan found two low-contrast decorative separators; raised their color and reran all CI jobs successfully. NW-05-07 remains open for real assistive technology, non-default states, native file chooser operation and sustained frame-time profiling.",
+      "files": [
+        "packages/neuro-weave-workspace/scripts/browser-smoke.js",
+        "packages/neuro-weave-workspace/styles.css",
+        "research/neuro-weave-2050/BROWSER-ACCESSIBILITY-PERFORMANCE-AUDIT.md",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47550122928: all jobs success; workspace 37/37, core 256/256; 57 text samples, 0 contrast failures, minimum 4.84:1; 19 interactive controls, 0 unnamed; 0 browser/network errors."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "Extended Chromium E2E to focus the Import file input and activate it with Enter, asserting that the native file chooser opens before DevTools supplies the test file. Recorded the exact boundary: OS dialog navigation and keyboard selection remain unverified.",
+      "files": [
+        "packages/neuro-weave-workspace/scripts/browser-smoke.js",
+        "research/neuro-weave-2050/BROWSER-ACCESSIBILITY-PERFORMANCE-AUDIT.md",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47550262809: browser/workspace/core all success; workspace 37/37, core 256/256. Native chooser opened by keyboard; automated file selection. Default-state contrast scan 57 elements, zero failures; 19 controls, zero unnamed."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-06-01 завершена: опубликованы строгая JSON Schema и runtime validator для Patch Proposal с model/version pinning, actor and model attribution, rationale, assumptions, typed operations, affected element/constraint IDs, validation plan and lifecycle status. NW-06-02 начата: preview service работает на изолированных копиях и повторно использует validated semantic command pipeline.",
+      "files": [
+        "packages/neuro-weave-workspace/schema/neuro-weave-patch-proposal.schema.json",
+        "packages/neuro-weave-workspace/src/patch-proposals.js",
+        "packages/neuro-weave-workspace/test/patch-proposals.test.js",
+        "packages/neuro-weave-workspace/src/patch-preview.js",
+        "packages/neuro-weave-workspace/test/patch-preview.test.js",
+        "packages/neuro-weave-workspace/PATCH-PROPOSALS.md"
+      ],
+      "verification": "NW-06-01: GitHub Actions run 47551061327 success — workspace 42/42, core 256/256, browser E2E success. NW-06-02 preview tests await CI."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-06-02 завершена: изолированный preview последовательно прогоняет операции через applySemanticCommand, возвращает version-pinned diff, impact и constraint analysis, не меняет исходную модель и историю. Workspace UI принимает proposal JSON и показывает rationale, author/provider attribution, diff, impact, constraint analysis и validation plan. Chromium E2E доказал, что preview не изменяет активную модель.",
+      "files": [
+        "packages/neuro-weave-workspace/src/patch-preview.js",
+        "packages/neuro-weave-workspace/test/patch-preview.test.js",
+        "packages/neuro-weave-workspace/app.js",
+        "packages/neuro-weave-workspace/index.html",
+        "packages/neuro-weave-workspace/styles.css",
+        "packages/neuro-weave-workspace/scripts/browser-smoke.js",
+        "packages/neuro-weave-workspace/test/workspace-ui.test.js",
+        "packages/neuro-weave-workspace/PATCH-PROPOSALS.md"
+      ],
+      "verification": "GitHub Actions run 47551524022 success: workspace 48/48, core 256/256, Chromium E2E success. Preview scenario verifies no model-version advance and no proposed element in active canonical list."
+    }
+  ],
+  "status_vocabulary": {
+    "planned": "Не начиналось.",
+    "in_progress": "Выполняется; завершение не подтверждено.",
+    "blocked": "Заблокировано указанной причиной.",
+    "completed": "Реализовано и подтверждено артефактами/проверками.",
+    "deferred": "Осознанно отложено."
+  },
+  "activity_log": [
+    {
+      "date": "2026-12-05",
+      "task_id": "NW-05-03",
+      "status": "in_progress",
+      "change": "Added applySemanticCommand for typed node/relation create-update-delete operations. Commands use optimistic expectedVersion checks, validate the complete next canonical model before commit, increment model version and append immutable history events with actor/provenance. Node deletion is blocked while incident relations remain. Added positive/negative tests and documented that browser inspector integration is not yet complete.",
+      "files": [
+        "packages/neuro-weave-workspace/src/commands.js",
+        "packages/neuro-weave-workspace/test/commands.test.js",
+        "packages/neuro-weave-workspace/package.json",
+        "packages/neuro-weave-workspace/README.md",
+        "packages/neuro-weave-workspace/WORKSPACE.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "Pending GitHub Actions; NW-05-03 remains in_progress until workspace and core checks pass."
+    },
+    {
+      "date": "2026-12-05",
+      "task_id": "NW-05-03",
+      "status": "completed",
+      "change": "Connected applySemanticCommand to the browser workspace. Added create/edit forms for canonical nodes and relations, delete confirmation, disabled inspector actions without a selection, visible validation errors/status, model version increments, rebuilt canonical ID maps/spatial index and refreshed lens projections while preserving active lens and presentation views. History is append-only in memory; no durable persistence or undo/redo claim.",
+      "files": [
+        "packages/neuro-weave-workspace/src/commands.js",
+        "packages/neuro-weave-workspace/app.js",
+        "packages/neuro-weave-workspace/index.html",
+        "packages/neuro-weave-workspace/styles.css",
+        "packages/neuro-weave-workspace/README.md",
+        "packages/neuro-weave-workspace/WORKSPACE.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47544416370: workspace 14/14 tests passed, core 256/256 tests passed, syntax checks passed."
+    },
+    {
+      "date": "2026-12-05",
+      "task_id": "NW-05-04",
+      "status": "in_progress",
+      "change": "Started semantic inspector explanations. Added explainWorkspaceElement to compose canonical model validation, provenance, declared node/relation roles, directed relation context, linked constraints/capabilities, structural impact and constraint diagnostics. Integrated traceable explanation facts and explicit interpretation limits into the inspector. Initial CI revealed the demo fixture used maxRetries instead of the canonical max-retries value field; correcting the fixture and adding a direct canonical validation test.",
+      "files": [
+        "packages/neuro-weave-workspace/src/explanation.js",
+        "packages/neuro-weave-workspace/test/explanation.test.js",
+        "packages/neuro-weave-workspace/app.js",
+        "packages/neuro-weave-workspace/index.html",
+        "packages/neuro-weave-workspace/styles.css",
+        "packages/neuro-weave-workspace/sample-model.js",
+        "packages/neuro-weave-workspace/WORKSPACE.md",
+        "packages/neuro-weave-workspace/package.json",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "Initial CI exposed invalid demo constraint shape; fixture corrected to canonical max-retries {kind,value}. Rerun including explicit sample-model validation is pending."
+    },
+    {
+      "date": "2026-12-05",
+      "task_id": "NW-05-04",
+      "status": "completed",
+      "change": "Completed semantic inspector explanation API and UI integration. Composes canonical validation, declared role/provenance, directed relation context, linked constraints/capabilities, structural impact and constraint analysis; renders canonical-ID-backed facts and explicit interpretation limitations. Corrected the sample fixture's max-retries value shape, which had previously made the model invalid for canonical analysis.",
+      "files": [
+        "packages/neuro-weave-workspace/src/explanation.js",
+        "packages/neuro-weave-workspace/test/explanation.test.js",
+        "packages/neuro-weave-workspace/app.js",
+        "packages/neuro-weave-workspace/index.html",
+        "packages/neuro-weave-workspace/styles.css",
+        "packages/neuro-weave-workspace/sample-model.js",
+        "packages/neuro-weave-workspace/WORKSPACE.md",
+        "packages/neuro-weave-workspace/package.json",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47544731141: workspace 19/19 tests passed, core 256/256 tests passed, syntax checks passed."
+    },
+    {
+      "date": "2026-12-05",
+      "task_id": "NW-05-05",
+      "status": "in_progress",
+      "change": "Added createCommandHistoryController. It reconstructs undoable actions from append-only history, applies inverse operations as new validated semantic commands, replays redo as new commands, and clears redo after a new command. It rejects malformed history and unsupported multi-change events. Added tests for node create/update, relation delete, append-only event growth, redo invalidation and empty/invalid history. Browser UI integration remains outstanding.",
+      "files": [
+        "packages/neuro-weave-workspace/src/command-history.js",
+        "packages/neuro-weave-workspace/test/command-history.test.js",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47544882791: workspace syntax check passed; 24/24 workspace tests passed; core syntax check passed; 256/256 core tests passed. Controller API verified; UI integration not yet completed."
+    },
+    {
+      "date": "2026-12-05",
+      "task_id": "NW-05-03—NW-05-05",
+      "status": "completed",
+      "change": "Integrated semantic create/edit/delete forms, inspector explanations, Undo/Redo controls and append-only session history journal into the browser workspace. Fixed multi-step undo correctness by storing exact inverse/forward payloads per event and tagging compensation provenance so logical branches can be reconstructed from event history. Added DOM selector/wiring contract tests and updated workspace docs.",
+      "files": [
+        "packages/neuro-weave-workspace/app.js",
+        "packages/neuro-weave-workspace/index.html",
+        "packages/neuro-weave-workspace/styles.css",
+        "packages/neuro-weave-workspace/src/command-history.js",
+        "packages/neuro-weave-workspace/test/command-history.test.js",
+        "packages/neuro-weave-workspace/test/workspace-ui.test.js",
+        "packages/neuro-weave-workspace/package.json",
+        "packages/neuro-weave-workspace/README.md",
+        "packages/neuro-weave-workspace/WORKSPACE.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47545795414: workspace 27/27 tests passed; core 256/256 tests passed; syntax checks passed. Browser DOM selector/wiring contracts verified; manual browser E2E and accessibility/performance audit remain NW-05-07."
+    },
+    {
+      "date": "2026-12-05",
+      "task_id": "NW-05-06",
+      "status": "in_progress",
+      "change": "Started project persistence design. Contract will separate canonical model/history integrity from workspace presentation state, verify the append-only event chain against the current model, and reject imports before active workspace replacement.",
+      "files": [
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "Design grounded in existing validateModel, validateModelHistory, canonical fingerprint rules and workspace session schema. Implementation and tests pending."
+    },
+    {
+      "date": "2026-12-05",
+      "task_id": "NW-05-06",
+      "status": "completed",
+      "change": "Implemented strict neuro-weave/project@0.1 format v1 with SHA-256 integrity over schema/version/export timestamp/model/history and a separate presentation-state digest. Import validates the model, event chain, reconstructs the initial model by reversing events, replays the chain to the final model, validates optional workspace state, then returns an atomic restored snapshot. Added browser Save (localStorage per model ID + last-project pointer), JSON Export, JSON Import and startup Restore. Added strict JSON Schema, format specification and adversarial round-trip/tamper/storage/history tests.",
+      "files": [
+        "packages/neuro-weave-workspace/src/project-store.js",
+        "packages/neuro-weave-workspace/schema/neuro-weave-project.schema.json",
+        "packages/neuro-weave-workspace/PROJECT-FORMAT.md",
+        "packages/neuro-weave-workspace/test/project-store.test.js",
+        "packages/neuro-weave-workspace/app.js",
+        "packages/neuro-weave-workspace/index.html",
+        "packages/neuro-weave-workspace/styles.css",
+        "packages/neuro-weave-workspace/README.md",
+        "packages/neuro-weave-workspace/WORKSPACE.md",
+        "packages/neuro-weave-workspace/package.json",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47546944584: workspace 37/37 tests, core 256/256 tests, syntax checks passed. Browser E2E and formal accessibility/performance audit remain NW-05-07."
+    },
+    {
+      "date": "2026-12-05",
+      "task_id": "NW-05-07",
+      "status": "in_progress",
+      "change": "Started end-to-end browser validation and accessibility/performance audit. The existing CI only runs Node syntax/unit contracts and static DOM wiring checks; this task adds a real Chromium execution path rather than treating those tests as browser proof.",
+      "files": [
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "Project persistence CI run 47546944584 passed 37/37 workspace tests and 256/256 core tests. Browser automation and audit pending."
+    },
+    {
+      "date": "2026-12-05",
+      "task_id": "NW-05-07",
+      "status": "in_progress",
+      "change": "Added and passed Chromium E2E for semantic editor CRUD, validation rejection, undo/redo, Lens Relay, local persistence, export/import and tamper rejection. Fixed favicon 403. Changed hidden import input to remain keyboard-focusable; smoke test now exercises native Tab navigation to top-level controls and native keyboard lens switching. Published initial audit report and 1,000-node benchmark result.",
+      "files": [
+        "packages/neuro-weave-workspace/server.js",
+        "packages/neuro-weave-workspace/styles.css",
+        "packages/neuro-weave-workspace/scripts/browser-smoke.js",
+        "research/neuro-weave-2050/BROWSER-ACCESSIBILITY-PERFORMANCE-AUDIT.md"
+      ],
+      "verification": "Latest GitHub Actions run 47548776795 success: browser E2E, core 256/256, workspace 37/37. 1,000-node zero-relation import-to-list readiness 175.6 ms (prior run 246.2 ms); 390x844 no horizontal overflow; sampled footer contrast 4.84:1; browser errors/network failures 0. Full keyboard editor/history, screen-reader, comprehensive contrast and broader performance remain outstanding."
+    },
+    {
+      "date": "2026-12-05",
+      "task_id": "NW-05-07",
+      "status": "in_progress",
+      "change": "Extended native Chromium keyboard E2E to complete semantic node creation with Tab/Enter, submit by keyboard, verify focus return to Add Node, and execute Undo/Redo with keyboard. Added focus fallback to the enabled history action when the just-used control becomes disabled.",
+      "files": [
+        "packages/neuro-weave-workspace/app.js",
+        "packages/neuro-weave-workspace/scripts/browser-smoke.js"
+      ],
+      "verification": "GitHub Actions run 47549327692: browser/workspace/core jobs success; workspace 37/37, core 256/256. Keyboard-only editor create and Undo/Redo passed. Real screen-reader, keyboard-only file chooser, comprehensive contrast and relation-heavy/multi-size benchmarks remain outstanding."
+    },
+    {
+      "date": "2026-12-05",
+      "task_id": "NW-05-07",
+      "status": "in_progress",
+      "change": "Added deterministic relation-bearing benchmark projects and measured browser import-to-list readiness at 250 nodes/500 relations and 1,000 nodes/2,000 relations, alongside the 1,000-node zero-relation baseline.",
+      "files": [
+        "packages/neuro-weave-workspace/scripts/browser-smoke.js"
+      ],
+      "verification": "GitHub Actions run 47549528419: browser/workspace/core success; workspace 37/37 and core 256/256. Relation-bearing readiness 329.6 ms (250/500) and 543.4 ms (1,000/2,000); 1,000/0 baseline 211.3 ms. Single-run measurements only; no stable frame-time claim."
+    },
+    {
+      "date": "2026-12-05",
+      "task_id": "NW-05-07",
+      "status": "in_progress",
+      "change": "Repeated the deterministic browser benchmark matrix in a second CI run. Updated the audit to report two-run ranges for zero-relation, medium and dense relation-bearing graphs rather than overstate single measurements.",
+      "files": [
+        "research/neuro-weave-2050/BROWSER-ACCESSIBILITY-PERFORMANCE-AUDIT.md",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47549627979: all jobs success; workspace 37/37 and core 256/256. Two-run import-to-list ranges: 1,000/0 211.3–252.5 ms; 250/500 329.6–346.7 ms; 1,000/2,000 543.4–681.7 ms."
+    },
+    {
+      "date": "2026-12-05",
+      "task_id": "NW-05-07",
+      "status": "in_progress",
+      "change": "Collected a third CI sample across the graph benchmark matrix and documented three-run ranges. Measurements confirm meaningful runner-to-run variation, so they remain smoke-level evidence rather than performance targets.",
+      "files": [
+        "research/neuro-weave-2050/BROWSER-ACCESSIBILITY-PERFORMANCE-AUDIT.md",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47549737935: all jobs success; workspace 37/37, core 256/256. Three-run import-to-list ranges: 1,000/0 169.1–252.5 ms; 250/500 230.7–346.7 ms; 1,000/2,000 469.6–681.7 ms."
+    },
+    {
+      "date": "2026-12-05",
+      "task_id": "NW-05-07",
+      "status": "in_progress",
+      "change": "Automated default-state contrast and accessible-name scan now runs in Chromium CI. Corrected two low-contrast decorative separators found by the first scan.",
+      "files": [
+        "packages/neuro-weave-workspace/scripts/browser-smoke.js",
+        "packages/neuro-weave-workspace/styles.css"
+      ],
+      "verification": "Run 47550122928 success. 57 visible text-bearing elements: zero contrast failures, minimum 4.84:1. 19 interactive controls: zero unnamed. This does not cover all UI states or assistive technology."
+    },
+    {
+      "date": "2026-12-05",
+      "task_id": "NW-05-07",
+      "status": "in_progress",
+      "change": "Added native file chooser activation to keyboard E2E. Enter on the focused Import input now must trigger Chromium's native chooser event before the headless harness supplies the test file.",
+      "files": [
+        "packages/neuro-weave-workspace/scripts/browser-smoke.js"
+      ],
+      "verification": "Run 47550262809 success. Native chooser open via keyboard verified; OS dialog navigation/selection remains outside headless CI proof."
+    }
+  ]
+}
