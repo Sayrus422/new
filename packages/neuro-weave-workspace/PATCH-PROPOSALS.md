@@ -29,4 +29,14 @@ Unknown fields, missing attribution, duplicate affected IDs, invalid operation s
 8. Application reruns preview against the exact current model/history, checks the base version, validates every semantic command, verifies that all structurally affected constraints are declared, and blocks affected constraint conflicts. Successful application returns a new model/history snapshot; the workspace replaces its active snapshot only after the explicit Apply action.
 9. The accepted operations are appended to model history with `ai-proposal` provenance. Existing history is not rewritten.
 
+## Version conflicts and rebase
+
+`src/patch-conflicts.js` compares the proposal base version with the current model and validates the intervening append-only history suffix. It reports changed canonical IDs, proposal references, overlapping IDs, create-ID collisions and missing targets.
+
+- A proposal at the current version is current.
+- A complete history suffix with no overlap/collision is classified as rebase-safe.
+- A safe rebase creates a new draft with a new proposal ID and explicit `supersedesProposalId` / `rebase` lineage metadata. The original proposal is preserved and the new draft must pass human review again.
+- Overlapping IDs, ID collisions, missing targets, future base versions or incomplete history are conflicts. The service never guesses a merge or silently overwrites newer work.
+- The workspace offers a rebase action only when the analysis proves a non-overlapping change set.
+
 Provider/model attribution is descriptive provenance, not proof of model identity. The current reviewer marker (`local-workspace-user`) is a local prototype identity, not authenticated account identity or an RBAC system. Multi-user authentication and role-based permissions remain future collaboration work.
