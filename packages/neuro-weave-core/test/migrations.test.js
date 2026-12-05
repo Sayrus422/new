@@ -47,6 +47,23 @@ test("does not silently discard unknown nested data", async () => {
   );
 });
 
+test("detects removed array entries as potentially lossy data", async () => {
+  const registry = createMigrationRegistry();
+  registry.register({
+    from: sourceSchema,
+    to: targetSchema,
+    migrate: model => ({
+      model: { ...model, schema: targetSchema, metadata: { ...model.metadata, vendorExtension: { ...model.metadata.vendorExtension, payload: ["preserve"] } } },
+      diagnostics: []
+    })
+  });
+  await assert.rejects(
+    registry.migrate(fixture, targetSchema),
+    error => error.code === "MIGRATION_DATA_LOSS_UNACKNOWLEDGED" &&
+      error.details.paths.includes("/metadata/vendorExtension/payload/1")
+  );
+});
+
 test("allows data removal only with an explicit JSON Pointer diagnostic", async () => {
   const registry = createMigrationRegistry();
   registry.register({
