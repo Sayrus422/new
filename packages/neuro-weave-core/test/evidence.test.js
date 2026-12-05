@@ -130,7 +130,8 @@ test("malformed null links are diagnosed without throwing", () => {
 test("optional criteria do not inflate required coverage denominator", () => {
   const { model, scenario, simulation } = fixture();
   model.nodes[0].properties.acceptanceCriteria.push({ id: "optional", description: "Optional criterion", required: false });
-  const map = buildEvidenceMap(model, { scenarios: [scenario], simulations: [simulation], links });
+  const refreshedSimulation = simulateScenario(model, scenario);
+  const map = buildEvidenceMap(model, { scenarios: [scenario], simulations: [refreshedSimulation], links });
   assert.equal(map.coverage.requiredCriteria, 2);
   assert.equal(map.coverage.percent, 100);
 });
