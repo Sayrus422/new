@@ -1,19 +1,19 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "PROGRESS",
-  "document_version": "1.0.2",
+  "document_version": "1.0.3",
   "schema_version": "neuro-weave/progress@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
   "baseline_commit": "5ab8a99c2ebf8a804007f984ce8dfb28eb116832",
   "last_updated": "2026-12-05",
   "overall_status": "in_progress",
-  "overall_completion_percent": 25,
+  "overall_completion_percent": 27,
   "calculation": {
     "method": "completed_tasks / total_tasks * 100",
-    "completed_tasks": 15,
+    "completed_tasks": 16,
     "total_tasks": 59,
-    "percent_exact": 25.42,
+    "percent_exact": 27.12,
     "note": "Подсчёт ведётся по всем задачам ROADMAP.json; этапы и задачи без подтверждённых результатов не засчитываются."
   },
   "baseline_evidence": {
@@ -70,6 +70,37 @@
       ],
       "production_migrations_registered": 0,
       "note": "Нет ранее опубликованной production schema до model@0.1, поэтому реальные production migration edges намеренно не выдуманы. Тестовые schema identifiers используются только в fixture."
+    },
+    "provenance_history": {
+      "module": "packages/neuro-weave-core/src/history.js",
+      "schema": "packages/neuro-weave-core/schema/neuro-weave-history.schema.json",
+      "tests": "packages/neuro-weave-core/test/history.test.js",
+      "documentation": [
+        "packages/neuro-weave-core/HISTORY.md",
+        "research/neuro-weave-2050/ARCHITECTURE.md"
+      ],
+      "format": "neuro-weave/history@0.1",
+      "capabilities": [
+        "explicit actor identity and type",
+        "source provenance reference",
+        "canonical UTC timestamps",
+        "contiguous event sequence",
+        "baseVersion to modelVersion continuity",
+        "previousEventId chain linkage",
+        "before/after change records",
+        "immutable snapshots",
+        "strict JSON payload validation",
+        "stale version conflict detection"
+      ],
+      "limitations": [
+        "not cryptographically tamper-proof",
+        "automatic event replay and snapshot compaction not implemented",
+        "eventId and occurredAt supplied by caller"
+      ],
+      "workflow_run_id": "47524859763",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47524859763",
+      "result": "success",
+      "tests_passed": 41
     }
   },
   "phase_status": [
@@ -81,7 +112,7 @@
     {
       "phase_id": "NW-P1",
       "status": "in_progress",
-      "note": "NW-01-07 и NW-01-08 завершены. Формальная схема 0.1 и явный реестр миграций реализованы; следующий шаг — provenance и воспроизводимая история изменений."
+      "note": "NW-01-07, NW-01-08 и NW-01-09 завершены. Формат модели, миграции и отдельный provenance/history ledger реализованы; остаётся стабилизация публичного API и ошибок."
     },
     {
       "phase_id": "NW-P2",
@@ -190,7 +221,8 @@
     },
     {
       "task_id": "NW-01-09",
-      "status": "planned"
+      "status": "completed",
+      "evidence": "packages/neuro-weave-core/src/history.js; schema/neuro-weave-history.schema.json; test/history.test.js; HISTORY.md; research/neuro-weave-2050/ARCHITECTURE.md; GitHub Actions run 47524859763 success (41/41 tests)."
     },
     {
       "task_id": "NW-01-10",
@@ -367,10 +399,10 @@
   ],
   "current_focus": {
     "phase_id": "NW-P1",
-    "task_id": "NW-01-09",
-    "next_action": "Спроектировать provenance, timestamps и журнал событий модели: стабильный формат событий, причинная привязка изменений, порядок и replay без неоднозначности.",
+    "task_id": "NW-01-10",
+    "next_action": "Зафиксировать публичный API, сигнатуры, входные/выходные контракты и стабильные error codes; добавить API contract tests и проверить все публичные exports.",
     "blocked_by": [],
-    "not_started_yet": "Causal Intelligence Engine остаётся следующим крупным этапом после закрытия контракта, миграций и истории модели."
+    "not_started_yet": "Causal Intelligence Engine остаётся следующим крупным этапом после завершения формального контракта, миграций, provenance и API stability."
   },
   "verification_log": [
     {
@@ -411,6 +443,15 @@
       "workflow_run_id": "47524362514",
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47524362514",
       "details": "Добавлен явный registry миграций с поиском уникального пути, проверкой детерминизма повторным вызовом, target validation, сохранением исходной модели, диагностикой потери object/array данных по JSON Pointer и provenance каждого diagnostic. GitHub Actions syntax check и unit tests завершились успешно."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "provenance_and_model_history",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47524859763",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47524859763",
+      "details": "Добавлен отдельный history@0.1 envelope, event schema, actor/provenance, canonical timestamps, contiguous sequence and version chain, before/after changes, immutable snapshots and strict JSON validation. Исправлен тестовый дефект duplicate event ID после неуспешных CI запусков; итоговый CI прошёл: 41/41 tests."
     }
   ],
   "change_log": [
@@ -470,6 +511,20 @@
         "packages/neuro-weave-core/src/index.js",
         "packages/neuro-weave-core/package.json",
         "packages/neuro-weave-core/README.md"
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-01-09 завершена: provenance и append-only модельная история вынесены в отдельный history@0.1 контракт без изменения model@0.1.",
+      "files": [
+        "packages/neuro-weave-core/src/history.js",
+        "packages/neuro-weave-core/schema/neuro-weave-history.schema.json",
+        "packages/neuro-weave-core/test/history.test.js",
+        "packages/neuro-weave-core/HISTORY.md",
+        "packages/neuro-weave-core/README.md",
+        "research/neuro-weave-2050/ARCHITECTURE.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
       ]
     }
   ],
