@@ -36,4 +36,7 @@ test("Patch Proposal review control and preview region are wired without applyin
   assert.match(app,/accept-proposal/);
   assert.match(app,/reject-proposal/);
   assert.match(app,/apply-proposal/);
+  assert.match(app,/analyzePatchConflict/);
+  assert.match(app,/rebasePatchProposal/);
+  assert.match(app,/rebase-proposal/);
 });
