@@ -1,0 +1,15 @@
+[package]
+name = "neuro-weave-plugin-runner"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.82"
+license = "UNLICENSED"
+publish = false
+
+[dependencies]
+anyhow = "1"
+thiserror = "2"
+wasmtime = { version = "=51.0.1", default-features = false, features = ["cranelift", "runtime", "std"] }
+
+[dev-dependencies]
+wat = "1"
