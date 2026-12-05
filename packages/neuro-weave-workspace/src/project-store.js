@@ -3,7 +3,7 @@ import { validateWorkspaceSession } from "./workspace.js";
 
 const PROJECT_SCHEMA="neuro-weave/project@0.1";
 const FORMAT_VERSION=1;
-const ENVELOPE_FIELDS=new Set(["schema","formatVersion","exportedAt","model","history","workspace","integrity"]);
+const ENVELOPE_FIELDS=new Set(["schema","formatVersion","exportedAt","model","history","workspace","integrity","presentationIntegrity"]);
 
 function fail(code,message,details={}){const error=new Error(message);error.name="ProjectStoreError";error.code=code;error.details=details;throw error}
 function isRecord(value){return value!==null&&typeof value==="object"&&!Array.isArray(value)&&(Object.getPrototypeOf(value)===Object.prototype||Object.getPrototypeOf(value)===null)}
@@ -100,11 +100,10 @@ function validateEnvelopeShape(envelope){
   if(envelope.schema!==PROJECT_SCHEMA||envelope.formatVersion!==FORMAT_VERSION)
     fail("PROJECT_SCHEMA_UNSUPPORTED","Project schema or format version is not supported.",{schema:envelope.schema,formatVersion:envelope.formatVersion});
   if(!timestamp(envelope.exportedAt))fail("PROJECT_TIMESTAMP_INVALID","exportedAt must be a canonical UTC timestamp.");
-  if(!isRecord(envelope.integrity)||Object.keys(envelope.integrity).some(key=>!["algorithm","digest"].includes(key))||
-    envelope.integrity.algorithm!=="sha-256"||typeof envelope.integrity.digest!=="string"||! /^[a-f0-9]{64}$/.test(envelope.integrity.digest))
-    fail("PROJECT_INTEGRITY_SHAPE_INVALID","Integrity must contain algorithm sha-256 and a lowercase 64-character digest.");
+  for(const key of ["integrity","presentationIntegrity"]){const item=envelope[key];if(!isRecord(item)||Object.keys(item).some(field=>!["algorithm","digest"].includes(field))||item.algorithm!=="sha-256"||typeof item.digest!=="string"||! /^[a-f0-9]{64}$/.test(item.digest))fail("PROJECT_INTEGRITY_SHAPE_INVALID",key+" must contain algorithm sha-256 and a lowercase 64-character digest.")}
 }
 function integrityPayload(envelope){return {schema:envelope.schema,formatVersion:envelope.formatVersion,model:envelope.model,history:envelope.history}}
+function presentationPayload(envelope){return {schema:envelope.schema,formatVersion:envelope.formatVersion,workspace:envelope.workspace}}
 
 export async function createProjectEnvelope({model,history,workspace=null,exportedAt=new Date().toISOString()}){
   const modelValidation=validateModel(model);
@@ -114,6 +113,7 @@ export async function createProjectEnvelope({model,history,workspace=null,export
   if(!timestamp(exportedAt))fail("PROJECT_TIMESTAMP_INVALID","exportedAt must be a canonical UTC timestamp.");
   const envelope={schema:PROJECT_SCHEMA,formatVersion:FORMAT_VERSION,exportedAt,model:clone(model),history:clone(history),workspace:workspace===null?null:clone(workspace)};
   envelope.integrity={algorithm:"sha-256",digest:await sha256(integrityPayload(envelope))};
+  envelope.presentationIntegrity={algorithm:"sha-256",digest:await sha256(presentationPayload(envelope))};
   return envelope;
 }
 
@@ -124,6 +124,8 @@ export async function verifyProjectEnvelope(envelope){
   verifyHistoryModel(envelope.model,envelope.history);
   const expected=await sha256(integrityPayload(envelope));
   if(expected!==envelope.integrity.digest)fail("PROJECT_INTEGRITY_MISMATCH","Project model/history digest does not match the supplied integrity value.");
+  const expectedPresentation=await sha256(presentationPayload(envelope));
+  if(expectedPresentation!==envelope.presentationIntegrity.digest)fail("PROJECT_PRESENTATION_INTEGRITY_MISMATCH","Project workspace presentation digest does not match the supplied integrity value.");
   if(envelope.workspace!==null){
     const workspaceValidation=validateWorkspaceSession(envelope.model,envelope.workspace);
     if(!workspaceValidation.valid)fail("PROJECT_WORKSPACE_INVALID","Imported workspace presentation state is invalid or stale.",{issues:workspaceValidation.issues});
@@ -138,7 +140,7 @@ export async function importProjectEnvelope(envelope){
 
 export async function serializeProject(envelope){
   await verifyProjectEnvelope(envelope);
-  return JSON.stringify(envelope,null,2)+"\\n";
+  return JSON.stringify(envelope,null,2)+"\n";
 }
 
 export async function parseProject(text){
