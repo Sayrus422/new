@@ -39,8 +39,8 @@ function semanticRelation(relation) {
 }
 function intentContract(intent) {
   const criteria = intent.properties?.acceptanceCriteria;
-  if (!Array.isArray(criteria) || criteria.length === 0) {
-    fail("INTENT_DRIFT_CRITERIA_MISSING", `Intent '${intent.id}' must declare acceptanceCriteria before a baseline can be created.`, { intentId: intent.id });
+  if (!Array.isArray(criteria)) {
+    fail("INTENT_DRIFT_CRITERIA_INVALID", `Intent '${intent.id}' acceptanceCriteria must be an array.`, { intentId: intent.id });
   }
   const ids = new Set();
   const normalized = criteria.map(item => {
@@ -175,10 +175,14 @@ export function createIntentBaseline(model, { evidenceMaps = [], resourceAnalyse
   const validation = validateModel(model);
   if (!validation.valid) fail("INTENT_DRIFT_MODEL_INVALID", "A valid canonical model is required to create an Intent baseline.", { issues: validation.issues });
   validateEvidenceInputs(evidenceMaps, resourceAnalyses, model);
-  const intents = model.nodes.filter(node => node.type === "intent")
-    .sort((a, b) => a.id.localeCompare(b.id))
-    .map(intent => makeIntentSnapshot(model, intent, evidenceMaps, resourceAnalyses));
-  if (intents.length === 0) fail("INTENT_DRIFT_NO_INTENTS", "The model has no Intent nodes to baseline.");
+  const intentNodes = model.nodes.filter(node => node.type === "intent").sort((a, b) => a.id.localeCompare(b.id));
+  if (intentNodes.length === 0) fail("INTENT_DRIFT_NO_INTENTS", "The model has no Intent nodes to baseline.");
+  for (const intent of intentNodes) {
+    if (!Array.isArray(intent.properties?.acceptanceCriteria) || intent.properties.acceptanceCriteria.length === 0) {
+      fail("INTENT_DRIFT_CRITERIA_MISSING", `Intent '${intent.id}' must declare acceptanceCriteria before a baseline can be created.`, { intentId: intent.id });
+    }
+  }
+  const intents = intentNodes.map(intent => makeIntentSnapshot(model, intent, evidenceMaps, resourceAnalyses));
   const payload = {
     schema: BASELINE_SCHEMA,
     modelRef: { id: model.id, schema: model.schema, version: model.version, digest: contentDigest(model) },
