@@ -184,9 +184,14 @@ function commitCommand(kind,operation,targetId,value){
   refreshAfterHistory(result,"Saved");closeEditor();
 }
 function runHistoryAction(action){
+  const active=document.activeElement;
   try{
     const result=historyController[action](historyMeta(action));
     refreshAfterHistory(result,action==="undo"?"Undo appended":"Redo appended");
+    if(active?.disabled){
+      const fallback=document.querySelector(action==="undo"?"#redo-command":"#undo-command");
+      if(!fallback.disabled)fallback.focus();
+    }
   }catch(error){document.querySelector("#edit-status").textContent="Rejected · "+(error.code||error.message)}
 }
 function openEditor(kind,operation,item=null){
