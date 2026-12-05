@@ -90,3 +90,9 @@ test("project history validates deletion of a non-final element without changing
  assert.equal((await verifyProjectEnvelope(envelope)).valid,true);
  assert.deepEqual((await importProjectEnvelope(envelope)).model.nodes.map(node=>node.id),["a","c"]);
 });
+
+test("export metadata is covered by the model-history integrity digest",async()=>{
+ const {model,history}=fixture(),envelope=await createProjectEnvelope({model,history,exportedAt:"2026-12-05T12:00:00.000Z"});
+ const tampered=structuredClone(envelope);tampered.exportedAt="2026-12-05T12:00:01.000Z";
+ await assert.rejects(()=>verifyProjectEnvelope(tampered),error=>error.code==="PROJECT_INTEGRITY_MISMATCH");
+});
