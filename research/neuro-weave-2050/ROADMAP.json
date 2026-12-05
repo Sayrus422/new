@@ -356,10 +356,15 @@
         {
           "id": "NW-03-03",
           "title": "Создать execution trace и временную шкалу",
-          "status": "planned",
+          "status": "completed",
           "deliverable": "Trace/evidence model",
           "acceptance": [
-            "Каждый переход связан с исходным элементом модели и временем симуляции."
+            "Trace is an immutable neuro-weave/trace@0.1 envelope linked to exact model/scenario IDs, schemas and versions.",
+            "Events have stable contiguous IDs/sequences, logical ticks, typed kinds, source node/relation references and structured details.",
+            "Successful transitions retain Causal Witness Certificates; blocked and indeterminate outcomes remain distinct.",
+            "Timeline groups events by tick and flattening it reproduces canonical event order exactly.",
+            "Trace validator rejects duplicate/missing events, invalid tick order, timeline drift and dangling source references.",
+            "Trace schema is published as JSON Schema Draft 2020-12; no wall-clock timestamp or random identity is introduced."
           ]
         },
         {
