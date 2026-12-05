@@ -307,8 +307,12 @@
         "requestId",
         "principalId",
         "projectId",
+        "modelId",
         "modelVersion",
+        "executionId",
         "operationId",
+        "capabilityId",
+        "effectClass",
         "action",
         "resource",
         "idempotencyKey",
@@ -354,6 +358,30 @@
         "maxUses": {
           "type": "integer",
           "minimum": 1
+        },
+        "modelId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "executionId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "capabilityId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "effectClass": {
+          "enum": [
+            "read-local",
+            "write-local",
+            "read-network",
+            "write-network",
+            "process-exec",
+            "device-control",
+            "financial",
+            "irreversible"
+          ]
         }
       }
     },
