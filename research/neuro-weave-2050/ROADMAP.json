@@ -246,10 +246,12 @@
         {
           "id": "NW-02-02",
           "title": "Реализовать поиск компонент сильной связности и классификацию циклов",
-          "status": "planned",
+          "status": "completed",
           "deliverable": "Модуль SCC/cycle analysis",
           "acceptance": [
-            "Циклы отличаются от гарантированно бесконечного исполнения; учитываются bounded repetition и termination policy."
+            "Циклы отличаются от гарантированно бесконечного исполнения; учитываются bounded repetition и termination policy.",
+            "SCC выявляет многовершинные компоненты и self-loop, рассматривая только causes relations.",
+            "Политика цикла классифицируется отдельно от доказательства завершения; termination declaration явно помечается unverified."
           ]
         },
         {
