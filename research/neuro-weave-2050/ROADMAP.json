@@ -663,10 +663,18 @@
         {
           "id": "NW-05-05",
           "title": "Добавить undo/redo и журнал изменений",
-          "status": "planned",
-          "deliverable": "Command history",
+          "status": "in_progress",
+          "deliverable": "packages/neuro-weave-workspace/src/command-history.js — append-only compensating undo/redo controller; UI controls and persisted history view remain to be integrated.",
           "acceptance": [
-            "История воспроизводима и не нарушает целостность модели."
+            "Undo reverses the latest supported node/relation create, update or delete by issuing a new validated command.",
+            "Redo reapplies the reverted command as a new validated command.",
+            "Past history events are never removed or rewritten; undo/redo append attributable events with canonical provenance and timestamps.",
+            "Every undo/redo checks current model version and full canonical model validation through applySemanticCommand.",
+            "New user command after undo clears the redo branch without deleting history.",
+            "Unsupported multi-change events and malformed history fail closed.",
+            "Tests cover create/update/delete undo/redo, append-only event count, branch clearing, empty stacks and invalid history.",
+            "Workspace UI exposes history/undo/redo affordances and clearly reports current history state.",
+            "Workspace and core CI syntax checks and full test suites pass."
           ]
         },
         {
