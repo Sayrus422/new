@@ -35,6 +35,9 @@ Reachability diagnostic codes: `INITIAL_STATES_REQUIRED`, `INITIAL_STATES_INVALI
 | `validateModelHistory(history)` | Returns `{ valid, issues }`. |
 | `HistoryError` | Error class with stable `code` and `details`. |
 | `NeuroWeaveError` | Shared base error class with stable `code` and `details`. |
+| `createDiagnostic(input)` | Creates a validated structured diagnostic. |
+| `normalizeDiagnostic(input)` | Converts legacy message/elementIds diagnostics to the canonical contract. |
+| `validateDiagnostic(input)` | Returns a validation report for a diagnostic object. |
 
 ## Error contract
 
