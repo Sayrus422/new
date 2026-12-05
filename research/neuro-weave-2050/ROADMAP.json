@@ -625,7 +625,7 @@
         {
           "id": "NW-05-03",
           "title": "Реализовать создание и редактирование семантических элементов",
-          "status": "completed",
+          "status": "in_progress",
           "deliverable": "packages/neuro-weave-workspace/src/commands.js plus browser-integrated create/edit/delete controls, canonical projection refresh and append-only in-memory history.",
           "acceptance": [
             "Create/update/delete commands exist for canonical nodes and relations.",
@@ -645,7 +645,7 @@
         {
           "id": "NW-05-04",
           "title": "Создать панель свойств и объяснение семантики",
-          "status": "completed",
+          "status": "in_progress",
           "deliverable": "packages/neuro-weave-workspace/src/explanation.js — canonical-ID-linked semantic explanation combining declared role/provenance, directed relations, structural impact, linked constraints/capabilities and explicit uncertainty/interpretation boundaries; integrated inspector UI.",
           "acceptance": [
             "Inspector explanation is generated from a validated canonical model and selected canonical element ID.",
