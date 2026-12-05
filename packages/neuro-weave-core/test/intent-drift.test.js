@@ -46,7 +46,7 @@ test("publishes the normative Intent baseline and drift result schemas", async (
   const driftSchema = JSON.parse(await readFile(new URL("../schema/neuro-weave-intent-drift.schema.json", import.meta.url), "utf8"));
   assert.equal(baselineSchema.properties.schema.const, "neuro-weave/intent-baseline@0.1");
   assert.equal(driftSchema.properties.schema.const, "neuro-weave/intent-drift@0.1");
-  assert.deepEqual(driftSchema.properties.intents.items.properties.status.enum, ["preserved", "violated", "unproven", "out-of-scope"]);
+  assert.deepEqual(driftSchema.$defs.intentResult.properties.status.enum, ["preserved", "violated", "unproven", "out-of-scope"]);
 });
 
 test("creates immutable content-addressed baselines and validates their digest", () => {
@@ -120,8 +120,9 @@ test("marks missing current evidence unproven and required criterion removal vio
   const changed = structuredClone(model);
   changed.version += 1;
   changed.nodes.find(item => item.id === "intent-deliver").properties.acceptanceCriteria = [];
-  assert.throws(() => analyzeIntentDrift(baseline, changed), error =>
-    error instanceof NeuroWeaveError && error.code === "INTENT_DRIFT_CRITERIA_MISSING");
+  const result = analyzeIntentDrift(baseline, changed);
+  assert.ok(result.events.some(item => item.type === "criterion-removed" && item.criterionId === "criterion-ready"));
+  assert.equal(result.intents[0].status, "violated");
 });
 
 test("rejects a baseline from a different model lineage", () => {
