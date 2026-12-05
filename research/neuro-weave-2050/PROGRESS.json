@@ -1,0 +1,195 @@
+{
+  "project": "Vornexis NeuroWeave 2050",
+  "document": "PROGRESS",
+  "document_version": "1.0.0",
+  "schema_version": "neuro-weave/progress@1.0",
+  "language": "ru",
+  "branch": "feat/neuro-weave-2050-foundation",
+  "baseline_commit": "5ab8a99c2ebf8a804007f984ce8dfb28eb116832",
+  "last_updated": "2026-12-05",
+  "overall_status": "planning_baseline",
+  "overall_completion_percent": 0,
+  "calculation": {
+    "method": "completed_tasks / total_tasks * 100",
+    "note": "На этом первом срезе создана структура учёта. Процент реализации будет рассчитан по задачам ROADMAP.json после сверки идентификаторов и статусов; текущие концептуальные и кодовые достижения отражены в baseline_evidence."
+  },
+  "baseline_evidence": {
+    "concept_documents": [
+      "research/neuro-weave-2050/README.md",
+      "research/neuro-weave-2050/MANIFESTO.md",
+      "research/neuro-weave-2050/ARCHITECTURE.md",
+      "research/neuro-weave-2050/ROADMAP.md",
+      "research/neuro-weave-2050/PROTOTYPE.md"
+    ],
+    "core_package": "packages/neuro-weave-core",
+    "implemented_capabilities": [
+      "Каноническая модель schema neuro-weave/model@0.1",
+      "Базовые типизированные узлы и отношения",
+      "Построение смежности и поиск пути",
+      "Обнаружение циклов",
+      "Базовая структурная и семантическая валидация",
+      "Начальные constraint kinds: requires-causal-path, requires-capability, max-retries"
+    ],
+    "test_evidence": {
+      "unit_tests_passed": 8,
+      "unit_tests_total": 8,
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47521986767",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47521986767",
+      "result": "success",
+      "scope_note": "Успешный workflow проверил первый срез ядра. После него обновлялась документация; новые JSON-файлы ещё не проходили отдельную автоматическую проверку."
+    }
+  },
+  "phase_status": [
+    {
+      "phase_id": "NW-P0",
+      "status": "in_progress",
+      "note": "Базовая концепция и архитектура записаны; словарь, обзор аналогов и гипотезы не завершены."
+    },
+    {
+      "phase_id": "NW-P1",
+      "status": "in_progress",
+      "note": "Есть рабочий первый срез ядра и успешный CI; полная schema, миграции и стабилизация API впереди."
+    },
+    {
+      "phase_id": "NW-P2",
+      "status": "not_started"
+    },
+    {
+      "phase_id": "NW-P3",
+      "status": "not_started"
+    },
+    {
+      "phase_id": "NW-P4",
+      "status": "not_started"
+    },
+    {
+      "phase_id": "NW-P5",
+      "status": "not_started"
+    },
+    {
+      "phase_id": "NW-P6",
+      "status": "not_started"
+    },
+    {
+      "phase_id": "NW-P7",
+      "status": "not_started"
+    },
+    {
+      "phase_id": "NW-P8",
+      "status": "not_started"
+    }
+  ],
+  "task_status": [
+    {
+      "task_id": "NW-00-01",
+      "status": "completed",
+      "evidence": "MANIFESTO.md и README.md"
+    },
+    {
+      "task_id": "NW-00-02",
+      "status": "completed",
+      "evidence": "Пять визуальных линз зафиксированы в концептуальных документах."
+    },
+    {
+      "task_id": "NW-00-03",
+      "status": "completed",
+      "evidence": "ARCHITECTURE.md"
+    },
+    {
+      "task_id": "NW-00-04",
+      "status": "completed",
+      "evidence": "PROTOTYPE.md"
+    },
+    {
+      "task_id": "NW-00-05",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-00-06",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-00-07",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-01-01",
+      "status": "completed",
+      "evidence": "packages/neuro-weave-core/package.json и src/index.js"
+    },
+    {
+      "task_id": "NW-01-02",
+      "status": "completed",
+      "evidence": "packages/neuro-weave-core/src/model.js"
+    },
+    {
+      "task_id": "NW-01-03",
+      "status": "completed",
+      "evidence": "packages/neuro-weave-core/src/graph.js"
+    },
+    {
+      "task_id": "NW-01-04",
+      "status": "completed",
+      "evidence": "packages/neuro-weave-core/src/validator.js"
+    },
+    {
+      "task_id": "NW-01-05",
+      "status": "completed",
+      "evidence": "8 unit tests в packages/neuro-weave-core/test/core.test.js"
+    },
+    {
+      "task_id": "NW-01-06",
+      "status": "completed",
+      "evidence": "GitHub Actions run 47521986767 success"
+    },
+    {
+      "task_id": "NW-01-07",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-01-08",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-01-09",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-01-10",
+      "status": "planned"
+    }
+  ],
+  "current_focus": {
+    "phase_id": "NW-P0",
+    "task_id": "NW-00-05",
+    "next_action": "Утвердить терминологический словарь, затем перейти к закрытию формального контракта семантического ядра.",
+    "blocked_by": [],
+    "not_started_yet": "Causal Intelligence Engine; его реализация начнётся после согласованной фиксации плана и проверки контрактов ядра."
+  },
+  "verification_log": [
+    {
+      "date": "2026-12-05",
+      "kind": "baseline_import",
+      "result": "recorded",
+      "details": "Состояние проекта перенесено в структурированный JSON-прогресс на основе существующих файлов и известного успешного CI run."
+    }
+  ],
+  "change_log": [
+    {
+      "date": "2026-12-05",
+      "change": "Создана исходная структура планирования и учёта прогресса.",
+      "files": [
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ]
+    }
+  ],
+  "status_vocabulary": {
+    "planned": "Не начиналось.",
+    "in_progress": "Выполняется; завершение не подтверждено.",
+    "blocked": "Заблокировано указанной причиной.",
+    "completed": "Реализовано и подтверждено артефактами/проверками.",
+    "deferred": "Осознанно отложено."
+  }
+}
