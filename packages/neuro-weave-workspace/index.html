@@ -11,7 +11,7 @@
   <header class="topbar">
     <div class="brand"><span class="brand-mark">N</span><div><strong>NEUROWEAVE</strong><small>SEMANTIC WORKSPACE · 0.1</small></div></div>
     <div class="project"><span class="status-dot"></span><span id="project-name">Order intelligence</span><span class="version" id="model-version">MODEL 01</span></div>
-    <div class="top-actions"><span class="readonly">REFERENCE MODEL · READ ONLY</span><button id="reset-view" class="quiet">Reset view</button></div>
+    <div class="top-actions"><span class="readonly">VALIDATED EDITING · LOCAL SESSION</span><button id="undo-command" class="quiet" disabled>Undo</button><button id="redo-command" class="quiet" disabled>Redo</button><button id="add-node" class="quiet">+ Node</button><button id="add-relation" class="quiet">+ Relation</button><button id="reset-view" class="quiet">Reset view</button></div>
   </header>
   <main class="shell">
     <nav class="lens-rail" aria-label="Semantic lenses">
@@ -33,7 +33,7 @@
       <div class="field-footer"><span id="element-count">0 ELEMENTS</span><span id="relay-message">Lens Relay ready</span><span>CANONICAL IDS · STABLE SELECTION</span></div>
     </section>
     <aside class="inspector">
-      <div class="inspector-head"><div class="eyebrow">LENS RELAY / INSPECTOR</div><h2>Selection</h2></div>
+      <div class="inspector-head"><div class="eyebrow">LENS RELAY / INSPECTOR</div><h2>Selection</h2><div class="edit-toolbar"><button id="edit-selected" class="quiet" disabled>Edit selected</button><button id="delete-selected" class="quiet danger" disabled>Delete</button></div><p id="edit-status" role="status" aria-live="polite">Validated edits · append-only history</p></div><section id="editor-panel" class="editor-panel" hidden><h3 id="editor-title">Edit element</h3><form id="editor-form"></form></section>
       <div id="selection-empty" class="selection-empty"><span class="selection-icon">⌁</span><strong>Nothing selected</strong><p>Select a node or relation to inspect its canonical identity and semantic role.</p></div>
       <div id="selection-details" hidden>
         <div class="type-chip" id="selected-type">NODE</div><h3 id="selected-label"></h3><code id="selected-id"></code>
@@ -43,7 +43,7 @@
         <div class="detail-section"><label>RELATIONS</label><div id="selected-relations"></div></div>
         <div class="detail-section"><label>CROSS-LENS CONTEXT</label><div id="lens-context"></div></div>
       </div>
-      <div class="inspector-foot"><span class="status-dot"></span>INSPECTOR IS READ-ONLY IN THIS SLICE</div>
+      <section class="history-panel"><div class="history-heading"><label>SESSION HISTORY</label><span id="history-count">0 events</span></div><div id="history-list"></div></section><div class="inspector-foot"><span class="status-dot"></span>VALIDATED COMMANDS · APPEND-ONLY EVENTS</div>
     </aside>
   </main>
   <section class="navigator">
