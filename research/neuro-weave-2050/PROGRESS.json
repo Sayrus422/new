@@ -1,19 +1,19 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "PROGRESS",
-  "document_version": "1.0.7",
+  "document_version": "1.0.8",
   "schema_version": "neuro-weave/progress@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
   "baseline_commit": "5ab8a99c2ebf8a804007f984ce8dfb28eb116832",
   "last_updated": "2026-12-05",
   "overall_status": "in_progress",
-  "overall_completion_percent": 34,
+  "overall_completion_percent": 36,
   "calculation": {
     "method": "completed_tasks / total_tasks * 100",
-    "completed_tasks": 20,
+    "completed_tasks": 21,
     "total_tasks": 59,
-    "percent_exact": 33.9,
+    "percent_exact": 35.59,
     "note": "Подсчёт ведётся по всем задачам ROADMAP.json; этапы и задачи без подтверждённых результатов не засчитываются."
   },
   "baseline_evidence": {
@@ -200,6 +200,33 @@
         "only shortest alternatives are returned",
         "alternative count is capped"
       ]
+    },
+    "impact_analysis": {
+      "module": "packages/neuro-weave-core/src/impact-analysis.js",
+      "tests": "packages/neuro-weave-core/test/impact-analysis.test.js",
+      "documentation": [
+        "packages/neuro-weave-core/IMPACT.md",
+        "packages/neuro-weave-core/API.md"
+      ],
+      "api": "analyzeImpact(model, { nodeId }) or analyzeImpact(model, { relationId })",
+      "default_dependency_types": [
+        "causes",
+        "depends-on",
+        "requires",
+        "transforms"
+      ],
+      "separately_reported": [
+        "constraints",
+        "observations"
+      ],
+      "workflow_run_id": "47526649642",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47526649642",
+      "result": "success",
+      "tests_passed": 83,
+      "limitations": [
+        "structural impact estimate, not runtime guarantee",
+        "does not execute guards or effects"
+      ]
     }
   },
   "phase_status": [
@@ -216,7 +243,7 @@
     {
       "phase_id": "NW-P2",
       "status": "in_progress",
-      "note": "NW-02-01, NW-02-02 и NW-02-03 завершены: достижимость, SCC-классификация циклов и объяснение кратчайших причинных путей реализованы."
+      "note": "NW-02-01—NW-02-04 завершены: достижимость, SCC, объяснимые причинные пути и impact analysis реализованы. Далее — анализ противоречивых ограничений."
     },
     {
       "phase_id": "NW-P3",
@@ -346,7 +373,8 @@
     },
     {
       "task_id": "NW-02-04",
-      "status": "planned"
+      "status": "completed",
+      "evidence": "packages/neuro-weave-core/src/impact-analysis.js; test/impact-analysis.test.js; IMPACT.md; API.md; GitHub Actions run 47526649642 success (83/83 tests)."
     },
     {
       "task_id": "NW-02-05",
@@ -503,10 +531,10 @@
   ],
   "current_focus": {
     "phase_id": "NW-P2",
-    "task_id": "NW-02-04",
-    "next_action": "Реализовать impact analysis для узла/связи: downstream-зависимости, затронутые constraints/observations и объяснение, почему каждый элемент попал в impact set.",
+    "task_id": "NW-02-05",
+    "next_action": "Реализовать анализ противоречий только для формально определённых constraint kinds; неизвестные выражения и произвольный код не исполнять.",
     "blocked_by": [],
-    "not_started_yet": "Constraint conflict analyzer, unified diagnostics and remediation proposals remain after impact analysis."
+    "not_started_yet": "Unified diagnostic contract and remediation proposals follow constraint conflict analysis."
   },
   "verification_log": [
     {
@@ -592,6 +620,15 @@
       "workflow_run_id": "47526413886",
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47526413886",
       "details": "Добавлен explainCausalPath: BFS shortest route, relation/node details, per-step rationale, bounded shortest alternatives, deterministic tie-break by relation ID, relation type filtering and explicit path diagnostics. CI: 76/76 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "dependency_impact_analysis",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47526649642",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47526649642",
+      "details": "Добавлен analyzeImpact для изменённого node или relation, downstream traversal по явному dependency relation set, отдельное обнаружение constraints и observations, объяснения причин включения и affected relation IDs. CI: 83/83 tests passed."
     }
   ],
   "change_log": [
@@ -714,6 +751,19 @@
         "packages/neuro-weave-core/src/path-explanation.js",
         "packages/neuro-weave-core/test/path-explanation.test.js",
         "packages/neuro-weave-core/PATHS.md",
+        "packages/neuro-weave-core/API.md",
+        "packages/neuro-weave-core/README.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-02-04 завершена: реализован структурный impact analysis с отдельными результатами для downstream nodes, constraints и observations.",
+      "files": [
+        "packages/neuro-weave-core/src/impact-analysis.js",
+        "packages/neuro-weave-core/test/impact-analysis.test.js",
+        "packages/neuro-weave-core/IMPACT.md",
         "packages/neuro-weave-core/API.md",
         "packages/neuro-weave-core/README.md",
         "research/neuro-weave-2050/ROADMAP.json",
