@@ -1,7 +1,7 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "PROGRESS",
-  "document_version": "1.3.5",
+  "document_version": "1.3.6",
   "schema_version": "neuro-weave/progress@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
@@ -752,7 +752,7 @@
     {
       "phase_id": "NW-P6",
       "status": "in_progress",
-      "note": "NW-06-01—NW-06-04 завершены: Patch Proposal schema, изолированный preview, человеческое Accept/Reject и отдельное Apply, а также анализ stale-version конфликтов и безопасный rebase только при доказанном отсутствии пересечений. E2E проверяет повторное принятие после rebase. NW-06-05 начата: эталонный набор задач и воспроизводимые метрики качества AI-предложений."
+      "note": "NW-06-01—NW-06-04 завершены. NW-06-05: добавлен воспроизводимый deterministic benchmark для useful/invalid/ambiguous/stale proposals и CI-метрики; результаты пока относятся только к contract fixtures, реальные AI provider outputs ещё не измерялись."
     },
     {
       "phase_id": "NW-P7",
@@ -997,7 +997,7 @@
     {
       "task_id": "NW-06-05",
       "status": "in_progress",
-      "evidence": "Implementation pending: benchmark corpus, deterministic task fixtures, evaluation rubric and reproducible scoring for semantic validity, constraint preservation, usefulness, false proposals and uncertainty calibration."
+      "evidence": "src/patch-evaluation.js; benchmark/patch-proposal-cases.js; scripts/patch-proposal-benchmark.js; npm run benchmark:proposals; GitHub Actions run 47552859017 success. Fixture metrics: schema-valid 0.8, useful pass 1.0, invalid abstention 1.0, ambiguous abstention 1.0, stale conflict detection 1.0, constraint preservation 1.0, false proposal rate 0.0. Not a real model evaluation."
     },
     {
       "task_id": "NW-06-06",
@@ -1066,8 +1066,10 @@
   "current_focus": {
     "phase_id": "NW-P6",
     "task_id": "NW-06-05",
-    "next_action": "Создать эталонный benchmark AI proposals: фиксированные канонические модели и запросы, expected operations, expected impact/constraint outcomes, positive/negative/ambiguous cases; метрики semantic-validity rate, constraint-preservation rate, useful acceptance rate, false-proposal rate, stale-conflict detection and abstention quality. Пока нет реального подключения модели, реализовать benchmark harness на фиксированных fixtures и явно отделить тестовую генерацию от реальных AI результатов.",
-    "blocked_by": []
+    "next_action": "Подключить реальный provider/model output feed к benchmark без автоматического применения: зафиксировать provider/model/version/prompt/request IDs, повторить эталонные задачи несколькими запусками, оценить useful/false proposals, constraint preservation, uncertainty/abstention и variance. Не объявлять качество модели по synthetic fixtures.",
+    "blocked_by": [
+      "Нет активного model/provider execution path в GitHub Actions; deterministic benchmark пока проверяет контракт, а не генерацию реальной LLM."
+    ]
   },
   "verification_log": [
     {
@@ -2253,6 +2255,20 @@
         "packages/neuro-weave-workspace/PATCH-PROPOSALS.md"
       ],
       "verification": "GitHub Actions run 47552547596 success: workspace 60/60, core 256/256, Chromium browser E2E success. Browser scenario proves stale proposal v11 is rebase-safe after a non-overlapping change, rebases to v12, requires fresh human approval, then applies separately to v13."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "Создан deterministic Patch Proposal benchmark: labelled fixtures для полезного предложения, семантически недопустимой связи, неизвестной цели обновления, некорректной структуры и stale overlapping edit. Добавлены метрики schema validity, useful pass, invalid/ambiguous abstention, stale conflict detection, constraint preservation и false proposal rate; benchmark включён в CI. Явно зафиксировано, что это contract fixture evaluation, а не измерение качества LLM.",
+      "files": [
+        "packages/neuro-weave-workspace/src/patch-evaluation.js",
+        "packages/neuro-weave-workspace/benchmark/patch-proposal-cases.js",
+        "packages/neuro-weave-workspace/scripts/patch-proposal-benchmark.js",
+        "packages/neuro-weave-workspace/test/patch-evaluation.test.js",
+        "packages/neuro-weave-workspace/package.json",
+        ".github/workflows/neuro-weave-core.yml",
+        "packages/neuro-weave-workspace/PATCH-PROPOSALS.md"
+      ],
+      "verification": "GitHub Actions run 47552859017 success: workspace 62/62, core 256/256, browser E2E success and deterministic benchmark step success. Fixture metrics: schema-valid 0.8; useful/invalid abstention/ambiguous abstention/stale conflict detection/constraint preservation each 1.0; false proposal rate 0.0."
     }
   ],
   "status_vocabulary": {
