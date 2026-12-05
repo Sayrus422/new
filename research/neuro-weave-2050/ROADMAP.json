@@ -513,10 +513,24 @@
         {
           "id": "NW-04-03",
           "title": "Добавить IR verifier",
-          "status": "planned",
-          "deliverable": "IR validation module",
+          "status": "in_progress",
+          "deliverable": "Standalone fail-closed IR 0.1 semantic verifier with deterministic diagnostics, content identity checks and executable-readiness gating.",
           "acceptance": [
-            "Проверяются типы, ссылки, порядок, capabilities и ограничения исполнения."
+            "Проверяются IR schema/version, envelope fields, source model/scenario references, content digest and content-addressed IR identity.",
+            "Проверяются uniqueness of type, symbol, operation, entrypoint and source-map identities; symbol/type/port consistency.",
+            "Execution dependencies resolve, self-dependencies are rejected, and the dependency graph is checked for cycles with iterative topological traversal.",
+            "Causal bindings, capability requirements, entrypoints, observability/evidence references and source-map coverage are checked against declared IR entities.",
+            "Unknown opcodes, malformed semantic bindings and invalid deterministic execution policy fail closed.",
+            "Unresolved guards/effects/temporal policies and unknown resource bounds can never produce executable readiness; analysis-only IR remains non-executable.",
+            "Verifier does not mutate input and reports stable structured issue codes; it explicitly does not claim complete JSON Schema Draft 2020-12 validation."
+          ],
+          "evidence": [
+            "packages/neuro-weave-core/src/ir-verifier.js",
+            "packages/neuro-weave-core/test/lowering.test.js",
+            "packages/neuro-weave-core/src/index.js",
+            "packages/neuro-weave-core/API.md",
+            "packages/neuro-weave-core/IR.md",
+            "packages/neuro-weave-core/README.md"
           ]
         },
         {
