@@ -8,12 +8,12 @@
   "baseline_commit": "5ab8a99c2ebf8a804007f984ce8dfb28eb116832",
   "last_updated": "2026-12-05",
   "overall_status": "planning_baseline",
-  "overall_completion_percent": 17,
+  "overall_completion_percent": 22,
   "calculation": {
     "method": "completed_tasks / total_tasks * 100",
-    "completed_tasks": 10,
+    "completed_tasks": 13,
     "total_tasks": 59,
-    "percent_exact": 16.95,
+    "percent_exact": 22.03,
     "note": "Подсчёт ведётся по всем задачам ROADMAP.json; этапы и задачи без подтверждённых результатов не засчитываются."
   },
   "baseline_evidence": {
@@ -46,8 +46,8 @@
   "phase_status": [
     {
       "phase_id": "NW-P0",
-      "status": "in_progress",
-      "note": "Базовая концепция и архитектура записаны; словарь, обзор аналогов и гипотезы не завершены."
+      "status": "completed",
+      "note": "Этап 0 завершён: концепция, терминология, обзор смежных парадигм и план проверяемых исследований зафиксированы."
     },
     {
       "phase_id": "NW-P1",
@@ -106,15 +106,18 @@
     },
     {
       "task_id": "NW-00-05",
-      "status": "planned"
+      "status": "completed",
+      "evidence": "research/neuro-weave-2050/GLOSSARY.md — терминология, границы понятий и правила именования."
     },
     {
       "task_id": "NW-00-06",
-      "status": "planned"
+      "status": "completed",
+      "evidence": "research/neuro-weave-2050/RELATED-WORK.md — сравнение Scratch, LabVIEW, Node-RED, Unreal Blueprints, UML, W3C PROV и SCM с первичными ссылками."
     },
     {
       "task_id": "NW-00-07",
-      "status": "planned"
+      "status": "completed",
+      "evidence": "research/neuro-weave-2050/RESEARCH-HYPOTHESES.md — 8 проверяемых гипотез с экспериментами, метриками и критериями опровержения."
     },
     {
       "task_id": "NW-01-01",
@@ -332,11 +335,11 @@
     }
   ],
   "current_focus": {
-    "phase_id": "NW-P0",
-    "task_id": "NW-00-05",
-    "next_action": "Утвердить терминологический словарь, затем перейти к закрытию формального контракта семантического ядра.",
+    "phase_id": "NW-P1",
+    "task_id": "NW-01-07",
+    "next_action": "Описать полную JSON Schema модели NeuroWeave и правила совместимости версий, затем добавить проверку schema в тестовый контур.",
     "blocked_by": [],
-    "not_started_yet": "Causal Intelligence Engine; его реализация начнётся после согласованной фиксации плана и проверки контрактов ядра."
+    "not_started_yet": "Causal Intelligence Engine остаётся следующим крупным этапом после закрытия формального контракта модели."
   },
   "verification_log": [
     {
@@ -344,6 +347,12 @@
       "kind": "baseline_import",
       "result": "recorded",
       "details": "Состояние проекта перенесено в структурированный JSON-прогресс на основе существующих файлов и известного успешного CI run."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "research_foundation_documents",
+      "result": "recorded",
+      "details": "Созданы GLOSSARY.md, RELATED-WORK.md и RESEARCH-HYPOTHESES.md. Документы включают границы терминов, первичные источники, 8 опровержимых гипотез, протоколы и метрики. Эксперименты ещё не проводились."
     }
   ],
   "change_log": [
@@ -359,6 +368,17 @@
       "date": "2026-12-05",
       "change": "Синхронизирован реестр статусов со всеми задачами дорожной карты; добавлены записи planned для будущих задач.",
       "files": [
+        "research/neuro-weave-2050/PROGRESS.json"
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "change": "Завершён этап P0: добавлены терминологический словарь, сравнительный обзор и план исследовательских гипотез.",
+      "files": [
+        "research/neuro-weave-2050/GLOSSARY.md",
+        "research/neuro-weave-2050/RELATED-WORK.md",
+        "research/neuro-weave-2050/RESEARCH-HYPOTHESES.md",
+        "research/neuro-weave-2050/ROADMAP.json",
         "research/neuro-weave-2050/PROGRESS.json"
       ]
     }
