@@ -62,7 +62,7 @@ export function planEffect(journal,{operationId,idempotencyKey,effectClass,opera
   fail("EFFECT_PLAN_INVALID","Effect plan requires operation, idempotency key, effect class, JSON payload and unique dependencies.");
  if(!validateCompensation(compensation))fail("EFFECT_COMPENSATION_INVALID","Compensation descriptor is invalid.");
  if(!timestamp(occurredAt)||!validateActor(actor))fail("EFFECT_EVENT_METADATA_INVALID","Effect event requires canonical UTC timestamp and actor.");
- const fingerprint=contentDigest({operationId,effectClass,operationPayload});
+ const fingerprint=contentDigest({operationId,effectClass,operationPayload,dependencies,compensation});
  const existing=recordFor(journal,idempotencyKey);
  if(existing){
   if(existing.operationFingerprint!==fingerprint||existing.operationId!==operationId)
@@ -112,10 +112,10 @@ export function transitionEffect(journal,{idempotencyKey,toStatus,occurredAt,act
   fromStatus:previous.toStatus,toStatus,occurredAt,actor,details});
  return {journal:next,record:recordFor(next,idempotencyKey)};
 }
-export function lookupIdempotency(journal,idempotencyKey,operationPayload,effectClass,operationId){
+export function lookupIdempotency(journal,idempotencyKey,operationPayload,effectClass,operationId,dependencies=[],compensation=null){
  const existing=recordFor(journal,idempotencyKey);
  if(!existing)return {found:false};
- const fingerprint=contentDigest({operationId,effectClass,operationPayload});
+ const fingerprint=contentDigest({operationId,effectClass,operationPayload,dependencies,compensation});
  if(existing.operationFingerprint!==fingerprint||existing.operationId!==operationId)
   fail("IDEMPOTENCY_KEY_REUSE","An idempotency key is already bound to another operation.",{idempotencyKey});
  return {found:true,record:existing,replayAllowed:existing.status==="failed"&&existing.lastDetails.effectOutcome==="not-applied"&&existing.lastDetails.retryable===true};
