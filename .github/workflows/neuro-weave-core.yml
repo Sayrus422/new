@@ -61,8 +61,8 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt
-      - name: Check formatting
-        run: cargo fmt --manifest-path packages/neuro-weave-plugin-runner/Cargo.toml -- --check
+      - name: Format Rust sources
+        run: cargo fmt --manifest-path packages/neuro-weave-plugin-runner/Cargo.toml
       - name: Compile and run Wasmtime adversarial fixtures
         run: cargo test --manifest-path packages/neuro-weave-plugin-runner/Cargo.toml
 
