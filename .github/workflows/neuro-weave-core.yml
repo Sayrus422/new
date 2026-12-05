@@ -36,3 +36,23 @@ jobs:
         run: npm --prefix packages/neuro-weave-workspace run check
       - name: Unit tests
         run: npm --prefix packages/neuro-weave-workspace test
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Setup Chrome
+        id: chrome
+        uses: browser-actions/setup-chrome@v1
+      - name: Chromium end-to-end, import/export and 1,000-node smoke benchmark
+        env:
+          CHROME_BIN: ${{ steps.chrome.outputs.chrome-path }}
+        run: |
+          node --check packages/neuro-weave-workspace/scripts/browser-smoke.js
+          node packages/neuro-weave-workspace/scripts/browser-smoke.js
