@@ -146,7 +146,16 @@ export function createMigrationRegistry({ migrations = [] } = {}) {
     }
     if (model.schema === targetSchema) {
       const unchanged = cloneJson(model);
-      if (validate) await validate(unchanged, targetSchema);
+      if (validate) {
+        const validationResult = await validate(cloneJson(unchanged), targetSchema);
+        if (validationResult === false || validationResult?.valid === false) {
+          throw new MigrationError(
+            "MIGRATION_OUTPUT_INVALID",
+            `Model failed validation for ${targetSchema}.`,
+            { validation: validationResult }
+          );
+        }
+      }
       return { model: unchanged, diagnostics: [], migrations: [] };
     }
 
@@ -200,6 +209,8 @@ export function createMigrationRegistry({ migrations = [] } = {}) {
 
     return { model: current, diagnostics: allDiagnostics, migrations: applied };
   }
+
+  for (const migration of migrations) register(migration);
 
   return Object.freeze({ register, migrate, get size() { return registry.size; } });
 }
