@@ -1,19 +1,19 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "PROGRESS",
-  "document_version": "1.1.2",
+  "document_version": "1.1.3",
   "schema_version": "neuro-weave/progress@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
   "baseline_commit": "5ab8a99c2ebf8a804007f984ce8dfb28eb116832",
   "last_updated": "2026-12-05",
   "overall_status": "in_progress",
-  "overall_completion_percent": 42,
+  "overall_completion_percent": 44,
   "calculation": {
     "method": "completed_tasks / total_tasks * 100",
-    "completed_tasks": 25,
+    "completed_tasks": 26,
     "total_tasks": 59,
-    "percent_exact": 42.37,
+    "percent_exact": 44.07,
     "note": "Подсчёт ведётся по всем задачам ROADMAP.json; этапы и задачи без подтверждённых результатов не засчитываются."
   },
   "baseline_evidence": {
@@ -334,6 +334,30 @@
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47527791650",
       "result": "success",
       "tests_passed": 111
+    },
+    "scenario_specification": {
+      "module": "packages/neuro-weave-core/src/scenario.js",
+      "schema": "packages/neuro-weave-core/schema/neuro-weave-scenario.schema.json",
+      "tests": "packages/neuro-weave-core/test/scenario.test.js",
+      "documentation": "packages/neuro-weave-core/SCENARIOS.md",
+      "api": [
+        "createScenario",
+        "validateScenario"
+      ],
+      "contract": {
+        "given": "explicit unique initialStateIds and JSON context",
+        "when": "ordered request-transition steps with monotonic logical ticks",
+        "then": "typed state/transition/diagnostic assertions",
+        "limits": [
+          "maxLogicalTicks",
+          "maxTransitionRequests"
+        ]
+      },
+      "workflow_run_id": "47528102406",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47528102406",
+      "result": "success",
+      "tests_passed": 120,
+      "limitation": "Scenario validation does not execute scenarios; simulation runtime is NW-03-02."
     }
   },
   "phase_status": [
@@ -355,7 +379,7 @@
     {
       "phase_id": "NW-P3",
       "status": "in_progress",
-      "note": "Начат этап Scenario Simulation и Evidence. Следующая задача — формальный язык Given/When/Then с детерминированной семантикой."
+      "note": "NW-03-01 завершена: типизированный Given/When/Then контракт с explicit starts, request-transition steps, assertions и logical tick limits. Далее — изолированный детерминированный simulation engine."
     },
     {
       "phase_id": "NW-P4",
@@ -506,7 +530,8 @@
     },
     {
       "task_id": "NW-03-01",
-      "status": "planned"
+      "status": "completed",
+      "evidence": "packages/neuro-weave-core/src/scenario.js; schema/neuro-weave-scenario.schema.json; test/scenario.test.js; SCENARIOS.md; GitHub Actions run 47528102406 success (120/120 tests)."
     },
     {
       "task_id": "NW-03-02",
@@ -643,10 +668,10 @@
   ],
   "current_focus": {
     "phase_id": "NW-P3",
-    "task_id": "NW-03-01",
-    "next_action": "Спроектировать типизированный Given/When/Then scenario specification: предусловия, события/действия, ожидаемые состояния, ограничения времени и точные правила сравнения результата.",
+    "task_id": "NW-03-02",
+    "next_action": "Реализовать чистую пошаговую симуляцию без внешних побочных эффектов: фиксированный входной scenario, transition activation any/all, состояние активных state IDs, deterministic tick/order и bounded execution.",
     "blocked_by": [],
-    "not_started_yet": "Simulation runtime, execution traces, evidence mapping and resource analysis follow after scenario contract."
+    "not_started_yet": "Execution trace, evidence mapping and resource analysis follow after simulation runtime."
   },
   "verification_log": [
     {
@@ -777,6 +802,15 @@
       "workflow_run_id": "47527791650",
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47527791650",
       "details": "Добавлены adversarial/scale тесты для 180-state reachability chain, 300-node SCC, order invariance, cyclic path/impact traversal, shortest alternative truncation, migration graph cycles, JSON payload edge cases and immutable remediation review. CI: 111/111 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "given_when_then_scenario_contract",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47528102406",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47528102406",
+      "details": "Добавлены scenario@0.1 JSON Schema, createScenario/validateScenario, explicit initial states, typed request-transition steps, typed Then assertions, monotonic logical ticks, execution bounds and model cross-reference checks. Arbitrary scripts and wall-clock timing are excluded. CI: 120/120 tests passed."
     }
   ],
   "change_log": [
@@ -970,6 +1004,20 @@
       "change": "NW-02-08 завершена; этап NW-P2 Causal Intelligence Engine закрыт после 111 успешных тестов. Начат NW-P3 Scenario Simulation и Evidence.",
       "files": [
         "packages/neuro-weave-core/test/adversarial.test.js",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-03-01 завершена: формализован детерминированный Given/When/Then scenario contract; выполнение сценариев остаётся отдельной задачей.",
+      "files": [
+        "packages/neuro-weave-core/src/scenario.js",
+        "packages/neuro-weave-core/schema/neuro-weave-scenario.schema.json",
+        "packages/neuro-weave-core/test/scenario.test.js",
+        "packages/neuro-weave-core/SCENARIOS.md",
+        "packages/neuro-weave-core/API.md",
+        "packages/neuro-weave-core/README.md",
         "research/neuro-weave-2050/ROADMAP.json",
         "research/neuro-weave-2050/PROGRESS.json"
       ]
