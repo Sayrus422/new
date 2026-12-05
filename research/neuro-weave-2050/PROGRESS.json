@@ -1055,7 +1055,7 @@
     "task_id": "NW-05-02",
     "next_action": "Implement the interactive semantic workspace foundation: define workspace session/presentation-state contract, lens projection adapters over canonical model IDs, stable selection and keyboard navigation, and a scalable field renderer with pan/zoom. Keep layout metadata outside model/IR fingerprints and add tests for lens-switch identity continuity.",
     "blocked_by": [],
-    "not_started_yet": "Visual environment and broader opcode runtime remain after deterministic replay."
+    "not_started_yet": "Interactive workspace implementation (NW-05-02—NW-05-07) and broader opcode runtime remain."
   },
   "verification_log": [
     {
@@ -1339,6 +1339,15 @@
       "workflow_run_id": "47542144787",
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47542144787",
       "details": "NW-04-05 completed. Syntax check passed; 256/256 unit tests passed. Deterministic replay envelope, execution digest, exact IR/backend/config binding, event and provenance verification, and replay reconstruction implemented. Scope is limited to the pure side-effect-free reference backend 0.1."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "five_lens_ux_architecture",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47542438044",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47542438044",
+      "details": "NW-05-01 UX specification committed. GitHub Actions core syntax check passed and 256/256 core tests passed. The UX deliverable is a reviewed design specification and text wireframes; it is not a frontend implementation and has no browser UI test yet."
     }
   ],
   "change_log": [
@@ -1866,6 +1875,16 @@
         "research/neuro-weave-2050/PROGRESS.json"
       ],
       "verification": "Reviewed specification against canonical model, history, IR, verifier, backend and replay contracts. JSON roadmap/progress parsed before commit; no UI runtime test applies to this design-only task."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-05-01 documentation verification: core CI remained green after the five-lens UX specification and README link were committed. Clarified that the next tasks are actual interactive workspace implementation, not completed UI.",
+      "files": [
+        "research/neuro-weave-2050/VISUAL-ENVIRONMENT-UX.md",
+        "research/neuro-weave-2050/README.md",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47542438044: syntax check passed; 256/256 core tests passed. No browser UI exists yet."
     }
   ],
   "status_vocabulary": {
