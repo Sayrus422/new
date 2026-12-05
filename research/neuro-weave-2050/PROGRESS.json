@@ -1,19 +1,19 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "PROGRESS",
-  "document_version": "1.0.9",
+  "document_version": "1.1.0",
   "schema_version": "neuro-weave/progress@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
   "baseline_commit": "5ab8a99c2ebf8a804007f984ce8dfb28eb116832",
   "last_updated": "2026-12-05",
   "overall_status": "in_progress",
-  "overall_completion_percent": 37,
+  "overall_completion_percent": 39,
   "calculation": {
     "method": "completed_tasks / total_tasks * 100",
-    "completed_tasks": 22,
+    "completed_tasks": 23,
     "total_tasks": 59,
-    "percent_exact": 37.29,
+    "percent_exact": 38.98,
     "note": "Подсчёт ведётся по всем задачам ROADMAP.json; этапы и задачи без подтверждённых результатов не засчитываются."
   },
   "baseline_evidence": {
@@ -256,6 +256,38 @@
         "does not evaluate guard expressions",
         "does not infer conflicts from multiple max-retries values without defined scope semantics"
       ]
+    },
+    "diagnostic_contract": {
+      "module": "packages/neuro-weave-core/src/diagnostics.js",
+      "tests": "packages/neuro-weave-core/test/diagnostics.test.js",
+      "documentation": "packages/neuro-weave-core/DIAGNOSTICS.md",
+      "public_exports": [
+        "createDiagnostic",
+        "normalizeDiagnostic",
+        "validateDiagnostic"
+      ],
+      "required_fields": [
+        "code",
+        "severity",
+        "explanation",
+        "affectedIds",
+        "trace:{nodeIds,relationIds}",
+        "remediation"
+      ],
+      "adapted_modules": [
+        "validator",
+        "reachability",
+        "cycle-analysis",
+        "path-explanation",
+        "impact-analysis",
+        "constraint-conflicts",
+        "migrations",
+        "history"
+      ],
+      "workflow_run_id": "47527264473",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47527264473",
+      "result": "success",
+      "tests_passed": 93
     }
   },
   "phase_status": [
@@ -272,7 +304,7 @@
     {
       "phase_id": "NW-P2",
       "status": "in_progress",
-      "note": "NW-02-01—NW-02-05 завершены: достижимость, SCC, path explanation, impact и формальный constraint conflict analyzer. Далее — единый контракт диагностик."
+      "note": "NW-02-01—NW-02-06 завершены: причинная достижимость, SCC, path explanation, impact, constraint conflicts и единый Diagnostic contract. Далее — контролируемые remediation proposals."
     },
     {
       "phase_id": "NW-P3",
@@ -412,7 +444,8 @@
     },
     {
       "task_id": "NW-02-06",
-      "status": "planned"
+      "status": "completed",
+      "evidence": "packages/neuro-weave-core/src/diagnostics.js; test/diagnostics.test.js; DIAGNOSTICS.md; all model/analysis/migration/history diagnostic emitters adapted; GitHub Actions run 47527264473 success (93/93 tests)."
     },
     {
       "task_id": "NW-02-07",
@@ -561,10 +594,10 @@
   ],
   "current_focus": {
     "phase_id": "NW-P2",
-    "task_id": "NW-02-06",
-    "next_action": "Ввести единый Diagnostic contract и адаптировать validator, graph analyzers, migrations и history так, чтобы каждая диагностика содержала code, severity, explanation, affectedIds, trace и remediation.",
+    "task_id": "NW-02-07",
+    "next_action": "Добавить генерацию remediation proposals как структурированных предложений с основаниями, affected IDs, рисками, ожидаемыми изменениями и обязательным подтверждением; предложения не должны применяться автоматически.",
     "blocked_by": [],
-    "not_started_yet": "Remediation proposal API remains after diagnostic contract stabilization."
+    "not_started_yet": "Causal engine phase closure and broader adversarial/scale validation remain after proposal generation."
   },
   "verification_log": [
     {
@@ -668,6 +701,15 @@
       "workflow_run_id": "47526915285",
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47526915285",
       "details": "Добавлен анализ requires-causal-path против unconditional blocks; альтернативные unblocked paths сохраняют constraint satisfied; non-null guards не интерпретируются и дают incomplete; supported capability/retry constraints проверяются формально. CI: 89/89 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "unified_diagnostic_contract",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47527264473",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47527264473",
+      "details": "Введён createDiagnostic/normalizeDiagnostic/validateDiagnostic. Все validator, causal analyzer, impact, constraint, migration и history diagnostics приведены к code/severity/explanation/affectedIds/trace/remediation. Trace нормализован к {nodeIds,relationIds}; сохранены совместимые message/elementIds aliases. CI: 93/93 tests passed."
     }
   ],
   "change_log": [
@@ -818,6 +860,26 @@
         "packages/neuro-weave-core/CONSTRAINTS.md",
         "packages/neuro-weave-core/API.md",
         "packages/neuro-weave-core/README.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-02-06 завершена: введён единый контракт диагностик и адаптированы все публичные анализаторы, миграции и history validation.",
+      "files": [
+        "packages/neuro-weave-core/src/diagnostics.js",
+        "packages/neuro-weave-core/test/diagnostics.test.js",
+        "packages/neuro-weave-core/DIAGNOSTICS.md",
+        "packages/neuro-weave-core/src/validator.js",
+        "packages/neuro-weave-core/src/reachability.js",
+        "packages/neuro-weave-core/src/cycle-analysis.js",
+        "packages/neuro-weave-core/src/path-explanation.js",
+        "packages/neuro-weave-core/src/impact-analysis.js",
+        "packages/neuro-weave-core/src/constraint-conflicts.js",
+        "packages/neuro-weave-core/src/migrations.js",
+        "packages/neuro-weave-core/src/history.js",
+        "packages/neuro-weave-core/API.md",
         "research/neuro-weave-2050/ROADMAP.json",
         "research/neuro-weave-2050/PROGRESS.json"
       ]
