@@ -3,9 +3,9 @@
 #[cfg(windows)]
 pub mod appcontainer;
 #[cfg(windows)]
-pub mod windows;
-#[cfg(windows)]
 pub mod process;
+#[cfg(windows)]
+pub mod windows;
 use std::time::Duration;
 use thiserror::Error;
 
