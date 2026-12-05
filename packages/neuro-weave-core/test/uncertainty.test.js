@@ -40,6 +40,7 @@ test("publishes the normative Uncertainty Surface JSON Schema", async () => {
   assert.equal(schema.properties.schema.const, "neuro-weave/uncertainty-surface@0.1");
   assert.ok(schema.$defs.uncertainty.properties.status.enum.includes("conflicting"));
   assert.ok(schema.$defs.uncertainty.properties.status.enum.includes("stale"));
+  assert.equal(schema.properties.summary.properties.propagationTruncated.type, "boolean");
 });
 test("returns a clear immutable surface when all supplied sources are resolved", () => {
   const { model } = fixture();
