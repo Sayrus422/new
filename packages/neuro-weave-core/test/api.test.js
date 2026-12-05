@@ -15,6 +15,7 @@ const expected = [
   "createResourceProfile", "validateResourceProfile", "analyzeResourceBudget",
   "createCounterfactualBranch", "validateCounterfactualCheckpoint", "simulateCounterfactualBranch", "compareCounterfactualBranches",
   "buildUncertaintySurface",
+  "createIntentBaseline", "validateIntentBaseline", "analyzeIntentDrift",
   "simulateScenario",
   "analyzeConstraintConflicts",
   "appendModelEvent", "buildAdjacency", "createMigrationRegistry",
