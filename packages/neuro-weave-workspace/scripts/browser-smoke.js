@@ -5,7 +5,7 @@ import { mkdtemp,mkdir,readFile,writeFile,readdir,rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createModel,createNode,createModelHistory } from "../../neuro-weave-core/src/index.js";
+import { createModel,createNode,createRelation,createModelHistory } from "../../neuro-weave-core/src/index.js";
 import { createWorkspaceSession } from "../src/workspace.js";
 import { createProjectEnvelope } from "../src/project-store.js";
 
@@ -62,9 +62,16 @@ class DevTools{
  }
  close(){try{this.socket?.close()}catch{}}
 }
-async function createBenchmarkProject(file){
- const nodes=Array.from({length:1000},(_,index)=>createNode({id:"bench-"+String(index).padStart(4,"0"),type:"entity",label:"Benchmark entity "+index,properties:{index},provenance:"browser-benchmark"}));
- const model=createModel({id:"neuro-weave-browser-benchmark",name:"Browser graph benchmark · 1000 nodes",nodes,relations:[]});
+async function createBenchmarkProject(file,{nodeCount=1000,relationCount=0}={}){
+ const nodes=Array.from({length:nodeCount},(_,index)=>createNode({id:"bench-"+String(index).padStart(4,"0"),type:"entity",label:"Benchmark entity "+index,properties:{index},provenance:"browser-benchmark"}));
+ const relations=Array.from({length:relationCount},(_,index)=>createRelation({
+  id:"bench-rel-"+String(index).padStart(5,"0"),
+  source:nodes[index%nodeCount].id,
+  target:nodes[(index*17+1)%nodeCount].id,
+  type:index%2===0?"causes":"requires",
+  scope:"model",temporalPolicy:"once",provenance:"browser-benchmark"
+ }));
+ const model=createModel({id:"neuro-weave-browser-benchmark-"+nodeCount+"-"+relationCount,name:"Browser graph benchmark · "+nodeCount+" nodes · "+relationCount+" relations",nodes,relations});
  const history=createModelHistory({modelId:model.id,initialVersion:model.version});
  const workspace=createWorkspaceSession(model,{activeLens:"world"});
  const envelope=await createProjectEnvelope({model,history,workspace});
@@ -168,13 +175,24 @@ async function main(){
   await cdp.send("Page.reload",{ignoreCache:true});
   await cdp.waitFor('document.querySelector("#edit-status").textContent.startsWith("Restored saved project")');
 
-  // Browser-scale smoke benchmark on a 1,000-node world projection.
-  const benchmarkFile=path.join(temp,"benchmark-1000.json");
-  await createBenchmarkProject(benchmarkFile);
-  await cdp.evaluate("window.__nwBenchmarkStart=performance.now()");
-  await cdp.setFile("#import-project",benchmarkFile);
-  await cdp.waitFor('document.querySelector("#list-count").textContent==="1000 items"',20000);
-  const renderMs=await cdp.evaluate("performance.now()-window.__nwBenchmarkStart");
+  // Browser-scale import/list readiness across empty and relation-bearing graphs.
+  const benchmarkCases=[
+   {nodeCount:1000,relationCount:0},
+   {nodeCount:250,relationCount:500},
+   {nodeCount:1000,relationCount:2000}
+  ];
+  const benchmarkResults=[];
+  for(const [index,benchmarkCase] of benchmarkCases.entries()){
+   const benchmarkFile=path.join(temp,"benchmark-"+index+".json");
+   await createBenchmarkProject(benchmarkFile,benchmarkCase);
+   await cdp.evaluate("window.__nwBenchmarkStart=performance.now()");
+   await cdp.setFile("#import-project",benchmarkFile);
+   const expectedItems=benchmarkCase.nodeCount+benchmarkCase.relationCount;
+   await cdp.waitFor('document.querySelector("#list-count").textContent==="'+expectedItems+' items"',30000);
+   const elapsed=await cdp.evaluate("performance.now()-window.__nwBenchmarkStart");
+   benchmarkResults.push({...benchmarkCase,listedItems:expectedItems,importToListReadyMs:Number(elapsed.toFixed(2))});
+  }
+  const renderMs=benchmarkResults[0].importToListReadyMs;
 
   // Responsive and keyboard smoke checks.
   await cdp.send("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:true});
@@ -233,7 +251,7 @@ async function main(){
   assert.ok(contrast>=4.5,"footer text contrast must meet WCAG AA for normal text");
   assert.deepEqual(cdp.badResponses,[],"browser network failures: "+JSON.stringify(cdp.badResponses)+"; console="+JSON.stringify(cdp.errors));
   assert.deepEqual(cdp.errors,[],"browser runtime/console errors");
-  process.stdout.write(JSON.stringify({result:"success",workspaceModelVersion:"MODEL 11",projectImportExport:"passed",tamperRejection:"passed",localRestore:"passed",undoRedo:"passed",lensRelay:"passed",benchmarkNodes:1000,benchmarkImportRenderMs:Number(renderMs.toFixed(2)),mobileNoHorizontalOverflow:responsive,keyboardLensSwitch:keyboardLens,liveStatus:statusLive,footerContrast:Number(contrast.toFixed(2)),browserErrors:cdp.errors.length,networkFailures:cdp.badResponses.length},null,2)+"\n");
+  process.stdout.write(JSON.stringify({result:"success",workspaceModelVersion:"MODEL 11",projectImportExport:"passed",tamperRejection:"passed",localRestore:"passed",undoRedo:"passed",lensRelay:"passed",benchmarkNodes:1000,benchmarkImportRenderMs:renderMs,relationBenchmarks:benchmarkResults.slice(1),mobileNoHorizontalOverflow:responsive,keyboardLensSwitch:keyboardLens,liveStatus:statusLive,footerContrast:Number(contrast.toFixed(2)),browserErrors:cdp.errors.length,networkFailures:cdp.badResponses.length},null,2)+"\n");
  }finally{
   cdp?.close();browser?.kill("SIGTERM");server?.kill("SIGTERM");
   await sleep(250);await rm(temp,{recursive:true,force:true});
