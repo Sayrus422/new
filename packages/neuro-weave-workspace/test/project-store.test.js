@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { sampleModel } from "../sample-model.js";
 import { createModelHistory } from "../../neuro-weave-core/src/history.js";
+import { createModel,createNode } from "../../neuro-weave-core/src/index.js";
 import { createWorkspaceSession } from "../src/workspace.js";
 import { applySemanticCommand } from "../src/commands.js";
 import { createProjectEnvelope,verifyProjectEnvelope,importProjectEnvelope,serializeProject,parseProject,saveProjectToStorage,loadProjectFromStorage } from "../src/project-store.js";
@@ -75,4 +76,16 @@ test("local storage adapter saves and validates projects before loading",async()
  assert.equal(await loadProjectFromStorage({getItem:()=>null}),null);
  values.set("neuro-weave/project@0.1","{broken");
  await assert.rejects(()=>loadProjectFromStorage(storage),error=>error.code==="PROJECT_JSON_PARSE_FAILED");
+});
+
+test("project history validates deletion of a non-final element without changing canonical order",async()=>{
+ const model=createModel({id:"ordered-project",name:"Ordered project",nodes:[
+  createNode({id:"a",type:"entity",label:"A"}),createNode({id:"b",type:"entity",label:"B"}),createNode({id:"c",type:"entity",label:"C"})
+ ],relations:[]});
+ const history=createModelHistory({modelId:model.id,initialVersion:model.version});
+ const result=applySemanticCommand(model,history,{commandId:"delete-middle",expectedVersion:1,kind:"node",operation:"delete",targetId:"b",
+  actor:{id:"test-user",type:"user"},provenance:{source:"user-input",reference:"project-store-test"},occurredAt:"2026-12-05T12:00:00.000Z"});
+ const envelope=await createProjectEnvelope({model:result.model,history:result.history});
+ assert.equal((await verifyProjectEnvelope(envelope)).valid,true);
+ assert.deepEqual((await importProjectEnvelope(envelope)).model.nodes.map(node=>node.id),["a","c"]);
 });
