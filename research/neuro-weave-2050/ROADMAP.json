@@ -537,7 +537,7 @@
         {
           "id": "NW-04-04",
           "title": "Создать первый ограниченный backend",
-          "status": "in_progress",
+          "status": "completed",
           "deliverable": "packages/neuro-weave-core/src/reference-backend.js; deterministic side-effect-free reference execution profile with capability checks, selected entrypoint closure, topological scheduling, strict opcode allowlist, operation bounds and provenance-linked results.",
           "acceptance": [
             "Backend всегда запускает verifyIR и отклоняет invalid или analysis-only IR до выполнения.",
@@ -555,7 +555,8 @@
             "packages/neuro-weave-core/src/index.js",
             "packages/neuro-weave-core/REFERENCE-BACKEND.md",
             "packages/neuro-weave-core/API.md"
-          ]
+          ],
+          "verification": "GitHub Actions run 47541765654: syntax check passed; 253/253 tests passed. The reference profile is intentionally restricted and side-effect-free; it does not execute transition semantics or external effects."
         },
         {
           "id": "NW-04-05",
