@@ -76,3 +76,5 @@ Simulation semantics and execution limits are documented in [SIMULATION.md](./SI
 Simulation results now include an immutable provenance-linked execution trace and logical timeline. Standalone trace construction and validation are available through `createExecutionTrace` and `validateExecutionTrace`. See [TRACE.md](./TRACE.md).
 
 Execution trace schema and provenance semantics are documented in [TRACE.md](./TRACE.md).
+
+Intent-to-test evidence coverage is provided by `buildEvidenceMap`; see [EVIDENCE.md](./EVIDENCE.md) and `schema/neuro-weave-evidence-map.schema.json`.
