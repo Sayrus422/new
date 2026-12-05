@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { createModel,createNode,createRelation,createModelHistory } from "../../neuro-weave-core/src/index.js";
 import { createWorkspaceSession } from "../src/workspace.js";
 import { createProjectEnvelope } from "../src/project-store.js";
+import { createPatchProposal } from "../src/patch-proposals.js";
 
 const packageRoot=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -184,6 +185,31 @@ async function main(){
   await cdp.waitFor('document.querySelector("#edit-status").textContent.startsWith("Imported and verified")');
   await cdp.send("Page.reload",{ignoreCache:true});
   await cdp.waitFor('document.querySelector("#edit-status").textContent.startsWith("Restored saved project")');
+  // Import and preview an attributed AI patch; it must not mutate the active model.
+  const proposal=createPatchProposal({
+   id:"browser-smoke-proposal",modelId:exported.model.id,baseModelVersion:exported.model.version,
+   createdAt:"2026-12-05T12:00:00.000Z",
+   author:{id:"browser-smoke-agent",kind:"agent"},
+   generation:{provider:"test",model:"fixture-model",requestId:"browser-smoke-request"},
+   rationale:"Propose one additional modeled state without applying it.",
+   assumptions:["The proposal is illustrative and has no external effects."],
+   operations:[{kind:"node",operation:"create",targetId:"proposal-preview-node",value:createNode({id:"proposal-preview-node",type:"state",label:"Proposed preview state",provenance:"ai-proposal"})}],
+   affectedElementIds:[exported.model.nodes[0].id,"proposal-preview-node"],
+   affectedConstraintIds:[],
+   validationPlan:[{id:"canonical-model",description:"Validate the candidate model.",required:true}],
+   status:"draft"
+  });
+  const proposalFile=path.join(temp,"patch-proposal.json");
+  await writeFile(proposalFile,JSON.stringify(proposal));
+  await cdp.setFile("#import-proposal",proposalFile);
+  await cdp.waitFor('document.querySelector("#edit-status").textContent.startsWith("Patch preview ready")');
+  const proposalPreview=await cdp.evaluate('(()=>({visible:!document.querySelector("#proposal-preview").hidden,text:document.querySelector("#proposal-preview").innerText,version:document.querySelector("#model-version").textContent,containsProposedNode:document.querySelector("#element-list").textContent.includes("proposal-preview-node")}))()');
+  assert.equal(proposalPreview.visible,true);
+  assert.ok(proposalPreview.text.includes("Proposed preview state"));
+  assert.ok(proposalPreview.text.includes("no model changes applied"));
+  assert.equal(proposalPreview.version,"MODEL 11");
+  assert.equal(proposalPreview.containsProposedNode,false,"preview must not add proposed elements to the active model");
+
 
   // Browser-scale import/list readiness across empty and relation-bearing graphs.
   const benchmarkCases=[
