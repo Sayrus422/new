@@ -8,12 +8,12 @@
   "baseline_commit": "5ab8a99c2ebf8a804007f984ce8dfb28eb116832",
   "last_updated": "2026-12-05",
   "overall_status": "in_progress",
-  "overall_completion_percent": 65,
+  "overall_completion_percent": 66.13,
   "calculation": {
     "method": "completed_tasks / total_tasks * 100",
-    "completed_tasks": 40,
+    "completed_tasks": 41,
     "total_tasks": 62,
-    "percent_exact": 64.51612903225806,
+    "percent_exact": 66.12903225806451,
     "note": "В знаменатель включены 3 исследовательские задачи NW-03-06—NW-03-08; процент может изменяться при обоснованном расширении объёма."
   },
   "baseline_evidence": {
@@ -746,7 +746,8 @@
     },
     {
       "phase_id": "NW-P5",
-      "status": "not_started"
+      "status": "in_progress",
+      "note": "NW-05-01—NW-05-03 завершены: UX пяти линз, интерактивное рабочее поле и браузерные команды редактирования с проверкой версии/семантики и append-only history. Начат NW-05-04."
     },
     {
       "phase_id": "NW-P6",
@@ -949,7 +950,8 @@
     },
     {
       "task_id": "NW-05-03",
-      "status": "planned"
+      "status": "completed",
+      "evidence": "packages/neuro-weave-workspace/src/commands.js; browser forms in app.js/index.html; create/edit/delete controls for nodes/relations; model version refresh, index rebuild and in-memory append-only history. GitHub Actions run 47544416370: workspace 14/14 tests, core 256/256 tests, syntax checks passed."
     },
     {
       "task_id": "NW-05-04",
@@ -1053,8 +1055,8 @@
   ],
   "current_focus": {
     "phase_id": "NW-P5",
-    "task_id": "NW-05-03",
-    "next_action": "Integrate applySemanticCommand into the browser workspace: add node/relation create and edit flows, confirmation for destructive actions, and update all five projections after a validated commit. Then add browser-facing command tests before closing NW-05-03.",
+    "task_id": "NW-05-04",
+    "next_action": "Upgrade the inspector from a raw property dump into a semantic explanation panel: explain element role, incoming/outgoing relations, active constraints/capabilities, provenance and downstream impact using existing core analysis APIs. Keep explanations traceable to canonical IDs and distinguish verified facts from unresolved semantics.",
     "blocked_by": []
   },
   "verification_log": [
@@ -1366,6 +1368,15 @@
       "workflow_run_id": "47544160018",
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47544160018",
       "details": "Core syntax check passed and 256/256 core tests passed. Workspace syntax check passed and 14/14 workspace tests passed. Two initial workspace test assertions failed due to test setup assumptions; corrected stale-version fixture and invalid-relation fixture, then reran the complete workflow successfully. NW-05-03 remains in_progress because browser edit controls are not yet wired to the validated command API."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "interactive_semantic_editor_ci",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47544416370",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47544416370",
+      "details": "Current branch head 63e421af568c919a268262e84df92859c157914f. Workspace syntax check passed; 14/14 workspace tests passed. Core syntax check passed; 256/256 core tests passed. Browser editing wired to applySemanticCommand; task NW-05-03 closed."
     }
   ],
   "change_log": [
@@ -1941,6 +1952,21 @@
         "research/neuro-weave-2050/PROGRESS.json"
       ],
       "verification": "GitHub Actions run 47543731383: workspace syntax check passed; 7/7 workspace tests passed; core syntax check passed; 256/256 core tests passed. Browser frame-rate benchmark and formal accessibility audit are deferred to NW-05-07."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-05-03 completed: integrated validated semantic commands into the browser workspace. Added node/relation create and edit forms, delete confirmation, visible validation status, model-version updates, rebuilt ID/spatial indexes, refreshed all lens projections and append-only in-memory history. Durable persistence and undo/redo remain separate roadmap tasks.",
+      "files": [
+        "packages/neuro-weave-workspace/src/commands.js",
+        "packages/neuro-weave-workspace/app.js",
+        "packages/neuro-weave-workspace/index.html",
+        "packages/neuro-weave-workspace/styles.css",
+        "packages/neuro-weave-workspace/README.md",
+        "packages/neuro-weave-workspace/WORKSPACE.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47544416370: workspace syntax check passed; 14/14 workspace tests passed; core syntax check passed; 256/256 core tests passed."
     }
   ],
   "status_vocabulary": {
@@ -1966,6 +1992,23 @@
         "research/neuro-weave-2050/PROGRESS.json"
       ],
       "verification": "Pending GitHub Actions; NW-05-03 remains in_progress until workspace and core checks pass."
+    },
+    {
+      "date": "2026-12-05",
+      "task_id": "NW-05-03",
+      "status": "completed",
+      "change": "Connected applySemanticCommand to the browser workspace. Added create/edit forms for canonical nodes and relations, delete confirmation, disabled inspector actions without a selection, visible validation errors/status, model version increments, rebuilt canonical ID maps/spatial index and refreshed lens projections while preserving active lens and presentation views. History is append-only in memory; no durable persistence or undo/redo claim.",
+      "files": [
+        "packages/neuro-weave-workspace/src/commands.js",
+        "packages/neuro-weave-workspace/app.js",
+        "packages/neuro-weave-workspace/index.html",
+        "packages/neuro-weave-workspace/styles.css",
+        "packages/neuro-weave-workspace/README.md",
+        "packages/neuro-weave-workspace/WORKSPACE.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47544416370: workspace 14/14 tests passed, core 256/256 tests passed, syntax checks passed."
     }
   ]
 }
