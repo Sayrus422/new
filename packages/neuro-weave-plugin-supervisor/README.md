@@ -18,7 +18,7 @@ Run cargo test --manifest-path packages/neuro-weave-plugin-supervisor/Cargo.toml
 
 The Windows implementation plan is tracked in [WINDOWS-SANDBOX-DESIGN.md](../../research/neuro-weave-2050/WINDOWS-SANDBOX-DESIGN.md). It specifies AppContainer identity, explicit filesystem ACLs, Job Object limits, suspended launch-before-resume, bounded protocol pipes and a fail-closed admission gate. This is a design document only: no native Windows launcher is present and isolation_enforced must not be enabled by this crate until the Windows integration and adversarial tests pass.
 
-### WIN-02 startup attributes (CI pending)
+### WIN-02 startup attributes (Windows CI verified)
 
 `AppContainerLaunchAttributes` now owns a `STARTUPINFOEX` process-thread attribute list and binds the invocation's AppContainer SID through `PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES` with an empty capability array. This is launch preparation only: no process is created, no Job Object assignment occurs, and no filesystem ACLs are configured. Production admission remains fail-closed.
 
