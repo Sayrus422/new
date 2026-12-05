@@ -930,7 +930,7 @@
     {
       "task_id": "NW-04-04",
       "status": "in_progress",
-      "evidence": "Implementation and tests added: restricted reference backend, capability manifest, verify-before-execute gate, deterministic dependency-closure scheduler, explicit grants, opcode allowlist, operation bounds, provenance-linked events and execution identity. CI pending."
+      "evidence": "Reference backend implementation and documentation committed. Initial CI run 47541427749 passed syntax but found one API export-contract test failure; added executeIR/getReferenceBackendCapabilities to the public export test, added explicit capability-grant and immutable-manifest tests, and corrected backend manifest immutability/logical tick reporting. Latest CI verification pending."
     },
     {
       "task_id": "NW-04-05",
@@ -1051,7 +1051,7 @@
   "current_focus": {
     "phase_id": "NW-P4",
     "task_id": "NW-04-04",
-    "next_action": "Run GitHub Actions for NW-04-04, fix any failures, then verify deterministic behavior and complete the task only after the full suite passes.",
+    "next_action": "Wait for the latest GitHub Actions run, inspect its test and syntax results, fix any remaining failures, and complete NW-04-04 only after a green full suite.",
     "blocked_by": [],
     "not_started_yet": "Deterministic replay and visual environment remain after the reference backend."
   },
@@ -1765,6 +1765,18 @@
         "research/neuro-weave-2050/PROGRESS.json"
       ],
       "verification": "Pending GitHub Actions syntax and full test suite; do not mark completed until green."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-04-04 validation refinement: corrected the public ESM export contract for executeIR/getReferenceBackendCapabilities; added capability-denial/explicit-grant coverage and immutable manifest coverage; froze the manifest opcode list and aligned finalLogicalTick with zero-based event ticks. Initial CI had 250 passing tests and one export-contract failure; rerun pending.",
+      "files": [
+        "packages/neuro-weave-core/src/reference-backend.js",
+        "packages/neuro-weave-core/test/lowering.test.js",
+        "packages/neuro-weave-core/test/api.test.js",
+        "packages/neuro-weave-core/API.md",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "Initial run 47541427749: syntax check passed; 250 tests passed and 1 API export test failed. Fixes committed; awaiting rerun."
     }
   ],
   "status_vocabulary": {
