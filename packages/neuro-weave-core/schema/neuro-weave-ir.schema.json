@@ -431,157 +431,6 @@
         }
       ]
     },
-    "guard": {
-      "oneOf": [
-        {
-          "type": "null"
-        },
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "status",
-            "expression"
-          ],
-          "properties": {
-            "status": {
-              "const": "resolved"
-            },
-            "expression": {
-              "$ref": "#/$defs/expression"
-            }
-          }
-        },
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "status",
-            "sourceRelationId",
-            "sourceDigest",
-            "reasonCode"
-          ],
-          "properties": {
-            "status": {
-              "const": "unresolved"
-            },
-            "sourceRelationId": {
-              "$ref": "#/$defs/nonEmpty"
-            },
-            "sourceDigest": {
-              "$ref": "#/$defs/digest"
-            },
-            "reasonCode": {
-              "$ref": "#/$defs/nonEmpty"
-            }
-          }
-        }
-      ]
-    },
-    "effect": {
-      "oneOf": [
-        {
-          "type": "null"
-        },
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "status",
-            "kind"
-          ],
-          "properties": {
-            "status": {
-              "const": "resolved"
-            },
-            "kind": {
-              "enum": [
-                "pure",
-                "state-write",
-                "external-request",
-                "resource-accounting",
-                "observation",
-                "diagnostic"
-              ]
-            },
-            "targetSymbolId": {
-              "$ref": "#/$defs/nonEmpty"
-            },
-            "payload": {
-              "type": "object"
-            }
-          }
-        },
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "status",
-            "sourceRelationId",
-            "sourceDigest",
-            "reasonCode"
-          ],
-          "properties": {
-            "status": {
-              "const": "unresolved"
-            },
-            "sourceRelationId": {
-              "$ref": "#/$defs/nonEmpty"
-            },
-            "sourceDigest": {
-              "$ref": "#/$defs/digest"
-            },
-            "reasonCode": {
-              "$ref": "#/$defs/nonEmpty"
-            }
-          }
-        }
-      ]
-    },
-    "temporalPolicy": {
-      "oneOf": [
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "status",
-            "kind"
-          ],
-          "properties": {
-            "status": {
-              "const": "supported"
-            },
-            "kind": {
-              "const": "once"
-            }
-          }
-        },
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "status",
-            "sourceRelationId",
-            "sourceDigest",
-            "reasonCode"
-          ],
-          "properties": {
-            "status": {
-              "const": "unresolved"
-            },
-            "sourceRelationId": {
-              "$ref": "#/$defs/nonEmpty"
-            },
-            "sourceDigest": {
-              "$ref": "#/$defs/digest"
-            },
-            "reasonCode": {
-              "$ref": "#/$defs/nonEmpty"
-            }
-          }
-        }
-      ]
-    },
     "resourceRequirement": {
       "type": "object",
       "additionalProperties": false,
@@ -721,14 +570,14 @@
         "executionDependencies",
         "causalInputs",
         "causalOutputs",
-        "guard",
-        "effect",
-        "temporalPolicy",
         "capabilityRequirements",
         "resourceRequirements",
         "evidenceObligations",
         "sourceRefs",
-        "observability"
+        "observability",
+        "guards",
+        "effects",
+        "temporalPolicies"
       ],
       "properties": {
         "operationId": {
@@ -784,15 +633,6 @@
           "items": {
             "$ref": "#/$defs/causalBinding"
           }
-        },
-        "guard": {
-          "$ref": "#/$defs/guard"
-        },
-        "effect": {
-          "$ref": "#/$defs/effect"
-        },
-        "temporalPolicy": {
-          "$ref": "#/$defs/temporalPolicy"
         },
         "capabilityRequirements": {
           "type": "array",
@@ -855,6 +695,24 @@
                 }
               }
             }
+          }
+        },
+        "guards": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/guardBinding"
+          }
+        },
+        "effects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/effectBinding"
+          }
+        },
+        "temporalPolicies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/temporalPolicyBinding"
           }
         }
       }
@@ -934,6 +792,199 @@
           "minimum": 1
         }
       }
+    },
+    "guardBinding": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "relationId",
+            "status"
+          ],
+          "properties": {
+            "relationId": {
+              "$ref": "#/$defs/nonEmpty"
+            },
+            "status": {
+              "const": "absent"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "relationId",
+            "status",
+            "expression"
+          ],
+          "properties": {
+            "relationId": {
+              "$ref": "#/$defs/nonEmpty"
+            },
+            "status": {
+              "const": "resolved"
+            },
+            "expression": {
+              "$ref": "#/$defs/expression"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "relationId",
+            "status",
+            "sourceDigest",
+            "reasonCode"
+          ],
+          "properties": {
+            "relationId": {
+              "$ref": "#/$defs/nonEmpty"
+            },
+            "status": {
+              "const": "unresolved"
+            },
+            "sourceDigest": {
+              "$ref": "#/$defs/digest"
+            },
+            "reasonCode": {
+              "$ref": "#/$defs/nonEmpty"
+            }
+          }
+        }
+      ]
+    },
+    "effectBinding": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "relationId",
+            "status"
+          ],
+          "properties": {
+            "relationId": {
+              "$ref": "#/$defs/nonEmpty"
+            },
+            "status": {
+              "const": "absent"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "relationId",
+            "status",
+            "kind"
+          ],
+          "properties": {
+            "relationId": {
+              "$ref": "#/$defs/nonEmpty"
+            },
+            "status": {
+              "const": "resolved"
+            },
+            "kind": {
+              "enum": [
+                "pure",
+                "state-write",
+                "external-request",
+                "resource-accounting",
+                "observation",
+                "diagnostic"
+              ]
+            },
+            "targetSymbolIds": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "$ref": "#/$defs/nonEmpty"
+              }
+            },
+            "payload": {
+              "type": "object"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "relationId",
+            "status",
+            "sourceDigest",
+            "reasonCode"
+          ],
+          "properties": {
+            "relationId": {
+              "$ref": "#/$defs/nonEmpty"
+            },
+            "status": {
+              "const": "unresolved"
+            },
+            "sourceDigest": {
+              "$ref": "#/$defs/digest"
+            },
+            "reasonCode": {
+              "$ref": "#/$defs/nonEmpty"
+            }
+          }
+        }
+      ]
+    },
+    "temporalPolicyBinding": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "relationId",
+            "status",
+            "kind"
+          ],
+          "properties": {
+            "relationId": {
+              "$ref": "#/$defs/nonEmpty"
+            },
+            "status": {
+              "const": "supported"
+            },
+            "kind": {
+              "const": "once"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "relationId",
+            "status",
+            "sourceDigest",
+            "reasonCode"
+          ],
+          "properties": {
+            "relationId": {
+              "$ref": "#/$defs/nonEmpty"
+            },
+            "status": {
+              "const": "unresolved"
+            },
+            "sourceDigest": {
+              "$ref": "#/$defs/digest"
+            },
+            "reasonCode": {
+              "$ref": "#/$defs/nonEmpty"
+            }
+          }
+        }
+      ]
     }
   }
 }
