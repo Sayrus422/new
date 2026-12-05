@@ -39,9 +39,10 @@ Run each untrusted plugin runner in a per-invocation AppContainer identity and a
 - Unit tests for policy translation and handle cleanup.
 
 ### WIN-02 — AppContainer launch
-- [x] Initial profile/SID creation primitive in `src/appcontainer.rs`; creates a unique profile with zero declared capabilities and owns SID/profile cleanup. Windows CI validation is pending.
+- [x] Profile/SID creation primitive in `src/appcontainer.rs`; creates a unique profile with zero declared capabilities and owns SID/profile cleanup (Windows CI run 47559674168 passed).
+- [x] `AppContainerLaunchAttributes` RAII helper builds the `STARTUPINFOEX` attribute list and binds `PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES` to the profile SID with zero capabilities; Windows CI validation pending in run 47560027147.
 - [ ] Explicit filesystem ACLs for exact runtime and scratch paths; no broad user/project access.
-- [ ] `STARTUPINFOEX` AppContainer launch, suspended process creation, Job Object assignment and resume only after verification.
+- [ ] `CreateProcessW` suspended launch, Job Object assignment and resume only after verification.
 - [ ] Windows integration tests for identity, capability absence, ACL boundaries and launch ordering.
 
 ### WIN-03 — Runtime enforcement
