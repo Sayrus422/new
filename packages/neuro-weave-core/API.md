@@ -44,6 +44,10 @@ Runtime dependencies: none
 | `createResourceProfile(input)` | Creates an immutable, version-bound resource budget/measurement profile. |
 | `validateResourceProfile(profile, model?, scenario?)` | Validates resource dimensions, intervals, provenance and source references. |
 | `analyzeResourceBudget(model, scenario, simulation, profile)` | Computes interval resource envelopes and separates within/exceeded/indeterminate/unproven. |
+| `createCounterfactualBranch(model, baseScenario, baseSimulation, options)` | Creates an isolated branch from typed scenario interventions and a validated shared-prefix checkpoint. |
+| `validateCounterfactualCheckpoint(checkpoint, model, branchScenario, baseScenario?)` | Validates model/runtime/prefix identity and checkpoint digest. |
+| `simulateCounterfactualBranch(model, branch)` | Reuses an exact shared prefix or safely falls back to full simulation. |
+| `compareCounterfactualBranches(model, baseScenario, baseSimulation, branchResults)` | Compares first divergence, state/transition deltas, assertions and causal witnesses. |
 | `NeuroWeaveError` | Shared base error class with stable `code` and `details`. |
 
 ## Diagnostic contract
