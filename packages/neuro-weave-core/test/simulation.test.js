@@ -238,6 +238,7 @@ test("reports a blocked transition with no input relations", () => {
     then: [{ assertionId: "diag", kind: "diagnostic-present", diagnosticCode: "SIM_TRANSITION_INPUTS_UNDEFINED" }]
   });
   const result = simulateScenario(model, scenario);
-  assert.equal(result.status, "passed");
+  assert.equal(result.status, "indeterminate");
+  assert.equal(result.stepResults[0].status, "indeterminate");
   assert.equal(result.diagnostics[0].code, "SIM_TRANSITION_INPUTS_UNDEFINED");
 });
