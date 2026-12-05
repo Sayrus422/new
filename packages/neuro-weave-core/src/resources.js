@@ -15,6 +15,7 @@ function isRecord(value) {
   return prototype === Object.prototype || prototype === null;
 }
 function nonEmpty(value) { return typeof value === "string" && value.trim() !== ""; }
+function sorted(values) { return [...new Set(values)].sort((a, b) => a.localeCompare(b)); }
 function freeze(value) {
   if (value !== null && typeof value === "object" && !Object.isFrozen(value)) {
     for (const nested of Object.values(value)) freeze(nested);
