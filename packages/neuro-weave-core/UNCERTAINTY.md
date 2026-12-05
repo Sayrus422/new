@@ -34,7 +34,7 @@ The graph overlay uses explicit directional rules:
 - `requires`, `depends-on`: target → source, because uncertainty in a required dependency affects the dependent node;
 - `observes` and `compensates`: excluded from causal propagation in 0.1 because their uncertainty direction is not yet specified.
 
-Breadth-first traversal produces one deterministic shortest propagation path per reached node and uncertainty source. Relation IDs remain attached to every path. Cycles are bounded by a visited set. `maxPropagationNodes` limits expansion per uncertainty source.
+Breadth-first traversal produces one deterministic shortest propagation path per reached node and uncertainty source. Relation IDs remain attached to every path. Cycles are bounded by a visited set. `maxPropagationNodes` limits expanded nodes per uncertainty source; `summary.propagationTruncated` explicitly signals when the limit prevented complete traversal.
 
 Stale items do not propagate: their source evidence is not current.
 
@@ -54,4 +54,3 @@ Required Intent criteria with `unproven` or `indeterminate` evidence and resourc
 
 Schema: `schema/neuro-weave-uncertainty-surface.schema.json` (JSON Schema Draft 2020-12).
 
-Cycles are bounded by a visited set. `maxPropagationNodes` limits expansion per uncertainty source; `summary.propagationTruncated` explicitly signals when the limit prevented complete traversal.
