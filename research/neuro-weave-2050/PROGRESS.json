@@ -1056,7 +1056,7 @@
   "current_focus": {
     "phase_id": "NW-P5",
     "task_id": "NW-05-04",
-    "next_action": "Upgrade the inspector from a raw property dump into a semantic explanation panel: explain element role, incoming/outgoing relations, active constraints/capabilities, provenance and downstream impact using existing core analysis APIs. Keep explanations traceable to canonical IDs and distinguish verified facts from unresolved semantics.",
+    "next_action": "Verify the semantic explanation API against the canonical demo model, repair any schema or analysis mismatches, add adversarial tests and complete the full core/workspace CI before closing NW-05-04.",
     "blocked_by": []
   },
   "verification_log": [
@@ -2009,6 +2009,25 @@
         "research/neuro-weave-2050/PROGRESS.json"
       ],
       "verification": "GitHub Actions run 47544416370: workspace 14/14 tests passed, core 256/256 tests passed, syntax checks passed."
+    },
+    {
+      "date": "2026-12-05",
+      "task_id": "NW-05-04",
+      "status": "in_progress",
+      "change": "Started semantic inspector explanations. Added explainWorkspaceElement to compose canonical model validation, provenance, declared node/relation roles, directed relation context, linked constraints/capabilities, structural impact and constraint diagnostics. Integrated traceable explanation facts and explicit interpretation limits into the inspector. Initial CI revealed the demo fixture used maxRetries instead of the canonical max-retries value field; correcting the fixture and adding a direct canonical validation test.",
+      "files": [
+        "packages/neuro-weave-workspace/src/explanation.js",
+        "packages/neuro-weave-workspace/test/explanation.test.js",
+        "packages/neuro-weave-workspace/app.js",
+        "packages/neuro-weave-workspace/index.html",
+        "packages/neuro-weave-workspace/styles.css",
+        "packages/neuro-weave-workspace/sample-model.js",
+        "packages/neuro-weave-workspace/WORKSPACE.md",
+        "packages/neuro-weave-workspace/package.json",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "Initial CI exposed invalid demo constraint shape; fixture corrected to canonical max-retries {kind,value}. Rerun including explicit sample-model validation is pending."
     }
   ]
 }
