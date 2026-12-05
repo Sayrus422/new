@@ -6,7 +6,13 @@ import {
   createRelation,
   validateModel,
   findPath,
-  findCycles
+  findCycles,
+  createMigrationRegistry,
+  createModelHistory,
+  createModelEvent,
+  appendModelEvent,
+  validateModelHistory,
+  NeuroWeaveError
 } from "../src/index.js";
 
 function orderModel() {
@@ -99,4 +105,38 @@ test("rejects malformed retry limits", () => {
   }));
   const result = validateModel(model);
   assert.ok(result.issues.some(item => item.code === "CONSTRAINT_VALUE_INVALID"));
+});
+
+test("public model factories return stable NeuroWeaveError codes", () => {
+  assert.throws(() => createModel({ id: "", name: "x" }), error => error instanceof NeuroWeaveError && error.code === "MODEL_ID_INVALID");
+  assert.throws(() => createNode({ id: "n", type: "unknown", label: "x" }), error => error.code === "NODE_TYPE_UNSUPPORTED");
+  assert.throws(() => createRelation({ id: "r", source: "a", target: "b", type: "unknown" }), error => error.code === "RELATION_TYPE_UNSUPPORTED");
+  assert.throws(() => createModel({ id: "x", name: "x", unknown: true }), error => error.code === "MODEL_FIELD_UNKNOWN");
+});
+
+test("model validator rejects unknown and missing contract fields", () => {
+  const model = orderModel();
+  model.unexpected = true;
+  let result = validateModel(model);
+  assert.equal(result.valid, false);
+  assert.ok(result.issues.some(item => item.code === "MODEL_FIELD_UNKNOWN"));
+  const broken = orderModel();
+  delete broken.relations[0].effect;
+  result = validateModel(broken);
+  assert.equal(result.valid, false);
+  assert.ok(result.issues.some(item => item.code === "RELATION_FIELD_MISSING"));
+});
+
+test("model validator safely rejects malformed collection members", () => {
+  const model = orderModel();
+  model.nodes.push(null);
+  const result = validateModel(model);
+  assert.equal(result.valid, false);
+  assert.ok(result.issues.some(item => item.code === "NODE_SHAPE_INVALID"));
+});
+
+test("graph APIs reject malformed inputs with stable error codes", () => {
+  assert.throws(() => findPath(null, "a", "b"), error => error.code === "GRAPH_RELATIONS_INVALID");
+  assert.throws(() => findPath([], "", "b"), error => error.code === "GRAPH_ENDPOINT_INVALID");
+  assert.throws(() => findCycles([null]), error => error.code === "GRAPH_RELATION_INVALID");
 });
