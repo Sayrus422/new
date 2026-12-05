@@ -8,13 +8,13 @@
   "baseline_commit": "5ab8a99c2ebf8a804007f984ce8dfb28eb116832",
   "last_updated": "2026-12-05",
   "overall_status": "in_progress",
-  "overall_completion_percent": 48,
+  "overall_completion_percent": 50,
   "calculation": {
     "method": "completed_tasks / total_tasks * 100",
-    "completed_tasks": 30,
+    "completed_tasks": 31,
     "total_tasks": 62,
-    "percent_exact": 48.38709677419355,
-    "note": "В знаменатель включены 3 новых исследовательских задачи NW-03-06—NW-03-08; процент может уменьшаться при обоснованном расширении объёма."
+    "percent_exact": 50,
+    "note": "В знаменатель включены 3 исследовательские задачи NW-03-06—NW-03-08; процент может изменяться при обоснованном расширении объёма."
   },
   "baseline_evidence": {
     "concept_documents": [
@@ -395,8 +395,8 @@
         "state deactivation is not part of simulation 0.1",
         "capability grants are not represented in scenario 0.1",
         "full immutable execution trace and timeline are NW-03-03",
-        "counterfactual branch lattice is proposed in NW-03-06",
-        "full uncertainty surface is proposed in NW-03-07"
+        "full uncertainty surface is proposed in NW-03-07",
+        "counterfactual branches reuse exact scenario prefixes; model-level interventions remain unsupported"
       ],
       "statuses": [
         "passed",
@@ -529,6 +529,60 @@
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47530513301",
       "result": "success",
       "tests_passed": 173
+    },
+    "counterfactual_branch_lattice": {
+      "module": "packages/neuro-weave-core/src/counterfactual.js",
+      "fingerprint": "packages/neuro-weave-core/src/fingerprint.js",
+      "simulation_integration": "packages/neuro-weave-core/src/simulation.js",
+      "schema": "packages/neuro-weave-core/schema/neuro-weave-counterfactual-branch.schema.json",
+      "tests": "packages/neuro-weave-core/test/counterfactual.test.js",
+      "documentation": "packages/neuro-weave-core/COUNTERFACTUAL.md",
+      "exports": [
+        "createCounterfactualBranch",
+        "validateCounterfactualCheckpoint",
+        "simulateCounterfactualBranch",
+        "compareCounterfactualBranches"
+      ],
+      "interventions": [
+        "replace-initial-states",
+        "insert-transition-request",
+        "remove-transition-request",
+        "replace-transition-request"
+      ],
+      "checkpoint_identity": [
+        "canonical model SHA-256 content digest",
+        "base scenario digest",
+        "simulation semantics version",
+        "scenario execution limits",
+        "initial-state set",
+        "exact ordered scenario prefix",
+        "checkpoint content digest",
+        "branch lineage and intervention digest"
+      ],
+      "comparison": [
+        "first divergent step",
+        "final state delta",
+        "activated transition delta",
+        "Then assertion changes",
+        "diagnostic code delta",
+        "causal witness delta"
+      ],
+      "safety": [
+        "branch creation does not mutate base model or scenario",
+        "no arbitrary code or implicit model edits",
+        "checkpoint mismatch forces full simulation",
+        "no unsupported probability estimates"
+      ],
+      "workflow_run_id": "47532334880",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47532334880",
+      "result": "success",
+      "tests_passed": 187,
+      "limitations": [
+        "scenario-level interventions only; model-parameter interventions are not implemented",
+        "checkpoint is a local deterministic cache, not a signed or cryptographic proof",
+        "no probability or likelihood estimates",
+        "branch result comparison is limited to simulation 0.1 semantics"
+      ]
     }
   },
   "phase_status": [
@@ -550,7 +604,7 @@
     {
       "phase_id": "NW-P3",
       "status": "in_progress",
-      "note": "NW-03-01—NW-03-05 завершены: scenario contract, causal simulation, immutable trace/timeline, Intent evidence mapping и Resource Shadow. Далее — Counterfactual Branch Lattice."
+      "note": "NW-03-01—NW-03-06 завершены: scenario contract, causal simulation, immutable trace/timeline, Intent evidence mapping, Resource Shadow и Counterfactual Branch Lattice. Далее — Uncertainty Surface и Intent Drift Radar."
     },
     {
       "phase_id": "NW-P4",
@@ -842,7 +896,8 @@
     },
     {
       "task_id": "NW-03-06",
-      "status": "planned"
+      "status": "completed",
+      "evidence": "Counterfactual Branch Lattice 0.1: typed interventions, immutable branch snapshots, model/runtime/scenario/prefix-bound checkpoints, safe full-simulation fallback, first-divergence and causal-witness comparison; schema and tamper tests. CI run 47532334880: 187/187 tests passed."
     },
     {
       "task_id": "NW-03-07",
@@ -855,10 +910,10 @@
   ],
   "current_focus": {
     "phase_id": "NW-P3",
-    "task_id": "NW-03-06",
-    "next_action": "Спроектировать и реализовать Counterfactual Branch Lattice: immutable checkpoint, typed interventions, shared-prefix reuse with strict identity invalidation, branch result comparison, first divergence and causal witness deltas. Не вводить вероятностные прогнозы без отдельной validated model.",
+    "task_id": "NW-03-07",
+    "next_action": "Разработать Uncertainty Surface: единый реестр неопределённостей по причинам, зависимым состояниям, assertions, ресурсам и evidence; различать unknown, indeterminate, unproven, conflicting и stale, показывать propagation paths и способы снять неопределённость. Не сводить разные причины к одному confidence score.",
     "blocked_by": [],
-    "not_started_yet": "Full Uncertainty Surface and Intent Drift Radar remain research tasks NW-03-07—NW-03-08."
+    "not_started_yet": "Intent Drift Radar остаётся задачей NW-03-08; NeuroWeave IR — следующий этап NW-P4."
   },
   "verification_log": [
     {
@@ -1052,6 +1107,15 @@
       "workflow_run_id": "47530513301",
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47530513301",
       "details": "Добавлены version-bound resource profiles, dimensions/units, capacity and demand intervals, measured/estimated/assumed/unknown provenance, chargeOn requested/activated, explicit coverage, interval classifications and schema. Incomplete coverage remains unproven; unknowns remain indeterminate. CI: 173/173 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "counterfactual_branch_lattice",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47532334880",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47532334880",
+      "details": "Добавлены typed interventions, immutable branch/checkpoint, SHA-256 content identity, strict scenario/runtime/prefix validation, safe fallback to full simulation, first-divergence/state/assertion/diagnostic/causal-witness comparison, JSON Schema и tamper tests. CI: 187/187 tests passed."
     }
   ],
   "change_log": [
@@ -1347,6 +1411,22 @@
         "research/neuro-weave-2050/ROADMAP.json",
         "research/neuro-weave-2050/PROGRESS.json"
       ]
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-03-06 завершена: реализована Counterfactual Branch Lattice. Альтернативные сценарии строятся через типизированные вмешательства; неизменённые префиксы переиспользуются только при совпадении полного набора контрольных отпечатков; сравнение показывает первое расхождение, дельты состояний, assertions, diagnostics и причинных свидетельств.",
+      "files": [
+        "packages/neuro-weave-core/src/fingerprint.js",
+        "packages/neuro-weave-core/src/counterfactual.js",
+        "packages/neuro-weave-core/src/simulation.js",
+        "packages/neuro-weave-core/schema/neuro-weave-counterfactual-branch.schema.json",
+        "packages/neuro-weave-core/test/counterfactual.test.js",
+        "packages/neuro-weave-core/COUNTERFACTUAL.md",
+        "packages/neuro-weave-core/API.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47532334880: syntax check success, 187/187 tests passed."
     }
   ],
   "status_vocabulary": {
