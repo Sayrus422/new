@@ -56,6 +56,17 @@ test("creates and validates a version-bound resource profile", () => {
   assert.equal(Object.isFrozen(profile), true);
   assert.equal(profile.schema, "neuro-weave/resource-profile@0.1");
 });
+test("an explicitly covered transition without a demand entry has zero modeled demand", () => {
+  const { model, scenario, simulation, baseResource } = fixture();
+  const profile = createResourceProfile({
+    id: "explicit-zero", modelId: model.id, modelSchema: model.schema, modelVersion: model.version,
+    scenarioId: scenario.id, scenarioVersion: scenario.version,
+    resources: [{ ...baseResource, demands: [] }]
+  });
+  const result = analyzeResourceBudget(model, scenario, simulation, profile);
+  assert.equal(result.status, "within");
+  assert.deepEqual(result.resources[0].demand, { lower: 0, upper: 0 });
+});
 test("calculates interval demand from repeated activated transition events", () => {
   const { model, scenario, simulation, profile } = fixture();
   const result = analyzeResourceBudget(model, scenario, simulation, profile);
