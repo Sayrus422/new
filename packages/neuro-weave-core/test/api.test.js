@@ -16,6 +16,7 @@ const expected = [
   "createCounterfactualBranch", "validateCounterfactualCheckpoint", "simulateCounterfactualBranch", "compareCounterfactualBranches",
   "buildUncertaintySurface",
   "createIntentBaseline", "validateIntentBaseline", "analyzeIntentDrift",
+  "lowerModelToIR",
   "simulateScenario",
   "analyzeConstraintConflicts",
   "appendModelEvent", "buildAdjacency", "createMigrationRegistry",
