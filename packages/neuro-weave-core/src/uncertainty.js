@@ -69,6 +69,54 @@ function addItem(items, input) {
 function sameModelLineage(ref, model) {
   return isRecord(ref) && ref.id === model.id && ref.schema === model.schema;
 }
+function simulationMatchesTrace(simulation, scenario) {
+  if (!Array.isArray(simulation.stepResults) || !Array.isArray(simulation.assertionResults) ||
+      !Array.isArray(simulation.diagnostics) || !isRecord(simulation.summary) ||
+      simulation.stepResults.length !== scenario.when.length ||
+      simulation.assertionResults.length !== scenario.then.length ||
+      simulation.status !== simulation.trace.simulationStatus ||
+      simulation.simulationVersion !== simulation.trace.simulationVersion ||
+      simulation.summary.requestCount !== scenario.when.length ||
+      simulation.summary.finalLogicalTick !== simulation.trace.summary.endTick ||
+      simulation.summary.activatedCount !== simulation.trace.summary.activatedCount ||
+      simulation.summary.blockedCount !== simulation.trace.summary.blockedCount ||
+      simulation.summary.indeterminateCount !== simulation.trace.summary.indeterminateCount) return false;
+  const eventsByStep = new Map();
+  for (const event of simulation.trace.events) {
+    if (event.scenarioStepId === null) continue;
+    if (!eventsByStep.has(event.scenarioStepId)) eventsByStep.set(event.scenarioStepId, []);
+    eventsByStep.get(event.scenarioStepId).push(event);
+  }
+  for (let index = 0; index < scenario.when.length; index += 1) {
+    const request = scenario.when[index];
+    const step = simulation.stepResults[index];
+    if (!isRecord(step) || step.sequence !== index || step.stepId !== request.stepId ||
+        step.transitionId !== request.transitionId || step.tick !== request.atTick) return false;
+    const events = eventsByStep.get(request.stepId) ?? [];
+    const requested = events.filter(event => event.kind === "transition-requested");
+    const terminal = events.filter(event => ["transition-activated", "transition-blocked", "transition-indeterminate"].includes(event.kind));
+    const expectedKind = step.status === "activated" ? "transition-activated"
+      : step.status === "blocked" ? "transition-blocked"
+      : step.status === "indeterminate" ? "transition-indeterminate" : null;
+    if (!expectedKind || requested.length !== 1 || terminal.length !== 1 ||
+        requested[0].details.transitionId !== step.transitionId ||
+        requested[0].details.requestSequence !== step.sequence ||
+        terminal[0].kind !== expectedKind || terminal[0].details.transitionId !== step.transitionId) return false;
+  }
+  const assertionEvents = new Map(simulation.trace.events
+    .filter(event => event.kind === "assertion-evaluated")
+    .map(event => [event.assertionId, event]));
+  for (const assertion of simulation.assertionResults) {
+    const event = assertionEvents.get(assertion.assertionId);
+    if (!isRecord(assertion) || !event || event.details.status !== assertion.status ||
+        event.details.targetId !== assertion.targetId || event.details.kind !== assertion.kind) return false;
+  }
+  const completed = simulation.trace.events.find(event => event.kind === "scenario-completed");
+  if (!completed || completed.details.status !== simulation.status ||
+      !Array.isArray(simulation.finalActiveStateIds) ||
+      JSON.stringify(sorted(simulation.finalActiveStateIds)) !== JSON.stringify(sorted(completed.details.finalActiveStateIds))) return false;
+  return true;
+}
 function relationFlow(relation) {
   switch (relation.type) {
     case "causes":
@@ -212,6 +260,14 @@ export function buildUncertaintySurface(model, {
     if (!traceValidation.valid) {
       return invalidResult(traceValidation.issues);
     }
+    if (!simulationMatchesTrace(simulation, scenario)) {
+      return invalidResult([diagnostic(
+        "UNCERTAINTY_SIMULATION_RESULT_TRACE_MISMATCH", "error",
+        "Simulation step/assertion results do not match their immutable execution trace.",
+        [scenario.id],
+        "Regenerate the simulation and trace together; do not combine edited result fields with an old trace."
+      )]);
+    }
     simulationByScenarioId.set(scenario.id, simulation);
     const diagnosticsByCode = new Map();
     for (const item of simulation.diagnostics ?? []) {
@@ -284,7 +340,9 @@ export function buildUncertaintySurface(model, {
       continue;
     }
     for (const intent of evidenceMap.intents) {
-      if (!isRecord(intent) || !nonEmpty(intent.intentId) || !Array.isArray(intent.criteria)) continue;
+      if (!isRecord(intent) || !nonEmpty(intent.intentId) || !Array.isArray(intent.criteria)) {
+        return invalidResult([diagnostic("UNCERTAINTY_EVIDENCE_INTENT_INVALID", "error", "Evidence map contains a malformed Intent entry.")]);
+      }
       if (intent.criteria.length === 0 && intent.status === "unproven") {
         addItem(uncertainties, {
           status: "unproven", domain: "intent", originCode: "EVIDENCE_INTENT_CRITERIA_MISSING",
@@ -297,8 +355,15 @@ export function buildUncertaintySurface(model, {
         });
       }
       for (const criterion of intent.criteria) {
-        if (!isRecord(criterion) || !nonEmpty(criterion.criterionId)) continue;
-        const staleEvidence = (criterion.evidence ?? []).filter(evidence => {
+        if (!isRecord(criterion) || !nonEmpty(criterion.criterionId) || !Array.isArray(criterion.evidence) ||
+            !["covered", "failed", "indeterminate", "unproven"].includes(criterion.status)) {
+          return invalidResult([diagnostic("UNCERTAINTY_EVIDENCE_CRITERION_INVALID", "error", "Evidence map contains a malformed criterion entry.")]);
+        }
+        if (criterion.evidence.some(evidence => !isRecord(evidence) || !nonEmpty(evidence.scenarioId) ||
+            !nonEmpty(evidence.traceId) || !nonEmpty(evidence.assertionId))) {
+          return invalidResult([diagnostic("UNCERTAINTY_EVIDENCE_REFERENCE_INVALID", "error", "Evidence entries require scenario, trace and assertion references.")]);
+        }
+        const staleEvidence = criterion.evidence.filter(evidence => {
           const currentSimulation = simulationByScenarioId.get(evidence.scenarioId);
           return !currentSimulation || currentSimulation.trace.traceId !== evidence.traceId;
         });
@@ -388,8 +453,13 @@ export function buildUncertaintySurface(model, {
       });
       continue;
     }
+    if (!["within", "exceeded", "indeterminate", "unproven", "not-applicable"].includes(resourceAnalysis.status) ||
+        !nonEmpty(resourceAnalysis.traceId) ||
+        resourceAnalysis.resources.some(resource => !isRecord(resource) || !nonEmpty(resource.resourceId) ||
+          !["within", "exceeded", "indeterminate", "unproven", "not-applicable"].includes(resource.status))) {
+      return invalidResult([diagnostic("UNCERTAINTY_RESOURCE_RESULT_INVALID", "error", "Resource analysis contains malformed status or resource entries.")]);
+    }
     for (const resource of resourceAnalysis.resources) {
-      if (!isRecord(resource) || !nonEmpty(resource.resourceId)) continue;
       if (!["indeterminate", "unproven"].includes(resource.status) &&
           !(resource.status === "within" && resource.demandProvenance?.includes("unknown"))) continue;
       const unknownInput = resource.capacityProvenance === "unknown" || resource.demandProvenance?.includes("unknown");
