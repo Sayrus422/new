@@ -1,14 +1,14 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "PROGRESS",
-  "document_version": "1.3.8",
+  "document_version": "1.3.9",
   "schema_version": "neuro-weave/progress@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
   "baseline_commit": "5ab8a99c2ebf8a804007f984ce8dfb28eb116832",
   "last_updated": "2026-12-05",
   "overall_status": "in_progress",
-  "overall_completion_percent": 79.03225806451613,
+  "overall_completion_percent": 80.64516129032258,
   "calculation": {
     "method": "completed_tasks / total_tasks * 100",
     "completed_tasks": 44,
@@ -756,7 +756,8 @@
     },
     {
       "phase_id": "NW-P7",
-      "status": "not_started"
+      "status": "in_progress",
+      "note": "NW-07-01 завершена: опубликован Capability Broker authority model, request/grant/decision schemas и threat boundaries. NW-07-02 начата: runtime scheduler должен поддерживать timeout/cancellation/bounded retries/resource limits и fail-closed authorization boundary."
     },
     {
       "phase_id": "NW-P8",
@@ -1006,11 +1007,13 @@
     },
     {
       "task_id": "NW-07-01",
-      "status": "planned"
+      "status": "completed",
+      "evidence": "research/neuro-weave-2050/CAPABILITY-SECURITY.md; packages/neuro-weave-core/schema/neuro-weave-capability-broker.schema.json; test/capability-broker-schema.test.js. GitHub Actions run 47553219355 success: workspace 65/65, core 256/256, browser E2E success. Current reference backend symbolic grants explicitly remain a side-effect-free test shim."
     },
     {
       "task_id": "NW-07-02",
-      "status": "planned"
+      "status": "in_progress",
+      "evidence": "Implementation pending: bounded DAG scheduler, cooperative cancellation, per-operation timeout, bounded retry only for idempotent work, execution budgets and injected authorization hook for non-none effects."
     },
     {
       "task_id": "NW-07-03",
@@ -1065,12 +1068,10 @@
     }
   ],
   "current_focus": {
-    "phase_id": "NW-P6",
-    "task_id": "NW-06-05",
-    "next_action": "Подключить реальный provider/model output feed к benchmark без автоматического применения: зафиксировать provider/model/version/prompt/request IDs, повторить эталонные задачи несколькими запусками, оценить useful/false proposals, constraint preservation, uncertainty/abstention и variance. Не объявлять качество модели по synthetic fixtures.",
-    "blocked_by": [
-      "Нет активного model/provider execution path в GitHub Actions; deterministic benchmark пока проверяет контракт, а не генерацию реальной LLM."
-    ]
+    "phase_id": "NW-P7",
+    "task_id": "NW-07-02",
+    "next_action": "Создать отдельный runtime scheduler package: validate bounded DAG, deterministic ready-queue, max concurrency/operations/duration, per-task timeout and AbortSignal cancellation; retry only declared idempotent operations with idempotencyKey and finite attempts. For every non-none external effect, require an injected broker authorization decision and exact lease before executor call; no broker/no grant means blocked. Add tests for cancellation, timeout, dependency failure, retries, budget exhaustion and fail-closed effects.",
+    "blocked_by": []
   },
   "verification_log": [
     {
@@ -2286,6 +2287,17 @@
         "research/neuro-weave-2050/PROGRESS.json"
       ],
       "verification": "Progress calculation: 49 completed tasks / 62 total tasks = 79.03%. Real LLM quality remains unmeasured."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-07-01 завершена: специфицирован Capability Broker как единственный источник authority; модель/IR capability declarations не являются grant. Опубликованы request/grant/decision JSON Schemas и threat model с exact scope, trusted issuer integrity, expiry/revocation, confirmation, budgets, replay/TOCTOU and sandbox boundaries. Reference backend symbolic grants explicitly classified as test-only.",
+      "files": [
+        "research/neuro-weave-2050/CAPABILITY-SECURITY.md",
+        "packages/neuro-weave-core/schema/neuro-weave-capability-broker.schema.json",
+        "packages/neuro-weave-workspace/test/capability-broker-schema.test.js",
+        "packages/neuro-weave-workspace/package.json"
+      ],
+      "verification": "GitHub Actions run 47553219355 success: workspace 65/65, core 256/256, browser E2E success. Capability Broker contract structural tests passed."
     }
   ],
   "status_vocabulary": {
