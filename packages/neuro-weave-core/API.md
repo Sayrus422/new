@@ -40,6 +40,7 @@ Runtime dependencies: none
 | `simulateScenario(model, scenario)` | Runs bounded deterministic simulation and returns state results, diagnostics, and an execution trace. |
 | `createExecutionTrace(model, scenario, simulation)` | Builds an immutable provenance-linked execution trace and logical timeline. |
 | `validateExecutionTrace(trace, model?, scenario?)` | Validates event order, timeline coverage, and optional source references. |
+| `buildEvidenceMap(model, { scenarios, simulations, links })` | Maps Intent acceptance criteria to scenario assertions and immutable trace events; distinguishes covered, failed, indeterminate, and unproven. |
 | `NeuroWeaveError` | Shared base error class with stable `code` and `details`. |
 
 ## Diagnostic contract
