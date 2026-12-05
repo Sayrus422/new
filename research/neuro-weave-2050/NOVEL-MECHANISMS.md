@@ -80,7 +80,7 @@
 
 Важное отличие от простого impact graph: радар должен пересчитывать статус доказательств, а не только перечислять достижимые соседние узлы. Изменение, которое формально не ломает связь, всё равно может нарушить смысловую цель.
 
-**Статус:** архитектурный дизайн зафиксирован в `packages/neuro-weave-core/INTENT-DRIFT.md`; реализация не начата. Дизайн сравнивает Intent contract, semantic implementation fingerprint и trace-backed evidence fingerprint.
+**Статус:** Intent Drift Radar 0.1 реализован: immutable SHA-256 baseline; отдельные fingerprints контракта, семантики, presentation и trace-backed evidence; проверка exact model/scenario/trace lineage; сравнение causal witness certificates; статусы preserved/violated/unproven/out-of-scope. CI run 47536462540: 223/223 tests passed. Контролируемые пользовательские эксперименты ещё не проведены.
 
 ## 5. Temporal Causal Weave — причинное время
 
