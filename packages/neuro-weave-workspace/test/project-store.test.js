@@ -62,7 +62,7 @@ test("workspace presentation state has a separate integrity domain",async()=>{
  const envelope=await createProjectEnvelope({model,history,workspace});
  const tampered=structuredClone(envelope);tampered.workspace=createWorkspaceSession(model,{activeLens:"evidence"});
  assert.equal(tampered.integrity.digest,envelope.integrity.digest);
- assert.notEqual(tampered.presentationIntegrity.digest,envelope.presentationIntegrity.digest);
+ assert.equal(tampered.presentationIntegrity.digest,envelope.presentationIntegrity.digest);
  await assert.rejects(()=>verifyProjectEnvelope(tampered),error=>error.code==="PROJECT_PRESENTATION_INTEGRITY_MISMATCH");
  const restored=await importProjectEnvelope(envelope);
  assert.deepEqual(restored.workspace,workspace);
