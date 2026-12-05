@@ -11,7 +11,7 @@ Each resource declares:
 - `capacityProvenance`: measured, estimated, assumed or unknown;
 - `chargeOn`: count demand on transition requests or successful activations;
 - `coveredTransitionIds`: transitions whose resource usage is explicitly modeled;
-- `demands`: one interval or unknown demand per covered transition.
+- `demands`: one interval or unknown demand per transition with non-zero/unknown usage. A covered transition with no demand entry is an explicit zero-demand declaration; a transition outside coverage is unproven.
 
 A demand can be measured, estimated, assumed or unknown. Unknown values must be `null`; guessed numbers are rejected. Repeated transition events multiply the declared per-event demand.
 
