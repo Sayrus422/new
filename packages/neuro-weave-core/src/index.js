@@ -18,3 +18,4 @@ export { buildEvidenceMap } from "./evidence.js";
 export { createResourceProfile, validateResourceProfile, analyzeResourceBudget } from "./resources.js";
 export { createCounterfactualBranch, validateCounterfactualCheckpoint, simulateCounterfactualBranch, compareCounterfactualBranches } from "./counterfactual.js";
 export { buildUncertaintySurface } from "./uncertainty.js";
+export { createIntentBaseline, validateIntentBaseline, analyzeIntentDrift } from "./intent-drift.js";
