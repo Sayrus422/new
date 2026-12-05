@@ -609,7 +609,7 @@
         {
           "id": "NW-05-02",
           "title": "Создать рабочее поле с перемещением, масштабированием и навигацией",
-          "status": "in_progress",
+          "status": "completed",
           "deliverable": "packages/neuro-weave-workspace — zero-dependency browser prototype, session/projection API, canvas field, keyboard and pointer navigation, contract tests.",
           "acceptance": [
             "Workspace session neuro-weave/workspace@0.1 binds a model ID/version and keeps selection, active lens, camera and layout outside the canonical model.",
@@ -619,7 +619,8 @@
             "Canvas culls offscreen elements and accessible canonical element list provides an alternative to graph-only interaction.",
             "Tests cover model immutability, projection identity, lens relay, navigation, camera bounds and stale/unknown session rejection.",
             "GitHub Actions runs syntax checks and unit tests for both core and workspace packages."
-          ]
+          ],
+          "verification": "GitHub Actions run 47543731383: workspace syntax check passed; 7/7 workspace tests passed, including a 10,000-position spatial-index viewport query. Core syntax check passed; 256/256 core tests passed. Browser frame-rate benchmarking and formal accessibility audit remain NW-05-07."
         },
         {
           "id": "NW-05-03",
