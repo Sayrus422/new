@@ -12,7 +12,9 @@ export class HistoryError extends Error {
 }
 
 function isRecord(value) {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
 }
 
 function nonEmpty(value) {
@@ -28,9 +30,18 @@ function isJsonValue(value, ancestors = new Set()) {
   if (typeof value === "number") return Number.isFinite(value);
   if (typeof value !== "object" || ancestors.has(value)) return false;
   ancestors.add(value);
-  const valid = Array.isArray(value)
-    ? value.every(item => isJsonValue(item, ancestors))
-    : isRecord(value) && Object.values(value).every(item => isJsonValue(item, ancestors));
+  let valid = isRecord(value);
+  if (Array.isArray(value)) {
+    valid = true;
+    for (let index = 0; index < value.length; index += 1) {
+      if (!Object.hasOwn(value, index) || !isJsonValue(value[index], ancestors)) {
+        valid = false;
+        break;
+      }
+    }
+  } else if (valid) {
+    valid = Object.values(value).every(item => isJsonValue(item, ancestors));
+  }
   ancestors.delete(value);
   return valid;
 }
