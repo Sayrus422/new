@@ -92,3 +92,12 @@ Public export names and error codes are stable within package minor version 0.1.
 ## Verification
 
 Run `npm run check` and `npm test`. GitHub Actions runs syntax checks and the complete Node.js test suite.
+
+
+## Reference backend
+
+- `getReferenceBackendCapabilities()` returns the immutable backend profile, supported IR schema/opcodes, deterministic scheduling mode and side-effect declaration.
+- `executeIR(ir, options?)` verifies IR before execution and returns a structured result. Options are `entrypointIds`, `grantedCapabilities` and `maxOperationCount`.
+- The initial backend supports only `state.read`, `capability.require`, `relation.evaluate` and `observation.record`. It rejects the whole module if any operation uses an unsupported opcode.
+- The backend is side-effect-free. It does not evaluate guards/effects, execute transitions, perform external I/O, or claim that a relation fact proves real-world causality.
+- See [REFERENCE-BACKEND.md](./REFERENCE-BACKEND.md) for scheduling, capability and result semantics.
