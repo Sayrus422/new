@@ -1,6 +1,6 @@
 # Intent Drift Radar — design 0.1
 
-**Status:** API 0.1 prototype implemented; automated verification is pending. No controlled research experiment has been run.
+**Status:** API 0.1 prototype implemented and verified by GitHub Actions run 47536462540 (223/223 tests passed). Controlled research experiments and external JSON Schema validator integration have not been completed.
 
 ## Purpose
 
@@ -58,7 +58,7 @@ Every event should include baseline/current fingerprints, stable element IDs, af
 - `validateIntentBaseline(baseline, model?)`
 - `analyzeIntentDrift(baseline, currentModel, { scenarios = [], simulations = [], evidenceMaps = [], resourceAnalyses = [] })`
 
-The baseline is immutable and SHA-256 content-addressed. Its integrity digest excludes the derived baseline ID and digest fields themselves. A baseline can only be created when every Intent has at least one valid acceptance criterion. Current-model analysis permits removed/empty criteria so that removals become explicit drift events.
+The baseline is immutable and SHA-256 content-addressed. Its integrity digest excludes the derived baseline ID and digest fields themselves, and its component fingerprints are independently recomputed during validation. A baseline can only be created when every Intent has at least one valid acceptance criterion. Current-model analysis permits removed/empty criteria so that removals become explicit drift events.
 
 The semantic region follows directed outgoing relations from each Intent, excluding `observes` and `compensates` because those directions are not treated as implementation dependencies in 0.1. Semantic fingerprints include node type/properties and relation endpoints/type/guard/effect/scope/temporal policy. Known presentation keys and node labels are excluded from semantic fingerprints and reported separately as presentation-only changes.
 
