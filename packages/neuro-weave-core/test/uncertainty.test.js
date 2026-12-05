@@ -116,6 +116,26 @@ test("bounds graph propagation and reports only actual reached nodes", () => {
   const surface = buildUncertaintySurface(model, { scenarios: [scenario], simulations: [simulation], maxPropagationNodes: 1 });
   assert.ok(surface.propagation.length <= 1);
 });
+test("reports when a propagation bound truncates the reachable uncertainty surface", () => {
+  const { model, scenario, simulation } = fixture({ guarded: true, dependent: true });
+  const surface = buildUncertaintySurface(model, { scenarios: [scenario], simulations: [simulation], maxPropagationNodes: 1 });
+  assert.equal(surface.summary.propagationTruncated, true);
+});
+test("rejects stale trace-backed evidence and downgrades the affected criterion to unproven", () => {
+  const { model, scenario, simulation } = fixture();
+  const oldEvidence = buildEvidenceMap(model, {
+    scenarios: [scenario], simulations: [simulation],
+    links: [{ linkId: "done-link", intentId: "goal", criterionId: "criterion-done", scenarioId: scenario.id, assertionIds: ["assert-done"] }]
+  });
+  const revised = structuredClone(model);
+  revised.name = "Changed content without a version increment";
+  const currentSimulation = simulateScenario(revised, scenario);
+  const surface = buildUncertaintySurface(revised, {
+    scenarios: [scenario], simulations: [currentSimulation], evidenceMaps: [oldEvidence]
+  });
+  assert.ok(surface.uncertainties.some(item => item.status === "stale" && item.originCode === "UNCERTAINTY_EVIDENCE_TRACE_STALE"));
+  assert.ok(surface.uncertainties.some(item => item.status === "unproven" && item.originCode === "EVIDENCE_STALE_NOT_CURRENT"));
+});
 test("rejects malformed source collections and propagation limits", () => {
   const { model } = fixture();
   assert.throws(() => buildUncertaintySurface(model, { simulations: {} }), error =>
