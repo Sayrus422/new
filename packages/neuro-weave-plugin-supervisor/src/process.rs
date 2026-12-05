@@ -84,7 +84,10 @@ impl WindowsSandboxProcess {
             ));
         }
         if !current_directory.is_absolute()
-            || current_directory.as_os_str().encode_wide().any(|unit| unit == 0)
+            || current_directory
+                .as_os_str()
+                .encode_wide()
+                .any(|unit| unit == 0)
         {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
@@ -275,9 +278,7 @@ fn build_command_line(executable: &str, arguments: &[String]) -> io::Result<Vec<
 }
 
 fn build_environment_block(system_root: &OsStr) -> io::Result<Vec<u16>> {
-    if !Path::new(system_root).is_absolute()
-        || system_root.encode_wide().any(|unit| unit == 0)
-    {
+    if !Path::new(system_root).is_absolute() || system_root.encode_wide().any(|unit| unit == 0) {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
             "SystemRoot must be an absolute NUL-free path",
@@ -329,7 +330,9 @@ mod tests {
     fn rejects_command_line_over_windows_limit() {
         let argument = "x".repeat(32_767);
         assert_eq!(
-            build_command_line("runner.exe", &[argument]).unwrap_err().kind(),
+            build_command_line("runner.exe", &[argument])
+                .unwrap_err()
+                .kind(),
             io::ErrorKind::InvalidInput
         );
     }
