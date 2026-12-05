@@ -20,6 +20,18 @@ function reachabilityModel() {
   return createModel({ id: "reachability", name: "Reachability", nodes, relations });
 }
 
+test("rejects an invalid model even when no initial states were supplied", () => {
+  const model = reachabilityModel();
+  model.relations.push(createRelation({ id: "broken", source: "missing", target: "s2", type: "causes" }));
+  const result = analyzeReachability(model);
+  assert.equal(result.status, "invalid");
+  assert.ok(result.diagnostics.some(item => item.code === "RELATION_ENDPOINT_MISSING"));
+});
+test("rejects non-array initial state arguments", () => {
+  const result = analyzeReachability(reachabilityModel(), { initialStateIds: "s0" });
+  assert.equal(result.status, "invalid");
+  assert.equal(result.diagnostics[0].code, "INITIAL_STATES_INVALID");
+});
 test("does not claim unreachable states when initial states are absent", () => {
   const result = analyzeReachability(reachabilityModel());
   assert.equal(result.status, "indeterminate");
