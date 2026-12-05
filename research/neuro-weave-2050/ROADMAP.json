@@ -325,7 +325,7 @@
       "id": "NW-P3",
       "name": "Scenario Simulation и Evidence",
       "status": "planned",
-      "goal": "Проверять модель на сценариях до компиляции и реального исполнения.",
+      "goal": "Проверять модель на сценариях до компиляции и реального исполнения, исследовать альтернативные будущие и явно локализовать неопределённость.",
       "tasks": [
         {
           "id": "NW-03-01",
@@ -347,7 +347,10 @@
             "Симуляция изолирована от внешних побочных эффектов и воспроизводима.",
             "Transition requests execute in deterministic array order, including same-tick requests.",
             "Activation uses explicit any/all semantics; blocked requests emit diagnostics; state and transition activation ticks are recorded.",
-            "The engine performs no external side effects and never mutates model/scenario inputs."
+            "The engine performs no external side effects and never mutates model/scenario inputs.",
+            "Successful activations carry deterministic causal witness certificates linking transition, witness states, relation IDs, outputs and logical tick.",
+            "Unknown guards, effects, unsupported temporal policies and missing capability grants yield indeterminate rather than guessed pass/fail.",
+            "Unconditional constraint blocks are enforced during simulation."
           ]
         },
         {
@@ -375,6 +378,39 @@
           "deliverable": "Resource analysis",
           "acceptance": [
             "Оценки отделены от измерений; неопределённость и допущения отображаются явно."
+          ]
+        },
+        {
+          "id": "NW-03-06",
+          "title": "Спроектировать Counterfactual Branch Lattice для альтернативных сценариев",
+          "status": "planned",
+          "deliverable": "Counterfactual branch contract",
+          "acceptance": [
+            "Branches fork from immutable checkpoints and declare typed interventions.",
+            "Shared-prefix reuse is invalidated whenever model/scenario/runtime identity differs.",
+            "Branch comparison reports first divergence and causal witness differences; no unsupported probability claims."
+          ]
+        },
+        {
+          "id": "NW-03-07",
+          "title": "Разработать Uncertainty Surface с трёхзначной логикой",
+          "status": "planned",
+          "deliverable": "Uncertainty propagation contract",
+          "acceptance": [
+            "true/false/unknown are distinct states.",
+            "Every indeterminate assertion can identify its unresolved source elements.",
+            "Unknown is never silently coerced to false or passed."
+          ]
+        },
+        {
+          "id": "NW-03-08",
+          "title": "Спроектировать Intent Drift Radar",
+          "status": "planned",
+          "deliverable": "Intent preservation analysis",
+          "acceptance": [
+            "Intent criteria are linked to scenarios and evidence.",
+            "Model changes re-evaluate affected criteria and report preserved/violated/unproven.",
+            "Semantic drift can be detected even when structural dependencies remain connected."
           ]
         }
       ]
