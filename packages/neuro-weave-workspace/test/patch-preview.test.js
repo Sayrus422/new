@@ -21,7 +21,7 @@ test("previews validated operations on an isolated candidate without mutating ba
  assert.deepEqual(model,before);assert.equal(history.currentVersion,1);assert.equal(history.events.length,0);
 });
 test("returns a stale conflict instead of rebasing silently",()=>{
- const {model,history}=fixture(),draft=proposal(model,{baseModelVersion:model.version-1});
+ const {model,history}=fixture(),draft=proposal(model,{baseModelVersion:model.version+1});
  const result=previewPatchProposal(model,history,draft);
  assert.equal(result.status,"stale");assert.equal(result.requiresRebase,true);
  assert.equal(result.candidateModel,undefined);
@@ -38,7 +38,7 @@ test("rejects affected IDs that do not exist in base or candidate",()=>{
 test("applies multiple operations only in isolated sequence and returns per-step versions",()=>{
  const {model,history}=fixture(),draft=proposal(model,{operations:[
   {kind:"node",operation:"create",targetId:"shipped",value:createNode({id:"shipped",type:"state",label:"Shipped",provenance:"ai-proposal"})},
-  {kind:"relation",operation:"create",targetId:"paid-shipped",value:createRelation({id:"paid-shipped",source:"paid",target:"shipped",type:"causes",provenance:"ai-proposal"})}
+  {kind:"relation",operation:"create",targetId:"paid-shipped",value:createRelation({id:"paid-shipped",source:"paid",target:"shipped",type:"transforms",provenance:"ai-proposal"})}
  ],affectedElementIds:["paid","shipped"]});
  const result=previewPatchProposal(model,history,draft);
  assert.deepEqual(result.diff.map(item=>item.modelVersion),[2,3]);
