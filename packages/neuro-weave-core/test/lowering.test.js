@@ -303,3 +303,14 @@ test("verifier does not mutate its input and rejects unknown IR schema", () => {
   ir.schema = "neuro-weave/ir@99";
   assert.ok(verifyIR(ir).issues.some(item => item.code === "IR_SCHEMA_UNSUPPORTED"));
 });
+
+
+test("rejects payload tampering and unknown IR envelope fields", () => {
+  const { model } = fixture();
+  const tampered = structuredClone(lowerModelToIR(model).ir);
+  tampered.operations[0].sequence += 1;
+  assert.ok(verifyIR(tampered).issues.some(item => item.code === "IR_DIGEST_MISMATCH"));
+  const extended = structuredClone(lowerModelToIR(model).ir);
+  extended.unversionedExtension = true;
+  assert.ok(verifyIR(extended).issues.some(item => item.code === "IR_FIELD_UNKNOWN"));
+});
