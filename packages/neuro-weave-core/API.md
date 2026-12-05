@@ -51,7 +51,7 @@ Runtime dependencies: none
 | `buildUncertaintySurface(model, sources?)` | Aggregates typed uncertainty and exposes `true`/`false`/`unknown` assertion states with source uncertainty IDs; traces deterministic impact propagation without a confidence score. |
 | `createIntentBaseline(model, sources?)` | Creates an immutable, content-addressed Intent contract/semantic/evidence baseline. |
 | `validateIntentBaseline(baseline, model?)` | Verifies baseline identity/digest and optional model lineage. |
-| `analyzeIntentDrift(baseline, currentModel, sources?)` | Reports per-Intent preservation, violation, uncertainty or out-of-scope status with typed drift events. |\n| `lowerModelToIR(model, options?)` | Lowers a validated canonical model, optional scenarios and resource profiles into deterministic Four-Rail IR; returns `lowered`, `analysis-only` or `failed` with structured diagnostics. |
+| `analyzeIntentDrift(baseline, currentModel, sources?)` | Reports per-Intent preservation, violation, uncertainty or out-of-scope status with typed drift events. |\n| `lowerModelToIR(model, options?)` | Lowers a validated canonical model, optional scenarios and resource profiles into deterministic Four-Rail IR; returns `lowered`, `analysis-only` or `failed` with structured diagnostics. |\n| `verifyIR(ir)` | Verifies IR 0.1 structural and cross-reference invariants; returns `{ valid, executable, status, issues, summary }`. It is not a complete JSON Schema validator. |
 | `NeuroWeaveError` | Shared base error class with stable `code` and `details`. |
 
 ## Diagnostic contract
