@@ -34,3 +34,7 @@ The timeline groups event IDs by logical tick in ascending order. Flattening the
 - The JSON Schema is `schema/neuro-weave-trace.schema.json`.
 
 A trace is evidence of what the deterministic simulator evaluated under the declared 0.1 semantics. It is not proof of real-world causality or of guard/effect semantics that the simulator marks unresolved.
+
+## Security and integrity limitation
+
+Trace 0.1 is immutable in memory and structurally validated, but it is not cryptographically tamper-evident. Its model/scenario references identify IDs and versions; they do not prove that stored source content was not replaced. A future signed persistence layer must add canonical content digests, signatures, key rotation and verification policy. Do not describe a 0.1 trace as a signed audit log.
