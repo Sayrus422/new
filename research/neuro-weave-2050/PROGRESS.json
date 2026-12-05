@@ -353,6 +353,15 @@
       "kind": "research_foundation_documents",
       "result": "recorded",
       "details": "Созданы GLOSSARY.md, RELATED-WORK.md и RESEARCH-HYPOTHESES.md. Документы включают границы терминов, первичные источники, 8 опровержимых гипотез, протоколы и метрики. Эксперименты ещё не проводились."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "github_actions",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47522997043",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47522997043",
+      "details": "Syntax check и unit tests завершились успешно после добавления исследовательских документов и обновления реестра прогресса."
     }
   ],
   "change_log": [
@@ -380,6 +389,13 @@
         "research/neuro-weave-2050/RESEARCH-HYPOTHESES.md",
         "research/neuro-weave-2050/ROADMAP.json",
         "research/neuro-weave-2050/PROGRESS.json"
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "change": "Подтверждён GitHub Actions run #12: syntax check и unit tests успешны.",
+      "files": [
+        ".github/workflows/neuro-weave-core.yml"
       ]
     }
   ],
