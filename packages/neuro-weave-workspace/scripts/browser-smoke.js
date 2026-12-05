@@ -96,6 +96,8 @@ async function main(){
 
   // Create a node and verify the semantic editor commits a new canonical version.
   await cdp.evaluate('document.querySelector("#add-node").click()');
+  const editorState=await cdp.evaluate(`(()=>({hidden:document.querySelector("#editor-panel").hidden,html:document.querySelector("#editor-form").innerHTML,fields:[...document.querySelector("#editor-form").querySelectorAll("input,select,textarea")].map(x=>x.name)}))()`);
+  if(!editorState.fields.includes("id"))throw new Error("Node editor did not render fields: "+JSON.stringify(editorState)+"; runtime="+JSON.stringify(cdp.errors));
   await cdp.evaluate(`(()=>{const f=document.querySelector("#editor-form");f.querySelector('[name="id"]').value="browser-smoke-state";f.querySelector('[name="type"]').value="state";f.querySelector('[name="label"]').value="Browser smoke state";f.querySelector('[name="provenance"]').value="browser-test";f.querySelector('[name="properties"]').value='{"stage":"create"}';f.requestSubmit();return true})()`);
   await cdp.waitFor('document.querySelector("#model-version").textContent==="MODEL 02"');
   await cdp.evaluate('document.querySelector(".lens[data-lens=world]").click()');
