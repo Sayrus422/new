@@ -1,20 +1,20 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "PROGRESS",
-  "document_version": "1.4.3",
+  "document_version": "1.4.4",
   "schema_version": "neuro-weave/progress@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
   "baseline_commit": "5ab8a99c2ebf8a804007f984ce8dfb28eb116832",
   "last_updated": "2026-12-05",
   "overall_status": "in_progress",
-  "overall_completion_percent": 83.87096774193549,
+  "overall_completion_percent": 70.97,
   "calculation": {
     "method": "completed_tasks / total_tasks * 100",
     "completed_tasks": 44,
     "total_tasks": 62,
     "percent_exact": 70.96774193548387,
-    "note": "В знаменатель включены 3 исследовательские задачи NW-03-06—NW-03-08. NW-05-06 завершена; NW-05-07 остаётся in_progress: Chromium E2E foundation and initial performance/accessibility smoke verified, but comprehensive accessibility and broader performance gates remain open."
+    "note": "Единый показатель рассчитывается как completed_tasks / total_tasks * 100. Значение overall_completion_percent должно совпадать с percent_exact; задачи in_progress не засчитываются как завершённые."
   },
   "baseline_evidence": {
     "concept_documents": [
@@ -1023,7 +1023,7 @@
     {
       "task_id": "NW-07-04",
       "status": "in_progress",
-      "evidence": "packages/neuro-weave-plugin-sdk/src/manifest.js; schema/plugin-manifest.schema.json; tests; README. GitHub Actions run 47555029988 success on code HEAD 7ec6eda: plugin-sdk 10/10, runtime 26/26, workspace 65/65, core 256/256, Chromium browser E2E success. Implemented strict manifest and operation contracts, fail-closed publisher/signature/revocation/API/runtime admission gates, host-mediated exact-scope capability request context and resource budget checks. No actual WASI engine or OS process supervisor yet; production plugin admission requires a trusted independently enforced runtime resolver and remains unavailable by default. Added research/neuro-weave-2050/PLUGIN-RUNTIME-ADR.md selecting embedded Wasmtime 51.0.1 with separate restricted runner process, custom host imports and explicit fuel/memory/deadline/OS-policy gates. ADR is a design decision only; Rust runner and OS sandbox remain unimplemented."
+      "evidence": "Initial Rust crate packages/neuro-weave-plugin-runner added with Wasmtime pinned to 51.0.1, no WASI linker, explicit neuro_weave.emit_diagnostic/report_progress imports, 16 MiB memory cap, 512 KiB Wasm stack, bounded host strings/event counts and configurable fuel. WAT adversarial tests cover valid execution, undeclared imports, fuel exhaustion, memory growth, invalid fuel, missing entrypoint, out-of-bounds host strings and non-finite progress. First CI compile exposed that Wasmtime 51 host-function traps require the Wasmtime anyhow feature when using anyhow::Result; enabled it. Corrected CI rerun 47555871576 is still in progress at last inspection. No production sandbox claim: separate OS supervisor, hard wall-clock termination, filesystem/network deny-by-default, signature trust and broker bridge remain absent."
     },
     {
       "task_id": "NW-07-05",
@@ -1072,7 +1072,7 @@
   "current_focus": {
     "phase_id": "NW-P7",
     "task_id": "NW-07-04",
-    "next_action": "Implement the Rust Wasmtime plugin-runner based on PLUGIN-RUNTIME-ADR.md. Start with a minimal embedded Wasmtime host that exposes only explicit NeuroWeave imports (no WASI filesystem/network/process imports), enforces fuel and Store memory limits, validates bounded JSON host requests and rejects unknown imports. Add WAT fixtures for valid execution, undeclared imports, oversized memory and infinite loops. Then add the separate OS-restricted supervisor process; do not mark production isolation complete until hard termination and OS policy are exercised on supported platforms.",
+    "next_action": "Дождаться CI 47555871576 и исправить все ошибки компиляции/тестов. После успешного прогона добавить Cargo.lock для воспроизводимой сборки; затем спроектировать и реализовать отдельный OS-restricted supervisor с hard timeout, restricted identity, deny-by-default filesystem/network и kill/reap тестами. До проверки supervisor runtime resolver обязан оставаться fail-closed.",
     "blocked_by": []
   },
   "verification_log": [
@@ -1501,6 +1501,15 @@
       "workflow_run_id": "47555029988",
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47555029988",
       "details": "Code HEAD 7ec6eda: plugin-sdk 10/10, runtime 26/26, workspace 65/65, core 256/256, Chromium browser E2E success. Manifest/schema validation, publisher/signature/revocation/API/runtime admission, host-mediated exact-scope effect requests, no-ambient-handle context, cancellation and resource-budget checks passed. This is a contract/admission layer only; no real WASI engine or OS process sandbox is implemented, so NW-07-04 remains in_progress."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "wasmtime_runner_first_ci_attempt",
+      "result": "failed_then_corrected_rerun_in_progress",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": 47555871576,
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47555871576",
+      "details": "First compile attempt found host callbacks returning anyhow::Result incompatible with Wasmtime 51 IntoFunc when the wasmtime anyhow feature was disabled. Enabled the Wasmtime anyhow feature. The corrected workflow has passed formatting and is compiling/running the Rust runner; final result not yet available. No test pass is claimed."
     }
   ],
   "change_log": [
@@ -2368,6 +2377,17 @@
         "research/neuro-weave-2050/ROADMAP.json"
       ],
       "verification": "Architecture decision based on official Wasmtime security, CLI, embedding, fuel and release documentation. No runtime code or sandbox implementation claimed."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "Added the first Rust embedded Wasmtime runner slice, strict import allowlist, bounded diagnostic/progress host imports, fuel/memory/stack limits and adversarial WAT fixtures. Added a dedicated Rust CI job. Corrected Wasmtime 51.0.1 host trap feature configuration after the first compile attempt.",
+      "files": [
+        "packages/neuro-weave-plugin-runner/Cargo.toml",
+        "packages/neuro-weave-plugin-runner/src/lib.rs",
+        "packages/neuro-weave-plugin-runner/README.md",
+        ".github/workflows/neuro-weave-core.yml"
+      ],
+      "verification": "CI rerun 47555871576 is pending at the time of this update; do not treat runner tests as passed until the job completes."
     }
   ],
   "status_vocabulary": {
@@ -2626,6 +2646,18 @@
         "packages/neuro-weave-plugin-sdk/README.md"
       ],
       "verification": "GitHub Actions run 47555029988 success: plugin-sdk 10/10, runtime 26/26, workspace 65/65, core 256/256, browser E2E success. Sandbox not implemented."
+    },
+    {
+      "date": "2026-12-05",
+      "task_id": "NW-07-04",
+      "status": "in_progress",
+      "change": "Created initial embedded Wasmtime runner and adversarial test suite; CI compile failure identified and fixed by enabling Wasmtime's anyhow feature.",
+      "files": [
+        "packages/neuro-weave-plugin-runner/Cargo.toml",
+        "packages/neuro-weave-plugin-runner/src/lib.rs",
+        ".github/workflows/neuro-weave-core.yml"
+      ],
+      "verification": "Rerun 47555871576 pending; no verified Rust test count yet."
     }
   ]
 }
