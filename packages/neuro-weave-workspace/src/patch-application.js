@@ -1,6 +1,8 @@
 import { previewPatchProposal } from "./patch-preview.js";
 import { validatePatchProposal } from "./patch-proposals.js";
 function fail(code,message,details={}){const error=new Error(message);error.name="PatchApplicationError";error.code=code;error.details=details;throw error}
+const HUMAN_ACCEPTED_PROPOSALS=new WeakSet();
+function deepFreeze(value){if(value&&typeof value==="object"&&!Object.isFrozen(value)){for(const child of Object.values(value))deepFreeze(child);Object.freeze(value)}return value}
 /**
  * Convert a draft into an accepted/rejected proposal only after an explicit
  * decision by a named human reviewer. This function never mutates its input.
@@ -16,7 +18,7 @@ export function reviewPatchProposal(proposal,{decision,reviewer,reviewedAt,notes
  const reviewed={...structuredClone(proposal),status:decision,review:{decision,reviewer:structuredClone(reviewer),reviewedAt,notes}};
  const validation=validatePatchProposal(reviewed);
  if(!validation.valid)fail("PATCH_REVIEW_RESULT_INVALID","Review result failed proposal validation.",{issues:validation.issues});
- return Object.freeze(reviewed);
+ const frozen=deepFreeze(reviewed);if(decision==="accepted")HUMAN_ACCEPTED_PROPOSALS.add(frozen);return frozen;
 }
 /**
  * Revalidate and materialize an accepted proposal as a new model/history
@@ -26,7 +28,7 @@ export function reviewPatchProposal(proposal,{decision,reviewer,reviewedAt,notes
 export function applyAcceptedPatchProposal(model,history,proposal,{appliedAt}={}){
  const validation=validatePatchProposal(proposal);
  if(!validation.valid)fail("PATCH_PROPOSAL_INVALID","Proposal must pass its schema before application.",{issues:validation.issues});
- if(proposal.status!=="accepted"||proposal.review?.decision!=="accepted"||proposal.review?.reviewer?.kind!=="human")
+ if(proposal.status!=="accepted"||proposal.review?.decision!=="accepted"||proposal.review?.reviewer?.kind!=="human"||!HUMAN_ACCEPTED_PROPOSALS.has(proposal))
   fail("PATCH_HUMAN_ACCEPTANCE_REQUIRED","Only a proposal explicitly accepted by a human reviewer can be applied.");
  if(typeof appliedAt!=="string"||!Number.isFinite(Date.parse(appliedAt))||!/^\d{4}-\d{2}-\d{2}T/.test(appliedAt))
   fail("PATCH_APPLIED_AT_INVALID","appliedAt must be an ISO 8601 timestamp.");
