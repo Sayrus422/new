@@ -53,8 +53,12 @@ test("admission fails closed without trust services, trusted publisher or valid 
 });
 test("admission requires digest integrity, trusted publisher, signature and non-revoked artifact",async()=>{
  const manifest=signedManifest(),trust=async()=>({trusted:true,publisherId:manifest.publisherId,keyId:"key-1",revoked:false});
- const accepted=await evaluatePluginAdmission(manifest,{resolvePublisher:trust,verifySignature:async()=>true});
+ const runtime=async()=>({available:true,isolationEnforced:true,profile:"wasm32-wasi",fuelLimit:100000,memoryLimitBytes:1048576,allowedImports:["neuro-weave.host.v0.request-effect"]});
+ assert.equal((await evaluatePluginAdmission(manifest,{resolvePublisher:trust,verifySignature:async()=>true})).code,"PLUGIN_RUNTIME_UNAVAILABLE");
+ const accepted=await evaluatePluginAdmission(manifest,{resolvePublisher:trust,verifySignature:async()=>true,resolveRuntime:runtime});
  assert.equal(accepted.admitted,true);assert.equal(accepted.authority,"none");
+ const unsafe=await evaluatePluginAdmission(manifest,{resolvePublisher:trust,verifySignature:async()=>true,resolveRuntime:async()=>({available:true,isolationEnforced:true,profile:"wasm32-wasi",fuelLimit:100000,memoryLimitBytes:1048576,allowedImports:["wasi_snapshot_preview1.fd_read"]})});
+ assert.equal(unsafe.code,"PLUGIN_WASM_POLICY_INVALID");
  const changed=signedManifest();changed.operations[0].description="tampered";
  assert.equal((await evaluatePluginAdmission(changed,{resolvePublisher:trust,verifySignature:async()=>true})).code,"PLUGIN_MANIFEST_DIGEST_MISMATCH");
  const revoked=await evaluatePluginAdmission(manifest,{resolvePublisher:trust,verifySignature:async()=>true,isRevoked:async()=>true});
