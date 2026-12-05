@@ -30,6 +30,10 @@ test("keeps the Four-Rail operation contracts independent", async () => {
   assert.equal(operation.additionalProperties, false);
   assert.ok(operation.properties.opcode.enum.includes("relation.evaluate"));
   assert.ok(operation.properties.relationType.enum.includes("depends-on"));
+  const referenceTypes = value.$defs.typeDefinition.oneOf.find(item => item.properties?.kind?.const === "reference")
+    .properties.typeId.enum;
+  assert.ok(referenceTypes.includes("nw.intent-ref"));
+  assert.ok(referenceTypes.includes("nw.observation-ref"));
 });
 
 test("preserves unresolved semantics instead of assigning permissive defaults", async () => {
@@ -51,6 +55,9 @@ test("requires explicit resource units and unknown-value provenance", async () =
   assert.ok(resource.required.includes("unit"));
   assert.ok(resource.required.includes("amount"));
   assert.ok(resource.required.includes("provenance"));
+  for (const field of ["profileId", "profileDigest", "demandId", "capacity", "capacityProvenance"]) {
+    assert.ok(resource.required.includes(field));
+  }
   assert.ok(resource.allOf.some(item => item.if?.properties?.provenance?.const === "unknown" &&
     item.then?.properties?.amount?.type === "null"));
 });
