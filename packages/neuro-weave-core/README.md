@@ -56,3 +56,5 @@ The impact analysis API is `analyzeImpact(model, { nodeId })` or `analyzeImpact(
 Detailed traversal rules and interpretation limits are in [IMPACT.md](./IMPACT.md).
 
 The constraint analyzer is `analyzeConstraintConflicts(model)`. It checks required causal paths against explicit blocks and does not execute or guess guard expressions.
+
+Formal constraint rules and guard limitations are in [CONSTRAINTS.md](./CONSTRAINTS.md).
