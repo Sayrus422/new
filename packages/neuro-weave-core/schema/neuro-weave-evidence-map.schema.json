@@ -1,0 +1,29 @@
+{
+ "$schema":"https://json-schema.org/draft/2020-12/schema",
+ "$id":"https://vornexis.dev/neuro-weave/schema/evidence-map-0.1.json",
+ "title":"NeuroWeave Evidence Map 0.1",
+ "type":"object","additionalProperties":false,
+ "required":["schema","status","modelRef","intents","diagnostics","coverage"],
+ "properties":{
+  "schema":{"const":"neuro-weave/evidence-map@0.1"},
+  "status":{"enum":["covered","failed","indeterminate","unproven","invalid"]},
+  "modelRef":{"type":"object","additionalProperties":false,"required":["id","schema","version"],"properties":{"id":{"type":"string","minLength":1},"schema":{"const":"neuro-weave/model@0.1"},"version":{"type":"integer","minimum":1}}},
+  "intents":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["intentId","criteria","status"],"properties":{
+   "intentId":{"type":"string","minLength":1},
+   "status":{"enum":["covered","failed","indeterminate","unproven"]},
+   "criteria":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["criterionId","description","required","status","evidence"],"properties":{
+    "criterionId":{"type":"string","minLength":1},"description":{"type":"string","minLength":1},"required":{"type":"boolean"},
+    "status":{"enum":["covered","failed","indeterminate","unproven"]},
+    "evidence":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["scenarioId","traceId","assertionId","assertionStatus","traceEventId"],"properties":{
+     "scenarioId":{"type":"string","minLength":1},"traceId":{"type":"string","minLength":1},"assertionId":{"type":"string","minLength":1},
+     "assertionStatus":{"enum":["passed","failed","indeterminate"]},"traceEventId":{"type":"string","minLength":1}
+    }}}
+   }}}
+  }}},
+  "diagnostics":{"type":"array","items":{"type":"object"}},
+  "coverage":{"type":"object","additionalProperties":false,"required":["requiredCriteria","covered","failed","indeterminate","unproven","percent"],"properties":{
+   "requiredCriteria":{"type":"integer","minimum":0},"covered":{"type":"integer","minimum":0},"failed":{"type":"integer","minimum":0},
+   "indeterminate":{"type":"integer","minimum":0},"unproven":{"type":"integer","minimum":0},"percent":{"type":"number","minimum":0,"maximum":100}
+  }}
+ }
+}
