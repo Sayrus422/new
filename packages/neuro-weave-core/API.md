@@ -54,6 +54,9 @@ Runtime dependencies: none
 | `analyzeIntentDrift(baseline, currentModel, sources?)` | Reports per-Intent preservation, violation, uncertainty or out-of-scope status with typed drift events. |\n| `lowerModelToIR(model, options?)` | Lowers a validated canonical model, optional scenarios and resource profiles into deterministic Four-Rail IR; returns `lowered`, `analysis-only` or `failed` with structured diagnostics. |\n| `verifyIR(ir)` | Verifies IR 0.1 structural and cross-reference invariants; returns `{ valid, executable, status, issues, summary }`. It is not a complete JSON Schema validator. |
 | `executeIR(ir, options?)` | Executes a verified, executable IR using the restricted side-effect-free reference backend; returns `completed`, `blocked` or `rejected`. |
 | `getReferenceBackendCapabilities()` | Returns the immutable IR schema/opcode capability profile of the reference backend. |
+| `createExecutionReplay(ir, executionResult)` | Creates a versioned, content-addressed replay envelope from a completed reference execution. |
+| `verifyExecutionReplay(ir, replay)` | Verifies replay identity, digest, exact IR binding, deterministic result, event order and provenance. |
+| `replayExecution(ir, replay)` | Reconstructs the recorded result using the side-effect-free reference profile; rejects divergence. |
 | `NeuroWeaveError` | Shared base error class with stable `code` and `details`. |
 
 ## Diagnostic contract
