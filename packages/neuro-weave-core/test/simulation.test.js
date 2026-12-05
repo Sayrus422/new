@@ -90,6 +90,25 @@ test("evaluates withinTicks against logical activation time", () => {
   assert.equal(result.status, "failed");
   assert.deepEqual(result.assertionResults.map(item => item.passed), [false, true]);
 });
+test("evaluates inactive assertions at their logical deadline", () => {
+  const { model, scenario } = simulationFixture({ initialStateIds: ["s0", "s1"] });
+  scenario.then = [
+    { assertionId: "inactive-at-zero", kind: "state-inactive", stateId: "s2", withinTicks: 0 },
+    { assertionId: "active-at-one", kind: "state-active", stateId: "s2", withinTicks: 1 },
+    { assertionId: "no-guard-diagnostic", kind: "diagnostic-absent", diagnosticCode: "SIM_TRANSITION_NOT_READY" }
+  ];
+  const result = simulateScenario(model, scenario);
+  assert.equal(result.status, "passed");
+  assert.deepEqual(result.assertionResults.map(item => item.passed), [true, true, true]);
+});
+test("rejects logical tick and request limits before execution", () => {
+  const { model, scenario } = simulationFixture();
+  scenario.options.maxLogicalTicks = 0;
+  assert.equal(simulateScenario(model, scenario).status, "invalid");
+  const second = simulationFixture();
+  second.scenario.options.maxTransitionRequests = 0;
+  assert.equal(simulateScenario(second.model, second.scenario).status, "invalid");
+});
 test("supports repeated requests and records each activation tick", () => {
   const { model, scenario } = simulationFixture({ activation: "any", initialStateIds: ["s0"] });
   scenario.when.push({ stepId: "step-2", kind: "request-transition", transitionId: "t1", atTick: 2 });
