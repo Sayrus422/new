@@ -286,6 +286,11 @@ export function buildUncertaintySurface(model, {
         relation.type === "causes" && relation.source === step.transitionId &&
         model.nodes.some(node => node.id === relation.target && node.type === "state")
       );
+      const missingCapabilityIds = model.relations.filter(relation =>
+        relation.type === "requires" && relation.source === step.transitionId &&
+        model.nodes.some(node => node.id === relation.target && node.type === "capability")
+      ).map(relation => relation.target);
+      const capabilityUncertainty = codes.includes("SIM_CAPABILITY_CONTEXT_MISSING") && missingCapabilityIds.length > 0;
       addItem(uncertainties, {
         status: "indeterminate", domain: "execution", originCode: codes[0] ?? "SIMULATION_STEP_INDETERMINATE",
         subject: { kind: "transition", id: step.transitionId },
@@ -295,7 +300,7 @@ export function buildUncertaintySurface(model, {
         resolution: "Resolve the listed semantic or capability inputs, then rerun the scenario.",
         requiredInputs,
         blocking: true,
-        affectedNodeIds: [step.transitionId],
+        affectedNodeIds: capabilityUncertainty ? missingCapabilityIds : [step.transitionId],
         affectedRelationIds: [...(step.relationIds ?? []), ...outputs.map(item => item.id)]
       });
     }
