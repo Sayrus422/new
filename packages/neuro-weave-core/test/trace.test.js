@@ -1,4 +1,5 @@
 import test from "node:test";
+import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import { createModel, createNode, createRelation, createScenario, simulateScenario, createExecutionTrace, validateExecutionTrace } from "../src/index.js";
 
@@ -24,6 +25,12 @@ function fixture() {
   return { model, scenario };
 }
 
+test("publishes the strict execution trace JSON Schema", async () => {
+  const schema = JSON.parse(await readFile(new URL("../schema/neuro-weave-trace.schema.json", import.meta.url), "utf8"));
+  assert.equal(schema.$schema, "https://json-schema.org/draft/2020-12/schema");
+  assert.equal(schema.properties.schema.const, "neuro-weave/trace@0.1");
+  assert.equal(schema.$defs.event.properties.kind.enum.includes("transition-indeterminate"), true);
+});
 test("simulation produces an immutable execution trace linked to its inputs", () => {
   const { model, scenario } = fixture();
   const result = simulateScenario(model, scenario);
