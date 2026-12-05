@@ -1,4 +1,5 @@
-import { createNode, createRelation, validateModel } from "../../neuro-weave-core/src/index.js";
+import { createNode, createRelation } from "../../neuro-weave-core/src/model.js";
+import { validateModel } from "../../neuro-weave-core/src/validator.js";
 import { appendModelEvent, createModelEvent, createModelHistory, validateModelHistory } from "../../neuro-weave-core/src/history.js";
 
 const COMMAND_FIELDS = new Set(["commandId","expectedVersion","kind","operation","targetId","value","actor","provenance","occurredAt"]);
