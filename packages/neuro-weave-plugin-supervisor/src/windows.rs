@@ -9,7 +9,7 @@ use std::ptr::null;
 
 use windows_sys::Win32::Foundation::{CloseHandle, HANDLE};
 use windows_sys::Win32::System::JobObjects::{
-    CreateJobObjectW, JobObjectExtendedLimitInformation, SetInformationJobObject,
+    AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation, SetInformationJobObject,
     JOBOBJECT_BASIC_LIMIT_INFORMATION, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
     JOB_OBJECT_LIMIT_ACTIVE_PROCESS, JOB_OBJECT_LIMIT_JOB_MEMORY,
     JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, JOB_OBJECT_LIMIT_PROCESS_MEMORY,
@@ -127,6 +127,16 @@ impl WindowsJobObject {
         }
 
         Ok(Self { handle })
+    }
+
+    pub(crate) fn assign_process(&self, process: HANDLE) -> io::Result<()> {
+        // SAFETY: the process handle is owned by the suspended child wrapper
+        // and this Job Object is configured before the process is resumed.
+        let assigned = unsafe { AssignProcessToJobObject(self.handle.raw(), process) };
+        if assigned == 0 {
+            return Err(io::Error::last_os_error());
+        }
+        Ok(())
     }
 
     /// Returns true while the owned kernel handle is valid.
