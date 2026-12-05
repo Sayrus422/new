@@ -1,14 +1,14 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "PROGRESS",
-  "document_version": "1.4.0",
+  "document_version": "1.4.1",
   "schema_version": "neuro-weave/progress@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
   "baseline_commit": "5ab8a99c2ebf8a804007f984ce8dfb28eb116832",
   "last_updated": "2026-12-05",
   "overall_status": "in_progress",
-  "overall_completion_percent": 82.25806451612904,
+  "overall_completion_percent": 83.87096774193549,
   "calculation": {
     "method": "completed_tasks / total_tasks * 100",
     "completed_tasks": 44,
@@ -757,7 +757,7 @@
     {
       "phase_id": "NW-P7",
       "status": "in_progress",
-      "note": "NW-07-01 и NW-07-02 завершены: опубликован Capability Broker authority contract и реализован bounded DAG scheduler с timeout/cancellation/retry/resource admission и fail-closed lease gate. NW-07-03 начата: idempotency ledger, compensation и частичные отказы."
+      "note": "NW-07-01—NW-07-03 завершены: зафиксирована модель полномочий, реализован bounded DAG scheduler и immutable in-memory Effect Journal с идемпотентностью, явными частичными/неизвестными исходами и reverse-dependency compensation planning. NW-07-04 начата: plugin/backend SDK и sandbox contract."
     },
     {
       "phase_id": "NW-P8",
@@ -1017,8 +1017,8 @@
     },
     {
       "task_id": "NW-07-03",
-      "status": "in_progress",
-      "evidence": "Implementation pending: durable idempotency ledger semantics, compensation descriptors and explicit partial-execution/recovery states."
+      "status": "completed",
+      "evidence": "packages/neuro-weave-runtime/src/effect-journal.js; packages/neuro-weave-runtime/test/effect-journal.test.js; research/neuro-weave-2050/EFFECT-JOURNAL.md. GitHub Actions run 47554386648 success on code HEAD 000de9f: runtime 26/26, workspace 65/65, core 256/256, Chromium browser E2E success. Idempotency fingerprint binds operation payload/effect/dependencies/compensation; committed duplicates return original result; unknown/partial outcomes are not replayed; compensation plan reverses dependency order. Journal is immutable in-memory only, not durable or exactly-once."
     },
     {
       "task_id": "NW-07-04",
@@ -1070,8 +1070,8 @@
   ],
   "current_focus": {
     "phase_id": "NW-P7",
-    "task_id": "NW-07-03",
-    "next_action": "Определить Effect Journal: idempotencyKey + operation fingerprint + states planned/reserved/started/committed/failed/compensation-required/compensated/unknown; duplicate requests must return the original result. Add typed compensation descriptor and reverse dependency order for compensation; never compensate unknown outcome automatically. Test crash/retry/partial failure and exactly-once illusion boundaries (at-most-once vs at-least-once).",
+    "task_id": "NW-07-04",
+    "next_action": "Разработать plugin/backend SDK contract before loading any plugin: strict manifest/schema, ABI/API version negotiation, typed operation declarations, capability requirements as requests only, no ambient authority, host-mediated I/O, explicit effect class and idempotency metadata, deterministic input/output schemas, cancellation/deadline propagation, resource budgets, trust/signature policy, and isolation levels. Define deny-by-default behavior for untrusted plugins and document that Node.js in-process modules are not a security sandbox; production isolation requires a separate process/container/OS policy.",
     "blocked_by": []
   },
   "verification_log": [
@@ -1482,6 +1482,15 @@
       "workflow_run_id": "47550262809",
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47550262809",
       "details": "All browser/workspace/core jobs success. Keyboard-focused Import input and Enter caused Chromium Page.fileChooserOpened. The native chooser was intercepted in headless CI and test file selection was automated through DevTools; this proves keyboard activation/opening, not OS dialog navigation/selection. Workspace/core suites 37/37 and 256/256. Default-state accessibility scan: 57 text elements, 0 contrast failures, minimum 4.84:1; 19 controls, 0 unnamed. Import-to-list: 1,000/0 141.2 ms; 250/500 202.9 ms; 1,000/2,000 395.9 ms. No browser/network errors."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "effect_journal_and_compensation",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47554386648",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47554386648",
+      "details": "Code HEAD 000de9f: runtime 26/26, workspace 65/65, core 256/256, Chromium browser E2E success. Effect Journal tests validate idempotency key/fingerprint conflict, duplicate committed result, retry only after confirmed not-applied, unknown outcome human reconciliation, partial failure handling, reverse dependency compensation ordering, irreversible effect blocking, summary and tamper/link validation. Current journal is immutable in-memory only; durable persistence/signatures are not claimed."
     }
   ],
   "change_log": [
@@ -2311,6 +2320,19 @@
         ".github/workflows/neuro-weave-core.yml"
       ],
       "verification": "GitHub Actions run 47553879824 success: runtime 15/15, workspace 65/65, core 256/256, Chromium browser E2E success."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-07-03 завершена: создан immutable in-memory Effect Journal с canonical SHA-256 idempotency fingerprint (operation payload/effect/dependencies/compensation), duplicate result lookup, explicit state machine for committed/failed/unknown/partial outcomes, retry only after confirmed not-applied, typed compensation descriptors and reverse dependency compensation plan. Добавлена спецификация с явными at-most-once/at-least-once и durability limits.",
+      "files": [
+        "packages/neuro-weave-runtime/src/effect-journal.js",
+        "packages/neuro-weave-runtime/test/effect-journal.test.js",
+        "packages/neuro-weave-runtime/README.md",
+        "research/neuro-weave-2050/EFFECT-JOURNAL.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47554386648 success: runtime 26/26, workspace 65/65, core 256/256, Chromium browser E2E success. The ledger is in-memory and not a durable exactly-once implementation."
     }
   ],
   "status_vocabulary": {
@@ -2544,6 +2566,18 @@
         "packages/neuro-weave-workspace/scripts/browser-smoke.js"
       ],
       "verification": "Run 47550262809 success. Native chooser open via keyboard verified; OS dialog navigation/selection remains outside headless CI proof."
+    },
+    {
+      "date": "2026-12-05",
+      "task_id": "NW-07-03",
+      "status": "completed",
+      "change": "Implemented Effect Journal state transitions, operation fingerprint/idempotency lookup, committed-result replay, known-not-applied retry gating, unknown outcome reconciliation with evidence, explicit compensation descriptors and reverse dependency compensation planning. Documented distributed exactly-once and persistence limits.",
+      "files": [
+        "packages/neuro-weave-runtime/src/effect-journal.js",
+        "packages/neuro-weave-runtime/test/effect-journal.test.js",
+        "research/neuro-weave-2050/EFFECT-JOURNAL.md"
+      ],
+      "verification": "GitHub Actions run 47554386648 success: runtime 26/26, workspace 65/65, core 256/256, browser E2E success."
     }
   ]
 }
