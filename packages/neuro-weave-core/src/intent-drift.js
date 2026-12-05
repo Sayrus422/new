@@ -24,8 +24,12 @@ function fail(code, message, details = {}) {
   throw new NeuroWeaveError(code, message, details);
 }
 function semanticNode(node) {
-  return { id: node.id, type: node.type, properties: structuredClone(node.properties) };
+  const properties = Object.fromEntries(Object.entries(node.properties).filter(([key]) =>
+    !["position", "x", "y", "color", "style", "layout", "visual", "collapsed", "expanded", "display"].includes(key)
+  ));
+  return { id: node.id, type: node.type, properties: structuredClone(properties) };
 }
+function presentationNode(node) { return { id: node.id, label: node.label }; }
 function semanticRelation(relation) {
   return {
     id: relation.id, source: relation.source, target: relation.target, type: relation.type,
@@ -72,7 +76,8 @@ function semanticRegion(model, intentId) {
     .filter(item => reached.has(item.source) && reached.has(item.target))
     .sort((a, b) => a.id.localeCompare(b.id))
     .map(semanticRelation);
-  return { nodeIds: sorted(reached), nodes: nodeSnapshot, relations: relationSnapshot };
+  const presentation = sorted(reached).map(id => presentationNode(nodes.get(id)));
+  return { nodeIds: sorted(reached), nodes: nodeSnapshot, relations: relationSnapshot, presentation };
 }
 function evidenceForIntent(evidenceMaps, intentId, criteria) {
   const mapByIntent = new Map();
@@ -145,9 +150,14 @@ function validateEvidenceInputs(evidenceMaps, resourceAnalyses, model) {
       fail("INTENT_DRIFT_EVIDENCE_MODEL_MISMATCH", "Evidence map must reference the exact current model ID, schema and version.", { modelId: model.id });
     }
   }
+  for (const analysis of resourceAnalyses) {
+    if (analysis?.modelRef?.id !== model.id || analysis.modelRef.schema !== model.schema || analysis.modelRef.version !== model.version) {
+      fail("INTENT_DRIFT_RESOURCE_MODEL_MISMATCH", "Resource analysis must reference the exact current model ID, schema and version.", { modelId: model.id });
+    }
+  }
 }
 function baselinePayload(baseline) {
-  const { baselineDigest, ...payload } = baseline;
+  const { baselineId, baselineDigest, ...payload } = baseline;
   return payload;
 }
 function validBaseline(baseline) {
@@ -266,8 +276,19 @@ export function analyzeIntentDrift(baseline, currentModel, { evidenceMaps = [], 
       const status = !present ? (criterion.required ? "violated" : "unproven")
         : evidenceStatus(current, criterion.id) === "failed" ? "violated"
         : evidenceStatus(current, criterion.id) === "covered" ? "preserved" : "unproven";
-      return { criterionId: criterion.id, required: criterion.required, status };
+      return { criterionId: criterion.id, required: criterion.required, baseline: true, status };
     });
+    for (const criterion of current?.contract.criteria ?? []) {
+      if (prior.contract.criteria.some(item => item.id === criterion.id)) continue;
+      const evidenceStatusValue = evidenceStatus(current, criterion.id);
+      criterionResults.push({
+        criterionId: criterion.id,
+        required: criterion.required,
+        baseline: false,
+        status: evidenceStatusValue === "failed" ? "violated"
+          : evidenceStatusValue === "covered" ? "preserved" : "unproven"
+      });
+    }
     const intentEvents = events.filter(item => item.intentId === prior.intentId);
     const required = criterionResults.filter(item => item.required);
     const hasContractBreak = intentEvents.some(item =>
@@ -279,9 +300,15 @@ export function analyzeIntentDrift(baseline, currentModel, { evidenceMaps = [], 
     const allCovered = required.length > 0 && required.every(item => item.status === "preserved");
     const semanticChanged = prior.fingerprints.semantic !== current?.fingerprints.semantic;
     const evidenceUnknown = required.some(item => item.status === "unproven");
+    const baselineEvidenceComplete = prior.evidence.criteria
+      .filter(item => item.required)
+      .every(item => item.status === "covered");
+    const evidenceUnchanged = prior.fingerprints.evidence === current?.fingerprints.evidence;
+    const addedRequiredUnproven = criterionResults.some(item => item.baseline === false && item.required && item.status !== "preserved");
     const status = hasContractBreak || hasFailure ? "violated"
-      : allCovered ? "preserved"
-      : !semanticChanged && baseline.modelRef.digest !== contentDigest(currentModel) && evidenceUnknown ? "out-of-scope"
+      : allCovered && !addedRequiredUnproven ? "preserved"
+      : !semanticChanged && baseline.modelRef.digest !== contentDigest(currentModel) &&
+        baselineEvidenceComplete && evidenceUnchanged ? "out-of-scope"
       : "unproven";
     results.push({
       intentId: prior.intentId,
@@ -299,7 +326,22 @@ export function analyzeIntentDrift(baseline, currentModel, { evidenceMaps = [], 
     });
   }
   const addedIntents = [...currentIntents.keys()].filter(id => !baseline.intents.some(item => item.intentId === id)).sort();
-  for (const intentId of addedIntents) events.push({ type: "intent-added", intentId });
+  for (const intentId of addedIntents) {
+    events.push({ type: "intent-added", intentId });
+    const added = currentIntents.get(intentId);
+    results.push({
+      intentId, status: "unproven",
+      fingerprints: {
+        baselineContract: null, currentContract: added.fingerprints.contract,
+        baselineSemantic: null, currentSemantic: added.fingerprints.semantic,
+        baselineEvidence: null, currentEvidence: added.fingerprints.evidence
+      },
+      criteria: added.contract.criteria.map(item => ({
+        criterionId: item.id, required: item.required, baseline: false, status: "unproven"
+      })),
+      eventTypes: ["intent-added"]
+    });
+  }
   events.sort((a, b) => a.intentId.localeCompare(b.intentId) || a.type.localeCompare(b.type) ||
     (a.criterionId ?? a.elementId ?? "").localeCompare(b.criterionId ?? b.elementId ?? ""));
   results.sort((a, b) => a.intentId.localeCompare(b.intentId));
