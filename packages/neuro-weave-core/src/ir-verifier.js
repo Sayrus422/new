@@ -2,6 +2,7 @@ import { createDiagnostic } from "./diagnostics.js";
 import { contentDigest } from "./fingerprint.js";
 
 const IR_SCHEMA = "neuro-weave/ir@0.1";
+const TOP_LEVEL_FIELDS = new Set(["schema", "irId", "irDigest", "sourceModelRef", "sourceScenarioRefs", "types", "symbols", "operations", "entrypoints", "sourceMap", "executionPolicy", "executionReadiness"]);
 const OPCODES = new Set([
   "state.read", "transition.request", "transition.evaluate", "transition.activate",
   "state.activate", "constraint.check", "capability.require", "resource.charge",
@@ -155,7 +156,7 @@ export function verifyIR(ir) {
       issues.push(issue("IR_OPCODE_UNSUPPORTED", "Operation has an unsupported or missing opcode.", [operation?.operationId]));
       continue;
     }
-    if (!Number.isInteger(operation.sequence) || operation.sequence < 0 ||
+    for (const field of ["inputs", "outputs", "executionDependencies", "causalInputs", "causalOutputs", "capabilityRequirements", "resourceRequirements", "evidenceObligations", "sourceRefs", "observability", "guards", "effects", "temporalPolicies"]) {\n      if (!Array.isArray(operation[field])) issues.push(issue("IR_OPERATION_FIELD_INVALID", `Operation ${operation.operationId} field ${field} must be an array.`, [operation.operationId]));\n    }\n    if (operation.opcode === "relation.evaluate" && !["causes", "permits", "requires", "blocks", "transforms", "observes", "compensates", "depends-on"].includes(operation.relationType)) {\n      issues.push(issue("IR_RELATION_TYPE_INVALID", "relation.evaluate requires a supported relationType.", [operation.operationId]));\n    }\n    if (!Number.isInteger(operation.sequence) || operation.sequence < 0 ||
         operation.sequence >= ir.operations.length) {
       issues.push(issue("IR_OPERATION_SEQUENCE_INVALID", "Operation sequence must be a unique zero-based index within the operation list.", [operation.operationId]));
     }
@@ -286,6 +287,6 @@ function report(issues, executable) {
     executable: errors === 0 && executable,
     status: errors > 0 ? "invalid" : executable ? "verified" : "analysis-only",
     issues,
-    summary: { errors, warnings: 0 }
+    summary: { errors, warnings }
   };
 }
