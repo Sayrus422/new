@@ -609,10 +609,16 @@
         {
           "id": "NW-05-02",
           "title": "Создать рабочее поле с перемещением, масштабированием и навигацией",
-          "status": "planned",
-          "deliverable": "Interactive workspace prototype",
+          "status": "in_progress",
+          "deliverable": "packages/neuro-weave-workspace — zero-dependency browser prototype, session/projection API, canvas field, keyboard and pointer navigation, contract tests.",
           "acceptance": [
-            "Поддерживаются большие графы, выбор и навигация с клавиатуры."
+            "Workspace session neuro-weave/workspace@0.1 binds a model ID/version and keeps selection, active lens, camera and layout outside the canonical model.",
+            "Five lens projection adapters expose only canonical node/relation IDs and include context nodes only through declared one-hop relations.",
+            "Lens Relay preserves canonical selected IDs across lens switches and explicitly reports out-of-scope selections.",
+            "Field supports pointer pan, wheel/toolbar zoom, deterministic keyboard navigation and 1–5 lens switching.",
+            "Canvas culls offscreen elements and accessible canonical element list provides an alternative to graph-only interaction.",
+            "Tests cover model immutability, projection identity, lens relay, navigation, camera bounds and stale/unknown session rejection.",
+            "GitHub Actions runs syntax checks and unit tests for both core and workspace packages."
           ]
         },
         {
