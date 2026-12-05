@@ -1,7 +1,7 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "PROGRESS",
-  "document_version": "1.5.0",
+  "document_version": "1.5.1",
   "schema_version": "neuro-weave/progress@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
@@ -1023,7 +1023,7 @@
     {
       "task_id": "NW-07-04",
       "status": "in_progress",
-      "evidence": "Embedded Wasmtime runner passed all 8 adversarial WAT tests in CI run 47556025907 (all 6 workflow jobs successful). Added neuro-weave-plugin-supervisor crate with deny-by-default policy validation, bounded budgets/stdin/stdout/stderr, host-controlled absolute executable validation, backend admission fail-closed, timeout termination and child reaping contract. Added six lifecycle/policy tests and CI formatting/test gates. This is orchestration contract only: no native OS sandbox backend is implemented; no production isolation claim. WIN-01 implementation started: cfg(windows) windows-sys Job Object RAII primitive added with kill-on-close, one-process and memory limits plus native create/drop and policy translation tests. Validation is pending in CI run 47558608536; this is not yet a launcher or enforced sandbox. First WIN-01 Windows compile attempt 47558608536 exposed a missing windows-sys Win32_System_Threading feature; added it in commit 98d234d6a71ebc2331fa98a644c51577adde152c. Corrected Windows CI run 47558693637 is pending; no native test success is claimed. WIN-01 Job Object primitive now passes native Windows CI run 47558819628 (windows supervisor job success): windows-sys 0.59 API bindings, kill-on-close, active-process limit 1, process/job memory limits, policy translation and create/drop tests. Full workflow was still pending plugin-runner at the time recorded. AppContainer, process launch, ACL/network isolation and production enforcement are not implemented. Full CI run 47558819628 passed 7/7 jobs including native Windows Job Object tests. A follow-up change adds JOB_OBJECT_LIMIT_PROCESS_TIME/PerProcessUserTimeLimit based on cpu_millis; this follow-up is pending run 47558937160. No AppContainer/process launcher or enforced filesystem/network isolation is present."
+      "evidence": "Embedded Wasmtime runner passed all 8 adversarial WAT tests in CI run 47556025907 (all 6 workflow jobs successful). Added neuro-weave-plugin-supervisor crate with deny-by-default policy validation, bounded budgets/stdin/stdout/stderr, host-controlled absolute executable validation, backend admission fail-closed, timeout termination and child reaping contract. Added six lifecycle/policy tests and CI formatting/test gates. This is orchestration contract only: no native OS sandbox backend is implemented; no production isolation claim. WIN-01 implementation started: cfg(windows) windows-sys Job Object RAII primitive added with kill-on-close, one-process and memory limits plus native create/drop and policy translation tests. Validation is pending in CI run 47558608536; this is not yet a launcher or enforced sandbox. First WIN-01 Windows compile attempt 47558608536 exposed a missing windows-sys Win32_System_Threading feature; added it in commit 98d234d6a71ebc2331fa98a644c51577adde152c. Corrected Windows CI run 47558693637 is pending; no native test success is claimed. WIN-01 Job Object primitive now passes native Windows CI run 47558819628 (windows supervisor job success): windows-sys 0.59 API bindings, kill-on-close, active-process limit 1, process/job memory limits, policy translation and create/drop tests. Full workflow was still pending plugin-runner at the time recorded. AppContainer, process launch, ACL/network isolation and production enforcement are not implemented. Full CI run 47558819628 passed 7/7 jobs including native Windows Job Object tests. A follow-up change adds JOB_OBJECT_LIMIT_PROCESS_TIME/PerProcessUserTimeLimit based on cpu_millis; this follow-up is pending run 47558937160. No AppContainer/process launcher or enforced filesystem/network isolation is present. CPU-time limit follow-up initially stopped at rustfmt in run 47558937160; formatting corrected in commit f4bf8ebd10600dc1c50e7b8677c81dacc973ff62. Corrected run 47558993565 is pending."
     },
     {
       "task_id": "NW-07-05",
@@ -1564,6 +1564,15 @@
       "workflow_run_id": 47558819628,
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47558819628",
       "details": "All 7 jobs passed, including Windows supervisor native Job Object tests, plugin runner, plugin SDK, core, runtime, workspace and browser. Windows tests cover native Job Object create/configure/drop and policy translation. They do not prove process launch, AppContainer identity, filesystem ACLs or network isolation."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "windows_win01_cpu_time_fmt",
+      "result": "format_failure_corrected_validation_pending",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": 47558937160,
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47558937160",
+      "details": "Windows Job Object compile/test stage was not reached because cargo fmt --check found a formatting-only diff in the new CPU-time conversion. The source was reformatted in commit f4bf8ebd10600dc1c50e7b8677c81dacc973ff62. Corrected run 47558993565 is pending."
     }
   ],
   "change_log": [
@@ -2499,6 +2508,14 @@
         "packages/neuro-weave-plugin-supervisor/src/windows.rs"
       ],
       "verification": "Предыдущий Job Object slice прошёл полный CI 7/7. CPU-time enforcement добавлен после этого результата; run 47558937160 pending, поэтому новое ограничение пока не считается проверенным."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "Исправлено форматирование WIN-01 CPU-time conversion после cargo fmt --check. Функциональный результат нового CPU budget enforcement ещё ожидается.",
+      "files": [
+        "packages/neuro-weave-plugin-supervisor/src/windows.rs"
+      ],
+      "verification": "Formatting-only failure in run 47558937160 corrected in commit f4bf8ebd10600dc1c50e7b8677c81dacc973ff62; run 47558993565 pending."
     }
   ],
   "status_vocabulary": {
@@ -2838,6 +2855,16 @@
         "packages/neuro-weave-plugin-supervisor/src/windows.rs"
       ],
       "verification": "Run 47558819628 passed 7/7 for Job Object slice before CPU-time addition; run 47558937160 pending."
+    },
+    {
+      "date": "2026-12-05",
+      "task_id": "NW-07-04",
+      "status": "in_progress",
+      "change": "CPU-time limit source reformatted to satisfy rustfmt; no tests disabled. Waiting for Windows CI to compile and exercise the CPU budget field.",
+      "files": [
+        "packages/neuro-weave-plugin-supervisor/src/windows.rs"
+      ],
+      "verification": "Run 47558993565 pending."
     }
   ]
 }
