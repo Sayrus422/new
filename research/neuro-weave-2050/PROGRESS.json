@@ -1,7 +1,7 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "PROGRESS",
-  "document_version": "1.3.0",
+  "document_version": "1.3.1",
   "schema_version": "neuro-weave/progress@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
@@ -971,7 +971,7 @@
     {
       "task_id": "NW-05-07",
       "status": "in_progress",
-      "evidence": "CI run 47550122928: browser/workspace/core jobs all success; workspace 37/37, core 256/256. Chromium E2E and graph benchmarks passed. Automated DOM accessibility scan covered 57 visible text-bearing elements: 0 contrast failures, minimum computed contrast 4.84:1; 19 interactive controls, 0 unnamed. Initial scan found two decorative separators at 3.34:1; CSS raised them to #91a6ba and rerun passed. This is a default-state DOM heuristic, not WCAG conformance. 390x844 no overflow; browser errors/network failures 0. Screen-reader, focus/hover/disabled state contrast, native keyboard file chooser, and repeatable pan/zoom frame-time profiling remain open."
+      "evidence": "CI run 47550262809: browser/workspace/core jobs all success; workspace 37/37, core 256/256. Chromium E2E verified keyboard activation of the native import chooser: Enter on focused #import-project emitted Page.fileChooserOpened; selected test file was supplied by DevTools in headless CI, so native dialog navigation/selection is not yet verified. Automated DOM scan: 57 visible text-bearing elements, 0 default-state contrast failures, minimum computed 4.84:1; 19 interactive controls, 0 unnamed. 390x844 no overflow; browser errors/network failures 0. Graph import-to-list smoke: 1,000/0 141.2 ms; 250/500 202.9 ms; 1,000/2,000 395.9 ms. Screen-reader, non-default contrast states and sustained pan/zoom frame-time profiling remain open."
     },
     {
       "task_id": "NW-06-01",
@@ -1060,7 +1060,7 @@
   "current_focus": {
     "phase_id": "NW-P5",
     "task_id": "NW-05-07",
-    "next_action": "Проверить открытие системного диалога импорта клавиатурой (Enter на file input) в Chromium; выполнить screen-reader проверки с NVDA/JAWS/VoiceOver или доступным эквивалентом; расширить контрастный аудит на hover/focus/selected/disabled состояния; добавить повторяемые frame-time измерения при pan/zoom и разнообразных распределениях связей.",
+    "next_action": "Проверить реальную навигацию и выбор файла в системном диалоге (не только открытие chooser через Enter); провести screen-reader проверки с NVDA/JAWS/VoiceOver или доступным эквивалентом; расширить контрастный аудит на hover/focus/selected/disabled состояния; добавить повторяемые frame-time измерения при pan/zoom и разнообразных распределениях связей.",
     "blocked_by": []
   },
   "verification_log": [
@@ -1462,6 +1462,15 @@
       "workflow_run_id": "47550122928",
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47550122928",
       "details": "All browser/workspace/core jobs success. Automated Chromium DOM scan: 57 visible text-bearing elements, 0 contrast failures, minimum computed ratio 4.84:1; 19 interactive controls and 0 unnamed. Initial run identified two decorative separators at 3.34:1; updated .field-hint separator color to #91a6ba and reran successfully. This nearest-opaque-ancestor scan covers default rendered state only and does not establish WCAG conformance. Workspace/core suites remain 37/37 and 256/256."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "keyboard_native_file_chooser_activation",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47550262809",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47550262809",
+      "details": "All browser/workspace/core jobs success. Keyboard-focused Import input and Enter caused Chromium Page.fileChooserOpened. The native chooser was intercepted in headless CI and test file selection was automated through DevTools; this proves keyboard activation/opening, not OS dialog navigation/selection. Workspace/core suites 37/37 and 256/256. Default-state accessibility scan: 57 text elements, 0 contrast failures, minimum 4.84:1; 19 controls, 0 unnamed. Import-to-list: 1,000/0 141.2 ms; 250/500 202.9 ms; 1,000/2,000 395.9 ms. No browser/network errors."
     }
   ],
   "change_log": [
@@ -2184,6 +2193,16 @@
         "research/neuro-weave-2050/PROGRESS.json"
       ],
       "verification": "GitHub Actions run 47550122928: all jobs success; workspace 37/37, core 256/256; 57 text samples, 0 contrast failures, minimum 4.84:1; 19 interactive controls, 0 unnamed; 0 browser/network errors."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "Extended Chromium E2E to focus the Import file input and activate it with Enter, asserting that the native file chooser opens before DevTools supplies the test file. Recorded the exact boundary: OS dialog navigation and keyboard selection remain unverified.",
+      "files": [
+        "packages/neuro-weave-workspace/scripts/browser-smoke.js",
+        "research/neuro-weave-2050/BROWSER-ACCESSIBILITY-PERFORMANCE-AUDIT.md",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47550262809: browser/workspace/core all success; workspace 37/37, core 256/256. Native chooser opened by keyboard; automated file selection. Default-state contrast scan 57 elements, zero failures; 19 controls, zero unnamed."
     }
   ],
   "status_vocabulary": {
@@ -2407,6 +2426,16 @@
         "packages/neuro-weave-workspace/styles.css"
       ],
       "verification": "Run 47550122928 success. 57 visible text-bearing elements: zero contrast failures, minimum 4.84:1. 19 interactive controls: zero unnamed. This does not cover all UI states or assistive technology."
+    },
+    {
+      "date": "2026-12-05",
+      "task_id": "NW-05-07",
+      "status": "in_progress",
+      "change": "Added native file chooser activation to keyboard E2E. Enter on the focused Import input now must trigger Chromium's native chooser event before the headless harness supplies the test file.",
+      "files": [
+        "packages/neuro-weave-workspace/scripts/browser-smoke.js"
+      ],
+      "verification": "Run 47550262809 success. Native chooser open via keyboard verified; OS dialog navigation/selection remains outside headless CI proof."
     }
   ]
 }
