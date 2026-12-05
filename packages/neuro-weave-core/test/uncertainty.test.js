@@ -15,14 +15,14 @@ function fixture({ guarded = false, dependent = false } = {}) {
     intent,
     createNode({ id: "s0", type: "state", label: "Start" }),
     createNode({ id: "s1", type: "state", label: "Done" }),
-    createNode({ id: "s2", type: "entity", label: "Downstream consumer" }),
+    createNode({ id: "s2", type: "transition", label: "Downstream consumer" }),
     createNode({ id: "t1", type: "transition", label: "Finish", properties: { activation: "any" } })
   ];
   const relations = [
     createRelation({ id: "r1", source: "s0", target: "t1", type: "causes", guard: guarded ? { expression: "external-condition" } : null }),
     createRelation({ id: "r2", source: "t1", target: "s1", type: "causes" })
   ];
-  if (dependent) relations.push(createRelation({ id: "r3", source: "s2", target: "s1", type: "depends-on" }));
+  if (dependent) relations.push(createRelation({ id: "r3", source: "s2", target: "t1", type: "depends-on" }));
   const model = createModel({ id: "uncertainty-model", name: "Uncertainty model", nodes, relations });
   const scenario = createScenario({
     id: "scenario-main", modelId: model.id, title: "Main scenario",
