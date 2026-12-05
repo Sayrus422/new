@@ -103,7 +103,7 @@ function validateEnvelopeShape(envelope){
   if(!timestamp(envelope.exportedAt))fail("PROJECT_TIMESTAMP_INVALID","exportedAt must be a canonical UTC timestamp.");
   for(const key of ["integrity","presentationIntegrity"]){const item=envelope[key];if(!isRecord(item)||Object.keys(item).some(field=>!["algorithm","digest"].includes(field))||item.algorithm!=="sha-256"||typeof item.digest!=="string"||! /^[a-f0-9]{64}$/.test(item.digest))fail("PROJECT_INTEGRITY_SHAPE_INVALID",key+" must contain algorithm sha-256 and a lowercase 64-character digest.")}
 }
-function integrityPayload(envelope){return {schema:envelope.schema,formatVersion:envelope.formatVersion,model:envelope.model,history:envelope.history}}
+function integrityPayload(envelope){return {schema:envelope.schema,formatVersion:envelope.formatVersion,exportedAt:envelope.exportedAt,model:envelope.model,history:envelope.history}}
 function presentationPayload(envelope){return {schema:envelope.schema,formatVersion:envelope.formatVersion,workspace:envelope.workspace}}
 
 export async function createProjectEnvelope({model,history,workspace=null,exportedAt=new Date().toISOString()}){
