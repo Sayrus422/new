@@ -114,6 +114,14 @@ test("public model factories return stable NeuroWeaveError codes", () => {
   assert.throws(() => createModel({ id: "x", name: "x", unknown: true }), error => error.code === "MODEL_FIELD_UNKNOWN");
 });
 
+test("factories reject non-JSON nested values and freeze vocabulary lists", () => {
+  assert.throws(() => createModel({ id: "x", name: "x", metadata: { at: new Date() } }), error => error.code === "MODEL_METADATA_INVALID");
+  assert.throws(() => createNode({ id: "n", type: "entity", label: "N", properties: { at: new Date() } }), error => error.code === "NODE_PROPERTIES_INVALID");
+  assert.throws(() => createRelation({ id: "r", source: "a", target: "b", type: "causes", guard: new Date() }), error => error.code === "RELATION_GUARD_INVALID");
+  assert.equal(Object.isFrozen(modelVocabulary.nodeTypes), true);
+  assert.equal(Object.isFrozen(modelVocabulary.relationTypes), true);
+});
+
 test("model validator rejects unknown and missing contract fields", () => {
   const model = orderModel();
   model.unexpected = true;
