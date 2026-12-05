@@ -109,6 +109,31 @@ test("rejects logical tick and request limits before execution", () => {
   second.scenario.options.maxTransitionRequests = 0;
   assert.equal(simulateScenario(second.model, second.scenario).status, "invalid");
 });
+test("deduplicates parallel input/output state relations", () => {
+  const model = createModel({
+    id: "parallel", name: "Parallel",
+    nodes: [
+      createNode({ id: "s0", type: "state", label: "Start" }),
+      createNode({ id: "s1", type: "state", label: "Done" }),
+      createNode({ id: "t", type: "transition", label: "Run", properties: { activation: "all" } })
+    ],
+    relations: [
+      createRelation({ id: "in-1", source: "s0", target: "t", type: "causes" }),
+      createRelation({ id: "in-2", source: "s0", target: "t", type: "causes" }),
+      createRelation({ id: "out-1", source: "t", target: "s1", type: "causes" }),
+      createRelation({ id: "out-2", source: "t", target: "s1", type: "causes" })
+    ]
+  });
+  const scenario = createScenario({
+    id: "parallel-scenario", modelId: model.id, title: "Parallel",
+    given: { initialStateIds: ["s0"], context: {} },
+    when: [{ stepId: "run", kind: "request-transition", transitionId: "t", atTick: 1 }],
+    then: [{ assertionId: "done", kind: "state-active", stateId: "s1" }]
+  });
+  const result = simulateScenario(model, scenario);
+  assert.deepEqual(result.stepResults[0].inputStateIds, ["s0"]);
+  assert.deepEqual(result.stepResults[0].outputStateIds, ["s1"]);
+});
 test("supports repeated requests and records each activation tick", () => {
   const { model, scenario } = simulationFixture({ activation: "any", initialStateIds: ["s0"] });
   scenario.when.push({ stepId: "step-2", kind: "request-transition", transitionId: "t1", atTick: 2 });
