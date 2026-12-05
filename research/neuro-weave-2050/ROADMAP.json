@@ -341,10 +341,13 @@
         {
           "id": "NW-03-02",
           "title": "Реализовать пошаговую симуляцию причинной цепочки",
-          "status": "planned",
+          "status": "completed",
           "deliverable": "Simulation engine",
           "acceptance": [
-            "Симуляция изолирована от внешних побочных эффектов и воспроизводима."
+            "Симуляция изолирована от внешних побочных эффектов и воспроизводима.",
+            "Transition requests execute in deterministic array order, including same-tick requests.",
+            "Activation uses explicit any/all semantics; blocked requests emit diagnostics; state and transition activation ticks are recorded.",
+            "The engine performs no external side effects and never mutates model/scenario inputs."
           ]
         },
         {
