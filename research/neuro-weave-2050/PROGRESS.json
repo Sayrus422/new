@@ -1,7 +1,7 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "PROGRESS",
-  "document_version": "1.4.1",
+  "document_version": "1.4.2",
   "schema_version": "neuro-weave/progress@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
@@ -757,7 +757,7 @@
     {
       "phase_id": "NW-P7",
       "status": "in_progress",
-      "note": "NW-07-01—NW-07-03 завершены: зафиксирована модель полномочий, реализован bounded DAG scheduler и immutable in-memory Effect Journal с идемпотентностью, явными частичными/неизвестными исходами и reverse-dependency compensation planning. NW-07-04 начата: plugin/backend SDK и sandbox contract."
+      "note": "NW-07-01—NW-07-03 завершены. NW-07-04: реализованы plugin manifest/schema, проверка доверия и host-mediated operation context; реальная WASI/process sandbox ещё не реализована, поэтому задача остаётся in_progress."
     },
     {
       "phase_id": "NW-P8",
@@ -1022,7 +1022,8 @@
     },
     {
       "task_id": "NW-07-04",
-      "status": "planned"
+      "status": "in_progress",
+      "evidence": "packages/neuro-weave-plugin-sdk/src/manifest.js; schema/plugin-manifest.schema.json; tests; README. GitHub Actions run 47555029988 success on code HEAD 7ec6eda: plugin-sdk 10/10, runtime 26/26, workspace 65/65, core 256/256, Chromium browser E2E success. Implemented strict manifest and operation contracts, fail-closed publisher/signature/revocation/API/runtime admission gates, host-mediated exact-scope capability request context and resource budget checks. No actual WASI engine or OS process supervisor yet; production plugin admission requires a trusted independently enforced runtime resolver and remains unavailable by default."
     },
     {
       "task_id": "NW-07-05",
@@ -1071,7 +1072,7 @@
   "current_focus": {
     "phase_id": "NW-P7",
     "task_id": "NW-07-04",
-    "next_action": "Разработать plugin/backend SDK contract before loading any plugin: strict manifest/schema, ABI/API version negotiation, typed operation declarations, capability requirements as requests only, no ambient authority, host-mediated I/O, explicit effect class and idempotency metadata, deterministic input/output schemas, cancellation/deadline propagation, resource budgets, trust/signature policy, and isolation levels. Define deny-by-default behavior for untrusted plugins and document that Node.js in-process modules are not a security sandbox; production isolation requires a separate process/container/OS policy.",
+    "next_action": "Implement a real isolated plugin runtime, not a JavaScript-only facade. Evaluate and select a concrete WASI runtime integration with enforceable fuel, memory, wall-clock and import allowlist, or an OS-supervised process adapter with restricted identity, filesystem/network deny-by-default, hard kill and resource controls. Bind admission to measured runtime capabilities, then add adversarial tests proving no filesystem/network/process escape and that cancellation/deadlines terminate execution. Until that exists, keep production admission fail-closed.",
     "blocked_by": []
   },
   "verification_log": [
@@ -1491,6 +1492,15 @@
       "workflow_run_id": "47554386648",
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47554386648",
       "details": "Code HEAD 000de9f: runtime 26/26, workspace 65/65, core 256/256, Chromium browser E2E success. Effect Journal tests validate idempotency key/fingerprint conflict, duplicate committed result, retry only after confirmed not-applied, unknown outcome human reconciliation, partial failure handling, reverse dependency compensation ordering, irreversible effect blocking, summary and tamper/link validation. Current journal is immutable in-memory only; durable persistence/signatures are not claimed."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "plugin_sdk_contract_and_admission",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47555029988",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47555029988",
+      "details": "Code HEAD 7ec6eda: plugin-sdk 10/10, runtime 26/26, workspace 65/65, core 256/256, Chromium browser E2E success. Manifest/schema validation, publisher/signature/revocation/API/runtime admission, host-mediated exact-scope effect requests, no-ambient-handle context, cancellation and resource-budget checks passed. This is a contract/admission layer only; no real WASI engine or OS process sandbox is implemented, so NW-07-04 remains in_progress."
     }
   ],
   "change_log": [
@@ -2333,6 +2343,21 @@
         "research/neuro-weave-2050/PROGRESS.json"
       ],
       "verification": "GitHub Actions run 47554386648 success: runtime 26/26, workspace 65/65, core 256/256, Chromium browser E2E success. The ledger is in-memory and not a durable exactly-once implementation."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-07-04 начата: добавлен отдельный Plugin SDK contract package со строгой версионируемой manifest schema, operation IO contracts, effect classes, idempotency modes, exact capability requests, finite budgets, publisher/signature/revocation admission, injected runtime-isolation admission, and host-mediated operation context. Runtime admission fails closed without an independently enforced WASI/process runtime; no production sandbox is claimed.",
+      "files": [
+        "packages/neuro-weave-plugin-sdk/package.json",
+        "packages/neuro-weave-plugin-sdk/src/manifest.js",
+        "packages/neuro-weave-plugin-sdk/schema/plugin-manifest.schema.json",
+        "packages/neuro-weave-plugin-sdk/test/manifest.test.js",
+        "packages/neuro-weave-plugin-sdk/README.md",
+        ".github/workflows/neuro-weave-core.yml",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47555029988 success: plugin-sdk 10/10, runtime 26/26, workspace 65/65, core 256/256, browser E2E success. Actual WASI engine/process supervisor remains unimplemented."
     }
   ],
   "status_vocabulary": {
@@ -2578,6 +2603,19 @@
         "research/neuro-weave-2050/EFFECT-JOURNAL.md"
       ],
       "verification": "GitHub Actions run 47554386648 success: runtime 26/26, workspace 65/65, core 256/256, browser E2E success."
+    },
+    {
+      "date": "2026-12-05",
+      "task_id": "NW-07-04",
+      "status": "in_progress",
+      "change": "Created plugin manifest validation/schema, typed operation contracts, fail-closed trust and runtime admission, and capability-scoped host operation context. No ambient I/O handles are exposed. Real sandbox runtime is still required; task intentionally remains open.",
+      "files": [
+        "packages/neuro-weave-plugin-sdk/src/manifest.js",
+        "packages/neuro-weave-plugin-sdk/schema/plugin-manifest.schema.json",
+        "packages/neuro-weave-plugin-sdk/test/manifest.test.js",
+        "packages/neuro-weave-plugin-sdk/README.md"
+      ],
+      "verification": "GitHub Actions run 47555029988 success: plugin-sdk 10/10, runtime 26/26, workspace 65/65, core 256/256, browser E2E success. Sandbox not implemented."
     }
   ]
 }
