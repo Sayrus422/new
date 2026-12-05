@@ -775,10 +775,14 @@
           "id": "NW-06-05",
           "title": "Оценить качество AI-предложений на эталонных задачах",
           "status": "in_progress",
-          "deliverable": "Evaluation benchmark",
+          "deliverable": "packages/neuro-weave-workspace/src/patch-evaluation.js; benchmark/patch-proposal-cases.js; scripts/patch-proposal-benchmark.js; CI benchmark step",
           "acceptance": [
-            "Есть воспроизводимые метрики корректности, полезности и частоты ложных предложений."
-          ]
+            "A deterministic labelled corpus includes useful, invalid, ambiguous and stale/overlapping proposal cases with expected outcomes.",
+            "The benchmark reports schema-valid share, useful-proposal pass rate, invalid/ambiguous abstention, stale-conflict detection, constraint preservation and false-proposal rate.",
+            "The same benchmark runs locally and in GitHub Actions without network/model dependencies.",
+            "Actual provider/model outputs are evaluated separately from deterministic contract fixtures; no model-quality claim is made until real outputs are collected across repeated runs."
+          ],
+          "verification": "GitHub Actions run 47552859017 success: workspace 62/62, core 256/256, browser E2E success, deterministic proposal benchmark step passed. Fixture metrics: schema-valid share 0.8 (the corpus intentionally includes invalid inputs), useful pass 1.0, invalid abstention 1.0, ambiguous abstention 1.0, stale conflict detection 1.0, constraint preservation 1.0, false proposal rate 0.0. These are fixture/workflow metrics, not AI model performance; real provider outputs remain outstanding."
         },
         {
           "id": "NW-06-06",
