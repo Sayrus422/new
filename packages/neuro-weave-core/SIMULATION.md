@@ -19,10 +19,19 @@
 - `maxLogicalTicks` and `maxTransitionRequests` are validated before execution.
 - Repeated requests are distinct activation attempts and are recorded separately.
 - Same-tick steps are sequential, not concurrent.
-- The engine does not evaluate relation guards/effects in 0.1.
+- The engine does not evaluate relation guards/effects in 0.1; affected steps and assertions are marked indeterminate rather than failed or passed.
+- Unconditional constraint-to-transition blocks are enforced. Guarded blocks remain indeterminate.
+- Required capabilities without an explicit grant contract remain indeterminate; model presence is not authorization.
+- Causal relation temporal policies other than `once` are not interpreted.
+- Each successful activation includes a minimal causal witness certificate: the transition, logical tick, witness input states/relations, and output states/relations.
+- For `any`, the witness is the lexicographically smallest active input state; for `all`, every input is included.
 
 ## Output
 
-The result contains status (`passed`, `failed`, or `invalid`), ordered step results, final active states, activation tick maps, Then assertion results, diagnostics, and request/activation counts.
+The result contains status (`passed`, `failed`, `indeterminate`, or `invalid`), ordered step results, final active states, activation tick maps, Then assertion results, structured diagnostics with node/relation traces, and request/activation counts.
+
+## Causal witness certificates
+
+An activated step includes `causalWitness`, a compact proof object that records the exact input-state witnesses and relation IDs that satisfied the transition's declared `any` or `all` rule. This is stronger than a visual arrow or a generic execution log: a consumer can inspect which model facts justified the activation. It is not a formal proof of real-world causality; it is a reproducible certificate of the simulator's declared semantics.
 
 This is a deterministic transition-topology simulation, not yet a full general-purpose runtime. Detailed evidence traces and timelines are the next task.
