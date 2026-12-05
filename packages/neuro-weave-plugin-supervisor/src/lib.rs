@@ -146,6 +146,7 @@ mod tests {
         let expected = ProcessOutput { exit_code: 0, stdout: b"ok".to_vec(), stderr: vec![] };
         let (s, _) = setup(true, Some(expected.clone()));
         assert_eq!(s.run(&policy(), &command()).unwrap(), expected);
+        assert!(state.lock().unwrap().reaped);
     }
     #[test] fn timeout_terminates_and_reaps_child() {
         let (s, state) = setup(true, None);
