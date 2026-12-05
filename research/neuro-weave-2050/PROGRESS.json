@@ -11,9 +11,9 @@
   "overall_completion_percent": 55,
   "calculation": {
     "method": "completed_tasks / total_tasks * 100",
-    "completed_tasks": 34,
+    "completed_tasks": 35,
     "total_tasks": 62,
-    "percent_exact": 54.83870967741935,
+    "percent_exact": 56.45161290322581,
     "note": "В знаменатель включены 3 исследовательские задачи NW-03-06—NW-03-08; процент может изменяться при обоснованном расширении объёма."
   },
   "baseline_evidence": {
@@ -919,8 +919,8 @@
     },
     {
       "task_id": "NW-04-02",
-      "status": "in_progress",
-      "evidence": "NW-04-02 started. Implement deterministic fail-closed model-to-IR lowering from the validated model contract. First pass must preserve stable source IDs, typed symbols, relation rails, unresolved guards/effects and explicit diagnostics; no backend execution or invented guard semantics."
+      "status": "completed",
+      "evidence": "Deterministic model-to-IR lowering implemented. Four-Rail operations, exact source model/scenario digests, source maps, typed resource overlays, unresolved guard/effect/temporal bindings, fail-closed validation and operation limits. API/IR/README documentation updated. GitHub Actions run 47539378663: syntax check success, 240/240 tests passed."
     },
     {
       "task_id": "NW-04-03",
@@ -1048,10 +1048,10 @@
   ],
   "current_focus": {
     "phase_id": "NW-P4",
-    "task_id": "NW-04-02",
-    "next_action": "Inspect canonical model/validator contracts and implement deterministic lowering for the currently supported model subset. Preserve source IDs and all four IR rails; unsupported guards/effects/temporal policies must produce unresolved records plus compile diagnostics, never guessed executable semantics.",
+    "task_id": "NW-04-03",
+    "next_action": "Implement a standalone IR verifier that validates the normative IR 0.1 contract: schema/version, symbol/type references, opcode port contracts, operation ID uniqueness, dependency references and DAG order, causal bindings, capability requirements, source-map completeness, entrypoints, deterministic policy and unresolved-semantics execution gating.",
     "blocked_by": [],
-    "not_started_yet": "IR verifier, reference backend and deterministic replay tests; these follow the lowering contract."
+    "not_started_yet": "Reference backend and deterministic replay remain after verifier."
   },
   "verification_log": [
     {
@@ -1299,6 +1299,15 @@
       "workflow_run_id": "47537103840",
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47537103840",
       "details": "NW-04-01 completed. Published Four-Rail IR 0.1 specification and Draft 2020-12 schema, including typed operations/ports, causal and execution rails, unresolved semantics, capabilities, resource units/provenance, evidence obligations, observability and deterministic scheduling. CI: 228/228 tests passed. External schema validator not integrated."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "model_to_ir_lowering_completion",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47539378663",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47539378663",
+      "details": "NW-04-02 completed. Deterministic fail-closed model-to-IR lowering with Four-Rail operations, source maps, scenario/resource bindings, unresolved semantics and operation bounds. Added tests for source-map completeness, dependency references, entrypoint references and unknown options. GitHub Actions syntax check passed; 240/240 tests passed."
     }
   ],
   "change_log": [
@@ -1682,6 +1691,20 @@
         "research/neuro-weave-2050/PROGRESS.json"
       ],
       "verification": "GitHub Actions run 47537103840: syntax check success, 228/228 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-04-02 completed: implemented deterministic fail-closed model-to-IR lowering with Four-Rail operation records, source maps, scenario/resource bindings, unresolved semantic preservation and structured diagnostics. Added source-map/dependency/entrypoint integrity tests and corrected public API/IR status documentation.",
+      "files": [
+        "packages/neuro-weave-core/src/lowering.js",
+        "packages/neuro-weave-core/test/lowering.test.js",
+        "packages/neuro-weave-core/API.md",
+        "packages/neuro-weave-core/IR.md",
+        "packages/neuro-weave-core/README.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47539378663: syntax check passed; 240/240 tests passed."
     }
   ],
   "status_vocabulary": {
