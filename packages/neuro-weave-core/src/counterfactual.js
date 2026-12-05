@@ -34,13 +34,17 @@ function issue(code, message, affectedIds = []) {
 function sameSet(left, right) {
   return JSON.stringify(sorted(left)) === JSON.stringify(sorted(right));
 }
+function matchesDigest(value, digest) {
+  try { return typeof digest === "string" && contentDigest(value) === digest; }
+  catch { return false; }
+}
 function validateCheckpointInternal(checkpoint, model, branchScenario, baseScenario) {
   const issues = [];
   if (!isRecord(checkpoint) || checkpoint.schema !== CHECKPOINT_SCHEMA) {
     return { valid: false, issues: [issue("COUNTERFACTUAL_CHECKPOINT_INVALID", "Checkpoint schema is invalid.")] };
   }
   const { checkpointDigest, ...payload } = checkpoint;
-  if (typeof checkpointDigest !== "string" || checkpointDigest !== contentDigest(payload)) {
+  if (!matchesDigest(payload, checkpointDigest)) {
     issues.push(issue("COUNTERFACTUAL_CHECKPOINT_DIGEST_INVALID", "Checkpoint digest does not match its content."));
   }
   if (checkpoint.modelDigest !== contentDigest(model)) {
@@ -63,7 +67,8 @@ function validateCheckpointInternal(checkpoint, model, branchScenario, baseScena
       contentDigest(checkpoint.prefixSteps) !== contentDigest(branchScenario.when.slice(0, checkpoint.prefixSteps.length))) {
     issues.push(issue("COUNTERFACTUAL_PREFIX_MISMATCH", "Branch scenario does not preserve the exact checkpoint prefix.", [branchScenario.id]));
   }
-  if (contentDigest(checkpoint.scenarioOptions) !== contentDigest(branchScenario.options)) {
+  if (!isRecord(checkpoint.scenarioOptions) ||
+      !matchesDigest(checkpoint.scenarioOptions, contentDigest(branchScenario.options))) {
     issues.push(issue("COUNTERFACTUAL_SCENARIO_OPTIONS_MISMATCH", "Checkpoint scenario execution limits differ from the branch."));
   }
   const expectedPrefix = contentDigest({
@@ -277,8 +282,7 @@ export function simulateCounterfactualBranch(model, branch) {
   if (!isRecord(branch) || branch.schema !== BRANCH_SCHEMA ||
       !isRecord(branch.baseModelRef) || !isRecord(branch.baseScenarioRef) ||
       !isRecord(branch.scenario) || !isRecord(branch.sharedPrefix) || !isRecord(branch.checkpoint) ||
-      branch.scenarioDigest !== contentDigest(branch.scenario) ||
-      branch.interventionsDigest !== contentDigest(branch.interventions)) {
+      !Array.isArray(branch.interventions)) {
     throw new NeuroWeaveError("COUNTERFACTUAL_BRANCH_INVALID", "A valid counterfactual branch is required.");
   }
   if (!validateModel(model).valid || branch.baseModelRef.id !== model.id ||
@@ -287,11 +291,16 @@ export function simulateCounterfactualBranch(model, branch) {
   }
   const scenarioValidation = validateScenario(branch.scenario, model);
   if (!scenarioValidation.valid) throw new NeuroWeaveError("COUNTERFACTUAL_SCENARIO_INVALID", "Branch scenario is invalid.", { issues: scenarioValidation.issues });
+  const scenarioIdentityMatches = matchesDigest(branch.scenario, branch.scenarioDigest) &&
+    matchesDigest(branch.interventions, branch.interventionsDigest);
   const checkpointValidation = validateCheckpointInternal(branch.checkpoint, model, branch.scenario);
-  const branchLineageMatches = branch.baseScenarioRef.digest === branch.checkpoint.baseScenarioDigest &&
+  const branchLineageMatches = Array.isArray(branch.sharedPrefix.stepIds) &&
+    Number.isInteger(branch.sharedPrefix.length) &&
+    branch.baseScenarioRef.digest === branch.checkpoint.baseScenarioDigest &&
     branch.sharedPrefix.length === branch.checkpoint.prefixSteps.length &&
-    contentDigest(branch.sharedPrefix.stepIds) === contentDigest(branch.checkpoint.prefixStepIds);
-  const canReuse = branch.sharedPrefix.reusable === true && branchLineageMatches && checkpointValidation.valid;
+    matchesDigest(branch.sharedPrefix.stepIds, contentDigest(branch.checkpoint.prefixStepIds));
+  const canReuse = branch.sharedPrefix.reusable === true && scenarioIdentityMatches &&
+    branchLineageMatches && checkpointValidation.valid;
   const simulation = canReuse
     ? simulateScenario(model, branch.scenario, { checkpoint: branch.checkpoint })
     : simulateScenario(model, branch.scenario);
@@ -299,8 +308,12 @@ export function simulateCounterfactualBranch(model, branch) {
     branchId: branch.branchId,
     simulation,
     reusedPrefixStepCount: canReuse ? branch.checkpoint.prefixSteps.length : 0,
-    checkpointRejected: branch.sharedPrefix.reusable === true && (!checkpointValidation.valid || !branchLineageMatches),
-    checkpointIssues: branchLineageMatches ? checkpointValidation.issues : [issue("COUNTERFACTUAL_BRANCH_LINEAGE_INVALID", "Branch lineage does not match its checkpoint.")]
+    checkpointRejected: branch.sharedPrefix.reusable === true &&
+      (!scenarioIdentityMatches || !checkpointValidation.valid || !branchLineageMatches),
+    checkpointIssues: !scenarioIdentityMatches
+      ? [issue("COUNTERFACTUAL_BRANCH_DIGEST_INVALID", "Branch scenario or intervention content changed after branch creation.")]
+      : branchLineageMatches ? checkpointValidation.issues
+      : [issue("COUNTERFACTUAL_BRANCH_LINEAGE_INVALID", "Branch lineage does not match its checkpoint.")]
   });
 }
 
@@ -339,6 +352,8 @@ export function compareCounterfactualBranches(model, baseScenario, baseSimulatio
     if (!isRecord(branch) || branch.schema !== BRANCH_SCHEMA ||
         branch.baseModelRef?.digest !== contentDigest(model) ||
         branch.baseScenarioRef?.digest !== contentDigest(baseScenario) ||
+        !matchesDigest(branch.scenario, branch.scenarioDigest) ||
+        !matchesDigest(branch.interventions, branch.interventionsDigest) ||
         !isRecord(simulation) || !validateExecutionTrace(simulation.trace, model, branch.scenario).valid) {
       throw new NeuroWeaveError("COUNTERFACTUAL_BRANCH_RESULT_INVALID", "Every compared branch must have matching source fingerprints and a valid simulation trace.");
     }
