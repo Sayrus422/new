@@ -21,6 +21,7 @@ let model = structuredClone(sampleModel);
 let history = createModelHistory({modelId:model.id,initialVersion:model.version});
 let historyController = createCommandHistoryController(model,history);
 let commandSequence = 0;
+let editorReturnFocus = null;
 let session = createWorkspaceSession(model);
 let projection = projectLens(model, session.activeLens);
 const canvas = document.querySelector("#semantic-field");
@@ -151,7 +152,12 @@ function renderInspector(){
   const relay=resolveLensRelay(model,session),context=document.querySelector("#lens-context");context.replaceChildren();
   for(const lens of Object.keys(lensMeta)){const p=projectLens(model,lens);const status=p.elementIds.includes(id)?"visible": "outside scope";const row=document.createElement("div");row.className="context-item";const a=document.createElement("span"),b=document.createElement("span");a.textContent=lens;b.textContent=status;row.append(a,b);context.append(row)}
 }
-function closeEditor(){document.querySelector("#editor-panel").hidden=true;document.querySelector("#editor-form").replaceChildren()}
+function closeEditor(restoreFocus=true){
+  document.querySelector("#editor-panel").hidden=true;
+  document.querySelector("#editor-form").replaceChildren();
+  const target=editorReturnFocus;editorReturnFocus=null;
+  if(restoreFocus&&target?.isConnected&&!target.disabled)target.focus();
+}
 function historyMeta(action){
   return {commandId:"workspace-"+action+"-"+model.version+"-"+(++commandSequence),
     actor:{id:"local-user",type:"user"},
@@ -185,6 +191,7 @@ function runHistoryAction(action){
 }
 function openEditor(kind,operation,item=null){
   const panel=document.querySelector("#editor-panel"),form=document.querySelector("#editor-form");
+  editorReturnFocus=document.activeElement;
   form.replaceChildren();panel.hidden=false;
   document.querySelector("#editor-title").textContent=(operation==="create"?"Create ":"Edit ")+kind;
   const addField=(label,name,value,options=null,readonly=false)=>{
@@ -227,6 +234,7 @@ function openEditor(kind,operation,item=null){
       commitCommand(kind,operation,item?.id||data.id,data);
     }catch(error){document.querySelector("#edit-status").textContent="Rejected · "+(error.code||error.message)}
   };
+  form.querySelector("input,select,textarea")?.focus();
 }
 function deleteSelected(){
   const id=currentSelection(),node=nodeById.get(id),relation=relationById.get(id);
@@ -305,7 +313,7 @@ function render(){
   document.querySelector("#empty-state").hidden=projection.focusIds.length>0;
   renderList();renderInspector();renderHistory();draw();
 }
-function select(id){session=selectWorkspaceElements(model,session,[id]);closeEditor();render()}
+function select(id){session=selectWorkspaceElements(model,session,[id]);closeEditor(false);render()}
 function changeLens(lens){session=switchWorkspaceLens(model,session,lens);render()}
 function zoom(factor){session=zoomWorkspaceView(session,session.activeLens,factor);render()}
 document.querySelectorAll(".lens").forEach(button=>button.addEventListener("click",()=>changeLens(button.dataset.lens)));
