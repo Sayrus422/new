@@ -1,4 +1,5 @@
 import { NeuroWeaveError } from "./errors.js";
+import { createHash } from "node:crypto";
 import { createDiagnostic } from "./diagnostics.js";
 import { validateModel } from "./validator.js";
 import { validateScenario } from "./scenario.js";
@@ -15,6 +16,14 @@ function isRecord(value) {
   return prototype === Object.prototype || prototype === null;
 }
 function sorted(values) { return [...new Set(values)].sort((a, b) => a.localeCompare(b)); }
+function canonicalStringify(value) {
+  if (Array.isArray(value)) return `[${value.map(canonicalStringify).join(",")}]`;
+  if (isRecord(value)) return `{${Object.keys(value).sort().map(key => `${JSON.stringify(key)}:${canonicalStringify(value[key])}`).join(",")}}`;
+  return JSON.stringify(value);
+}
+function contentDigest(value) {
+  return createHash("sha256").update(canonicalStringify(value), "utf8").digest("hex");
+}
 function onlyFields(value, allowed) { return Object.keys(value).every(key => allowed.has(key)); }
 function isJsonValue(value, ancestors = new Set()) {
   if (value === null || typeof value === "string" || typeof value === "boolean") return true;
@@ -197,12 +206,12 @@ export function createExecutionTrace(model, scenario, simulation) {
   const trace = {
     schema: TRACE_SCHEMA,
     traceId: [
-      encodeURIComponent(scenario.id), scenario.version,
-      encodeURIComponent(model.id), model.version,
+      encodeURIComponent(scenario.id), scenario.version, contentDigest(scenario),
+      encodeURIComponent(model.id), model.version, contentDigest(model),
       simulation.simulationVersion ?? "simulation@0.1"
     ].join(":"),
-    modelRef: { id: model.id, schema: model.schema, version: model.version },
-    scenarioRef: { id: scenario.id, schema: scenario.schema, version: scenario.version },
+    modelRef: { id: model.id, schema: model.schema, version: model.version, digest: contentDigest(model) },
+    scenarioRef: { id: scenario.id, schema: scenario.schema, version: scenario.version, digest: contentDigest(scenario) },
     simulationVersion: simulation.simulationVersion ?? "neuro-weave/simulation@0.1",
     simulationStatus: simulation.status,
     events,
@@ -240,14 +249,16 @@ export function validateExecutionTrace(trace, model, scenario) {
   if (!isRecord(trace.modelRef) || !isRecord(trace.scenarioRef)) {
     fail("TRACE_REFERENCE_INVALID", "Trace must include modelRef and scenarioRef objects.");
   } else {
-    if (!onlyFields(trace.modelRef, new Set(["id", "schema", "version"])) ||
+    if (!onlyFields(trace.modelRef, new Set(["id", "schema", "version", "digest"])) ||
         typeof trace.modelRef.id !== "string" || trace.modelRef.schema !== "neuro-weave/model@0.1" ||
-        !Number.isInteger(trace.modelRef.version) || trace.modelRef.version < 1) {
+        !Number.isInteger(trace.modelRef.version) || trace.modelRef.version < 1 ||
+        typeof trace.modelRef.digest !== "string" || !/^[a-f0-9]{64}$/.test(trace.modelRef.digest)) {
       fail("TRACE_MODEL_REFERENCE_INVALID", "modelRef must identify a valid model@0.1 revision.");
     }
-    if (!onlyFields(trace.scenarioRef, new Set(["id", "schema", "version"])) ||
+    if (!onlyFields(trace.scenarioRef, new Set(["id", "schema", "version", "digest"])) ||
         typeof trace.scenarioRef.id !== "string" || trace.scenarioRef.schema !== "neuro-weave/scenario@0.1" ||
-        !Number.isInteger(trace.scenarioRef.version) || trace.scenarioRef.version < 1) {
+        !Number.isInteger(trace.scenarioRef.version) || trace.scenarioRef.version < 1 ||
+        typeof trace.scenarioRef.digest !== "string" || !/^[a-f0-9]{64}$/.test(trace.scenarioRef.digest)) {
       fail("TRACE_SCENARIO_REFERENCE_INVALID", "scenarioRef must identify a valid scenario@0.1 revision.");
     }
   }
@@ -323,11 +334,13 @@ export function validateExecutionTrace(trace, model, scenario) {
       trace.summary.startTick !== 0 || trace.summary.endTick < 0) {
     fail("TRACE_SUMMARY_INVALID", "Trace summary fields/counts do not match events and timeline.");
   }
-  if (model && (trace.modelRef?.id !== model.id || trace.modelRef?.schema !== model.schema || trace.modelRef?.version !== model.version)) {
-    fail("TRACE_MODEL_REFERENCE_MISMATCH", "Trace modelRef does not match the supplied model.");
+  if (model && (trace.modelRef?.id !== model.id || trace.modelRef?.schema !== model.schema ||
+      trace.modelRef?.version !== model.version || trace.modelRef?.digest !== contentDigest(model))) {
+    fail("TRACE_MODEL_REFERENCE_MISMATCH", "Trace modelRef ID/version/content digest does not match the supplied model.");
   }
-  if (scenario && (trace.scenarioRef?.id !== scenario.id || trace.scenarioRef?.schema !== scenario.schema || trace.scenarioRef?.version !== scenario.version)) {
-    fail("TRACE_SCENARIO_REFERENCE_MISMATCH", "Trace scenarioRef does not match the supplied scenario.");
+  if (scenario && (trace.scenarioRef?.id !== scenario.id || trace.scenarioRef?.schema !== scenario.schema ||
+      trace.scenarioRef?.version !== scenario.version || trace.scenarioRef?.digest !== contentDigest(scenario))) {
+    fail("TRACE_SCENARIO_REFERENCE_MISMATCH", "Trace scenarioRef ID/version/content digest does not match the supplied scenario.");
   }
   return { valid: issues.length === 0, issues };
 }
