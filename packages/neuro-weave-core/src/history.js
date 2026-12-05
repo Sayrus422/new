@@ -23,6 +23,18 @@ function clone(value) {
   return structuredClone(value);
 }
 
+function isJsonValue(value, ancestors = new Set()) {
+  if (value === null || typeof value === "string" || typeof value === "boolean") return true;
+  if (typeof value === "number") return Number.isFinite(value);
+  if (typeof value !== "object" || ancestors.has(value)) return false;
+  ancestors.add(value);
+  const valid = Array.isArray(value)
+    ? value.every(item => isJsonValue(item, ancestors))
+    : isRecord(value) && Object.values(value).every(item => isJsonValue(item, ancestors));
+  ancestors.delete(value);
+  return valid;
+}
+
 function deepFreeze(value) {
   if (value !== null && typeof value === "object" && !Object.isFrozen(value)) {
     for (const nested of Object.values(value)) deepFreeze(nested);
@@ -47,8 +59,14 @@ function validateChange(change, index) {
   if (!nonEmpty(change.targetId) || !nonEmpty(change.path) || !change.path.startsWith("/") || !CHANGE_OPERATIONS.has(change.operation)) {
     fail("Change requires targetId, a JSON Pointer path, and a supported operation.");
   }
+  if (change.path.split("/").slice(1).some(segment => /~(?![01])/.test(segment))) {
+    fail("Change path contains an invalid JSON Pointer escape.");
+  }
   const hasBefore = Object.hasOwn(change, "before");
   const hasAfter = Object.hasOwn(change, "after");
+  if ((hasBefore && !isJsonValue(change.before)) || (hasAfter && !isJsonValue(change.after))) {
+    fail("Change before/after values must be finite JSON values.");
+  }
   if (change.operation === "add" && (hasBefore || !hasAfter)) fail("An add change requires after and forbids before.");
   if (change.operation === "remove" && (!hasBefore || hasAfter)) fail("A remove change requires before and forbids after.");
   if (change.operation === "replace" && (!hasBefore || !hasAfter)) fail("A replace change requires both before and after.");
@@ -137,7 +155,8 @@ export function validateModelHistory(history) {
     let expectedVersion = history.initialVersion;
     let previousEventId = null;
     const eventIds = new Set();
-    history.events.forEach((event, index) => {
+    for (let index = 0; index < history.events.length; index += 1) {
+      const event = history.events[index];
       const rebuilt = createModelEvent(event);
       if (rebuilt.sequence !== index + 1) {
         throw new HistoryError("HISTORY_SEQUENCE_INVALID", "Event sequence must be contiguous and start at 1.", { index });
@@ -157,7 +176,7 @@ export function validateModelHistory(history) {
       eventIds.add(rebuilt.eventId);
       expectedVersion = rebuilt.modelVersion;
       previousEventId = rebuilt.eventId;
-    });
+    }
     if (history.currentVersion !== expectedVersion) {
       throw new HistoryError("HISTORY_CURRENT_VERSION_MISMATCH", "currentVersion does not match the final event version.", { expectedVersion });
     }
