@@ -176,7 +176,19 @@ async function main(){
   await cdp.send("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:true});
   const responsive=await cdp.evaluate("document.documentElement.scrollWidth<=window.innerWidth");
   assert.equal(responsive,true,"mobile viewport must not introduce horizontal page overflow");
-  const keyboardLens=await cdp.evaluate('(()=>{const canvas=document.querySelector("#semantic-field");canvas.focus();canvas.dispatchEvent(new KeyboardEvent("keydown",{key:"3",bubbles:true}));return document.querySelector(".lens.active").dataset.lens})()');
+  await cdp.evaluate('document.querySelector("#save-project").focus()');
+  const tabTargets=[];
+  for(let i=0;i<24;i++){
+   await cdp.send("Input.dispatchKeyEvent",{type:"keyDown",key:"Tab",code:"Tab",windowsVirtualKeyCode:9});
+   await cdp.send("Input.dispatchKeyEvent",{type:"keyUp",key:"Tab",code:"Tab",windowsVirtualKeyCode:9});
+   tabTargets.push(await cdp.evaluate('(()=>{const e=document.activeElement;return e.id||e.dataset.lens||e.getAttribute("aria-label")||e.tagName})()'));
+  }
+  for(const target of ["export-project","import-project","add-node","add-relation","reset-view","search","zoom-out","zoom-in","semantic-field"])
+   assert.ok(tabTargets.includes(target),"Tab navigation must reach "+target+"; visited="+JSON.stringify(tabTargets));
+  await cdp.evaluate('document.querySelector("#semantic-field").focus()');
+  await cdp.send("Input.dispatchKeyEvent",{type:"keyDown",key:"3",code:"Digit3",windowsVirtualKeyCode:51});
+  await cdp.send("Input.dispatchKeyEvent",{type:"keyUp",key:"3",code:"Digit3",windowsVirtualKeyCode:51});
+  const keyboardLens=await cdp.evaluate('document.querySelector(".lens.active").dataset.lens');
   assert.equal(keyboardLens,"causality");
   const statusLive=await cdp.evaluate('document.querySelector("#edit-status").getAttribute("aria-live")');
   assert.equal(statusLive,"polite");
