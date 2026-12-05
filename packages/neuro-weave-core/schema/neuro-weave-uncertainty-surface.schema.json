@@ -74,6 +74,7 @@
         "byStatus",
         "byDomain",
         "propagatedImpacts",
+        "propagationTruncated",
         "decisionBlockers"
       ],
       "properties": {
@@ -102,6 +103,9 @@
         "decisionBlockers": {
           "type": "integer",
           "minimum": 0
+        },
+        "propagationTruncated": {
+          "type": "boolean"
         }
       }
     }
