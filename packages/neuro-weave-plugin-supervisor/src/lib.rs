@@ -1,6 +1,8 @@
 //! Fail-closed process supervision contract. Native Windows primitives are experimental; no launcher is included.
 
 #[cfg(windows)]
+pub mod appcontainer;
+#[cfg(windows)]
 pub mod windows;
 use std::time::Duration;
 use thiserror::Error;
