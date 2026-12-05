@@ -28,3 +28,6 @@ console.log(validateModel(model));
 ```
 
 The semantic validator remains dependency-free. The JSON Schema is the normative interchange contract for external schema validators; its vocabulary and structure are covered by the core test suite.
+
+## Model migrations
+The explicit migration registry is exported as `createMigrationRegistry` and `MigrationError`. See [MIGRATIONS.md](./MIGRATIONS.md) for path resolution, deterministic execution, data-loss diagnostics, and examples. No production migration is registered until a previous released schema exists.
