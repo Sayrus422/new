@@ -238,7 +238,9 @@ function deleteSelected(){
 async function saveProjectLocally(){
   try{
     const envelope=await createProjectEnvelope({model,history,workspace:session});
-    const result=await saveProjectToStorage(window.localStorage,envelope);
+    const storageKey="neuro-weave/project@0.1/"+encodeURIComponent(model.id);
+    const result=await saveProjectToStorage(window.localStorage,envelope,storageKey);
+    window.localStorage.setItem("neuro-weave/last-project",storageKey);
     document.querySelector("#edit-status").textContent="Saved locally · model v"+model.version+" · "+history.events.length+" events";
     return result;
   }catch(error){document.querySelector("#edit-status").textContent="Save rejected · "+(error.code||error.message);return null}
@@ -271,7 +273,8 @@ async function importProjectFile(file){
 }
 async function restoreSavedProject(){
   try{
-    const restored=await loadProjectFromStorage(window.localStorage);
+    const storageKey=window.localStorage.getItem("neuro-weave/last-project")||"neuro-weave/project@0.1";
+    const restored=await loadProjectFromStorage(window.localStorage,storageKey);
     if(restored)applyImportedProject(restored,"Restored saved project");
   }catch(error){document.querySelector("#edit-status").textContent="Saved project unavailable · "+(error.code||error.message)}
 }
