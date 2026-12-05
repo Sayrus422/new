@@ -2,18 +2,19 @@
 
 ## Scope
 
-This package is the first executable visual workspace slice for NeuroWeave. It is a browser-based, zero-runtime-dependency prototype over a canonical `neuro-weave/model@0.1` model. It includes validated in-session semantic editing and traceable structural explanations; durable persistence and undo/redo are separate roadmap tasks.
+This package is the first executable visual workspace slice for NeuroWeave. It is a browser-based, zero-runtime-dependency prototype over a canonical `neuro-weave/model@0.1` model. It includes validated in-session semantic editing, structural explanations and append-only undo/redo. Durable persistence and cross-session recovery remain future tasks.
 
 ## Package layout
 
 - `src/workspace.js`: framework-independent workspace session, validation, five lens projections, Lens Relay, canonical selection, keyboard-order navigation and camera state operations.
 - `src/commands.js`: version-checked semantic node/relation commands, full-model validation and append-only history event creation.
 - `src/explanation.js`: structural inspector explanation with canonical source IDs, directed relation context, impact analysis and explicit interpretation limits.
-- `test/commands.test.js`: positive and adversarial semantic command contract tests.
-- `app.js`, `index.html`, `styles.css`: browser workspace and canvas renderer.
+- `src/command-history.js`: in-memory command stacks; undo/redo apply captured inverse/forward payloads as new validated events and reconstruct branch state from tagged history events.
+- `test/commands.test.js`, `test/explanation.test.js`, `test/command-history.test.js`: command, explanation, inverse-operation, branch and append-only history contracts.
+- `test/workspace-ui.test.js`: static check that every fixed app DOM selector resolves and required editing/history controls are present and wired.
+- `app.js`, `index.html`, `styles.css`: browser workspace, editor controls, inspector and recent history journal.
 - `sample-model.js`: explicit demonstration model.
 - `server.js`: loopback-only static server.
-- `test/workspace.test.js`: Node built-in contract tests.
 
 ## Canonical identity and projection
 
@@ -39,15 +40,24 @@ Each lens view enforces zoom in the range 0.2–4 and finite pan coordinates. Se
 
 ## Interaction
 
-- Drag the field to pan.
-- Scroll or use +/- controls to zoom.
+- Drag the field to pan; scroll or use +/- controls to zoom.
 - Click a node or relation to select its canonical ID.
-- Arrow keys move through stable sorted element IDs.
-- Keys 1–5 switch lenses without clearing selection.
-- 0 resets the active lens camera.
-- The accessible canonical element list offers a non-canvas selection path.
+- Arrow keys move through stable sorted element IDs; keys 1–5 switch lenses; 0 resets the active lens camera.
+- Use the accessible canonical element list as a non-canvas selection path.
+- Use + Node / + Relation to create elements; select an element to edit or delete it in the inspector.
+- Use Undo / Redo to append compensating commands; inspect recent events in Session History.
 
-The canvas uses a uniform-grid spatial index to query visible nodes and their incident projected relations before drawing. A 10,000-position viewport-query test protects this path. The accessible list remains complete for the active projection. This is not yet a browser-frame-rate benchmark; NW-05-07 owns formal performance and accessibility verification.
+The canvas uses a uniform-grid spatial index to query visible nodes and their incident projected relations before drawing. A 10,000-position viewport-query test protects this path. This is not yet a browser-frame-rate benchmark; NW-05-07 owns formal performance and accessibility verification.
+
+## Semantic command contract
+
+`applySemanticCommand(model, history, command)` accepts `kind` (`node` or `relation`) and `operation` (`create`, `update`, `delete`). The command pins `expectedVersion`, supplies a stable command ID, complete typed value for create/update, actor, provenance and timestamp. A stale base version, invalid history, unknown field, missing target, duplicate ID or invalid resulting model is rejected before returning any new state. Deleting a node with incident relations is blocked; callers must remove the relations explicitly first. Successful commands increment model version and append an immutable `neuro-weave/history@0.1` event. Inputs are never mutated. AI-generated changes remain proposals until explicitly accepted by the caller.
+
+## Undo/redo contract
+
+`createCommandHistoryController(model, history)` exposes `execute`, `undo`, `redo`, `snapshot` and read-only state getters. Every undo/redo is a new validated semantic command with distinct command ID, actor/provenance metadata and timestamp. Earlier history entries remain unchanged. Exact inverse/forward payloads are captured from each resulting event, avoiding reliance on whichever event happens to be at the journal tail during a later undo. Undo/redo events are tagged in provenance so the controller can rebuild its logical undo/redo branches from an existing append-only history sequence.
+
+The controller is currently in-memory and is used by the browser session. Durable storage, history integrity envelopes, import/export and recovery across browser restarts remain unimplemented.
 
 ## Run and verify
 
@@ -59,15 +69,9 @@ npm --prefix packages/neuro-weave-workspace test
 
 Open `http://127.0.0.1:4173`. The server binds to loopback only.
 
-## Semantic command contract
-
-`applySemanticCommand(model, history, command)` accepts `kind` (`node` or `relation`) and `operation` (`create`, `update`, `delete`). The command pins `expectedVersion`, supplies a stable command ID, complete typed value for create/update, actor, provenance and canonical UTC timestamp. A stale base version, invalid history, unknown field, missing target, duplicate ID or invalid resulting model is rejected before returning any new state. Deleting a node with incident relations is blocked; callers must remove the relations explicitly first. Successful commands increment model version and append an immutable `neuro-weave/history@0.1` event. Inputs are never mutated. AI-generated changes remain proposals until explicitly accepted by the caller.
-
-The browser inspector supports create/edit/delete controls backed by `applySemanticCommand`; successful commits rebuild canonical indexes and lens projections. The inspector explanation is generated by `explainWorkspaceElement` and reports declared structure, provenance, structural impact and relevant constraint results. It does not claim runtime proof.
-
 ## Explicit limitations
 
-- The demo model is not yet persisted.
-- No history/undo UI, import/export or persistent project storage are implemented in this slice.
+- The demo model is illustrative and not yet persisted.
+- Undo/redo history is session-memory only; no durable project storage, import/export or cross-session recovery.
 - The layout is deterministic grid placement, not force-directed layout.
-- Canvas rendering is a prototype; very large graph benchmarks, relation bundling and accessibility audit remain outstanding.
+- Canvas rendering is a prototype; very large graph benchmarks, relation bundling, end-to-end browser automation and full accessibility audit remain outstanding.
