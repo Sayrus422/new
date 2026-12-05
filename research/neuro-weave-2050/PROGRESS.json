@@ -1,19 +1,19 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "PROGRESS",
-  "document_version": "1.0.5",
+  "document_version": "1.0.6",
   "schema_version": "neuro-weave/progress@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
   "baseline_commit": "5ab8a99c2ebf8a804007f984ce8dfb28eb116832",
   "last_updated": "2026-12-05",
   "overall_status": "in_progress",
-  "overall_completion_percent": 31,
+  "overall_completion_percent": 32,
   "calculation": {
     "method": "completed_tasks / total_tasks * 100",
-    "completed_tasks": 18,
+    "completed_tasks": 19,
     "total_tasks": 59,
-    "percent_exact": 30.51,
+    "percent_exact": 32.2,
     "note": "Подсчёт ведётся по всем задачам ROADMAP.json; этапы и задачи без подтверждённых результатов не засчитываются."
   },
   "baseline_evidence": {
@@ -151,6 +151,32 @@
         "no runtime or probabilistic execution claims",
         "full causal path explanations are deferred to NW-02-03"
       ]
+    },
+    "cycle_analysis": {
+      "module": "packages/neuro-weave-core/src/cycle-analysis.js",
+      "tests": "packages/neuro-weave-core/test/cycle-analysis.test.js",
+      "documentation": [
+        "packages/neuro-weave-core/CYCLES.md",
+        "packages/neuro-weave-core/API.md"
+      ],
+      "api": "analyzeCausalCycles(model)",
+      "algorithm": "Tarjan strongly connected components over causes relations",
+      "classifications": [
+        "bounded",
+        "termination-declared-unverified",
+        "unclassified",
+        "mixed",
+        "invalid-policy"
+      ],
+      "cycle_policy": {
+        "bounded_repeat": "{ kind: bounded-repeat, maxIterations: positive integer }",
+        "termination_declared": "{ kind: termination-declared, reference: non-empty evidence reference }"
+      },
+      "workflow_run_id": "47526035972",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47526035972",
+      "result": "success",
+      "tests_passed": 68,
+      "limitation": "termination-declared is an auditable declaration, not a proof; no cycle is labelled infinite solely because it exists."
     }
   },
   "phase_status": [
@@ -167,7 +193,7 @@
     {
       "phase_id": "NW-P2",
       "status": "in_progress",
-      "note": "NW-02-01 завершена: структурная достижимость реализована с явными начальными состояниями и AND/OR activation policy. Далее — SCC и классификация циклов."
+      "note": "NW-02-01 и NW-02-02 завершены: реализованы структурная достижимость и SCC-классификация циклов; далее — объяснимые причинные пути."
     },
     {
       "phase_id": "NW-P3",
@@ -287,7 +313,8 @@
     },
     {
       "task_id": "NW-02-02",
-      "status": "planned"
+      "status": "completed",
+      "evidence": "packages/neuro-weave-core/src/cycle-analysis.js; test/cycle-analysis.test.js; CYCLES.md; API.md; GitHub Actions run 47526035972 success (68/68 tests)."
     },
     {
       "task_id": "NW-02-03",
@@ -452,10 +479,10 @@
   ],
   "current_focus": {
     "phase_id": "NW-P2",
-    "task_id": "NW-02-02",
-    "next_action": "Реализовать алгоритм компонент сильной связности (SCC) и классификацию циклов с учётом явной bounded repetition/termination policy; не считать любой цикл бесконечным исполнением.",
+    "task_id": "NW-02-03",
+    "next_action": "Реализовать API объяснения причинного пути: упорядоченные узлы и связи, найденные альтернативы/ограничения и трасса причин выбора.",
     "blocked_by": [],
-    "not_started_yet": "Path explanations, impact analysis, constraint conflict analyzer и remediation proposals остаются следующими задачами Causal Intelligence Engine."
+    "not_started_yet": "Impact analysis, constraint conflict analysis, diagnostic contract and remediation proposals остаются следующими задачами Causal Intelligence Engine."
   },
   "verification_log": [
     {
@@ -523,6 +550,15 @@
       "workflow_run_id": "47525805183",
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47525805183",
       "details": "Добавлен analyzeReachability с явным initialStateIds, структурной моделью state->transition->state, activation any/all, fixed-point closure, deterministic sorted outputs, blocked transition explanations and state traces. Отсутствие start set даёт indeterminate; неполная семантика перехода даёт incomplete без ложных unreachable claims. CI: 60/60 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "scc_causal_cycle_classification",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47526035972",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47526035972",
+      "details": "Добавлен Tarjan SCC analyzer по causes relations, self-loop detection, bounded-repeat/termination-declared policy parsing, mixed/missing/invalid policy diagnostics. Termination declarations остаются unverified; циклы не объявляются бесконечными автоматически. CI: 68/68 tests passed."
     }
   ],
   "change_log": [
@@ -619,6 +655,19 @@
         "packages/neuro-weave-core/src/reachability.js",
         "packages/neuro-weave-core/test/reachability.test.js",
         "packages/neuro-weave-core/REACHABILITY.md",
+        "packages/neuro-weave-core/API.md",
+        "packages/neuro-weave-core/README.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-02-02 завершена: добавлен SCC-анализ причинных циклов с осторожной классификацией политик повторения/завершения.",
+      "files": [
+        "packages/neuro-weave-core/src/cycle-analysis.js",
+        "packages/neuro-weave-core/test/cycle-analysis.test.js",
+        "packages/neuro-weave-core/CYCLES.md",
         "packages/neuro-weave-core/API.md",
         "packages/neuro-weave-core/README.md",
         "research/neuro-weave-2050/ROADMAP.json",
