@@ -1,14 +1,14 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "PROGRESS",
-  "document_version": "1.3.4",
+  "document_version": "1.3.5",
   "schema_version": "neuro-weave/progress@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
   "baseline_commit": "5ab8a99c2ebf8a804007f984ce8dfb28eb116832",
   "last_updated": "2026-12-05",
   "overall_status": "in_progress",
-  "overall_completion_percent": 75.80645161290323,
+  "overall_completion_percent": 77.41935483870968,
   "calculation": {
     "method": "completed_tasks / total_tasks * 100",
     "completed_tasks": 44,
@@ -752,7 +752,7 @@
     {
       "phase_id": "NW-P6",
       "status": "in_progress",
-      "note": "NW-06-01—NW-06-03 завершены и прошли CI: Patch Proposal schema, изолированный diff/impact preview, явное человеческое Accept/Reject и отдельное Apply с повторной проверкой версии/семантики/ограничений. Imported acceptance metadata не считается одобрением; локальный review marker не является полноценной RBAC-аутентификацией. NW-06-04 начата: разрешение stale-version conflicts и безопасное восстановление."
+      "note": "NW-06-01—NW-06-04 завершены: Patch Proposal schema, изолированный preview, человеческое Accept/Reject и отдельное Apply, а также анализ stale-version конфликтов и безопасный rebase только при доказанном отсутствии пересечений. E2E проверяет повторное принятие после rebase. NW-06-05 начата: эталонный набор задач и воспроизводимые метрики качества AI-предложений."
     },
     {
       "phase_id": "NW-P7",
@@ -991,12 +991,13 @@
     },
     {
       "task_id": "NW-06-04",
-      "status": "in_progress",
-      "evidence": "Implementation pending: structured stale proposal conflict, explicit rebase/refresh decision and recovery path without silent overwrite."
+      "status": "completed",
+      "evidence": "src/patch-conflicts.js; rebase lineage in proposal schema/runtime validator; workspace conflict/rebase controls; PATCH-PROPOSALS.md. GitHub Actions run 47552547596 success: workspace 60/60, core 256/256, Chromium E2E success. Unit tests cover non-overlap, overlapping IDs, history gaps, ID collisions, future base and model mismatch. E2E rebases stale proposal v11 to v12 only after non-overlap analysis; separate human review and Apply then advances model to v13."
     },
     {
       "task_id": "NW-06-05",
-      "status": "planned"
+      "status": "in_progress",
+      "evidence": "Implementation pending: benchmark corpus, deterministic task fixtures, evaluation rubric and reproducible scoring for semantic validity, constraint preservation, usefulness, false proposals and uncertainty calibration."
     },
     {
       "task_id": "NW-06-06",
@@ -1064,8 +1065,8 @@
   ],
   "current_focus": {
     "phase_id": "NW-P6",
-    "task_id": "NW-06-04",
-    "next_action": "Реализовать детерминированный конфликт версии: показать base/current versions, изменённые после base canonical IDs и конфликтующие операции; запрещать автоматический rebase при неоднозначности. Добавить явный rebuild proposal against latest model, сохраняющий original proposal/provenance and audit trail, затем тесты stale, non-overlap and overlapping edits.",
+    "task_id": "NW-06-05",
+    "next_action": "Создать эталонный benchmark AI proposals: фиксированные канонические модели и запросы, expected operations, expected impact/constraint outcomes, positive/negative/ambiguous cases; метрики semantic-validity rate, constraint-preservation rate, useful acceptance rate, false-proposal rate, stale-conflict detection and abstention quality. Пока нет реального подключения модели, реализовать benchmark harness на фиксированных fixtures и явно отделить тестовую генерацию от реальных AI результатов.",
     "blocked_by": []
   },
   "verification_log": [
@@ -2237,6 +2238,21 @@
         "packages/neuro-weave-workspace/PATCH-PROPOSALS.md"
       ],
       "verification": "GitHub Actions run 47552054996 success: workspace 55/55, core 256/256, browser E2E success. Local review identity is explicitly documented as prototype-only, not authenticated RBAC."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-06-04 завершена: конфликтный анализ сравнивает proposal base с полным append-only event suffix, выявляет изменённые и пересекающиеся canonical IDs, ID collisions, missing targets и history gaps. Безопасный rebase создаёт новый draft с lineage, сохраняя исходный proposal; overlap/history gap/future base блокируют автоматический rebase. Workspace UI показывает конфликт и предлагает rebase только при доказанном non-overlap.",
+      "files": [
+        "packages/neuro-weave-workspace/src/patch-conflicts.js",
+        "packages/neuro-weave-workspace/src/patch-proposals.js",
+        "packages/neuro-weave-workspace/schema/neuro-weave-patch-proposal.schema.json",
+        "packages/neuro-weave-workspace/app.js",
+        "packages/neuro-weave-workspace/test/patch-conflicts.test.js",
+        "packages/neuro-weave-workspace/test/workspace-ui.test.js",
+        "packages/neuro-weave-workspace/scripts/browser-smoke.js",
+        "packages/neuro-weave-workspace/PATCH-PROPOSALS.md"
+      ],
+      "verification": "GitHub Actions run 47552547596 success: workspace 60/60, core 256/256, Chromium browser E2E success. Browser scenario proves stale proposal v11 is rebase-safe after a non-overlapping change, rebases to v12, requires fresh human approval, then applies separately to v13."
     }
   ],
   "status_vocabulary": {
