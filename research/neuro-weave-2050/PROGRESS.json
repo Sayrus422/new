@@ -1,7 +1,7 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "PROGRESS",
-  "document_version": "1.4.5",
+  "document_version": "1.4.6",
   "schema_version": "neuro-weave/progress@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
@@ -1072,7 +1072,7 @@
   "current_focus": {
     "phase_id": "NW-P7",
     "task_id": "NW-07-04",
-    "next_action": "Verify CI for supervisor orchestration. Then implement platform-specific enforced sandbox backends (Windows restricted token + Job Object/AppContainer where supported; Linux namespace/seccomp/cgroup backend; macOS seatbelt profile where available), add negative filesystem/network/process escape tests, and keep production admission disabled until backend evidence exists.",
+    "next_action": "Implement Windows AppContainer + Job Object backend in WIN-01..WIN-04 sequence from WINDOWS-SANDBOX-DESIGN.md; keep production admission fail-closed until Windows adversarial tests pass. Then implement Linux namespace/seccomp/cgroup and macOS Seatbelt backends.",
     "blocked_by": []
   },
   "verification_log": [
@@ -1519,6 +1519,15 @@
       "workflow_run_id": 47556025907,
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47556025907",
       "details": "All 6 CI jobs passed; Rust runner reports 8 passed, 0 failed."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "plugin_supervisor_orchestration_ci",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47556573274",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47556573274",
+      "details": "All 6 CI jobs passed. Rust Wasmtime runner: 8/8 tests passed. Rust Plugin Supervisor contract: 7/7 tests passed. These tests validate orchestration and fake-backend behavior only; no native OS sandbox is implemented or verified."
     }
   ],
   "change_log": [
@@ -2408,6 +2417,17 @@
         ".github/workflows/neuro-weave-core.yml"
       ],
       "verification": "Pending CI run for supervisor tests; previous runner CI run 47556025907 passed all 8 Wasmtime tests."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "Corrected Plugin Supervisor lifecycle assertions after CI found an unbound test state; verified successful child reaping and timeout termination behavior. Added Windows AppContainer + Job Object sandbox design with explicit launch ordering, ACL policy, resource limits, bounded pipes, cleanup and adversarial release gates. Design is not a native implementation.",
+      "files": [
+        "packages/neuro-weave-plugin-supervisor/src/lib.rs",
+        "packages/neuro-weave-plugin-supervisor/README.md",
+        "research/neuro-weave-2050/WINDOWS-SANDBOX-DESIGN.md",
+        "research/neuro-weave-2050/PLUGIN-RUNTIME-ADR.md"
+      ],
+      "verification": "GitHub Actions run 47556573274 success: all 6 jobs; Wasmtime 8/8 and Supervisor 7/7. Windows backend remains unimplemented; production isolation is not claimed."
     }
   ],
   "status_vocabulary": {
@@ -2691,6 +2711,19 @@
         ".github/workflows/neuro-weave-core.yml"
       ],
       "verification": "New CI run required to verify supervisor crate."
+    },
+    {
+      "date": "2026-12-05",
+      "task_id": "NW-07-04",
+      "status": "in_progress",
+      "change": "Fixed Supervisor test defects; added and linked a Windows AppContainer + Job Object backend design and fail-closed implementation sequence. No native OS backend or real escape test exists yet.",
+      "files": [
+        "packages/neuro-weave-plugin-supervisor/src/lib.rs",
+        "packages/neuro-weave-plugin-supervisor/README.md",
+        "research/neuro-weave-2050/WINDOWS-SANDBOX-DESIGN.md",
+        "research/neuro-weave-2050/PLUGIN-RUNTIME-ADR.md"
+      ],
+      "verification": "GitHub Actions run 47556573274 success: 6/6 jobs; Wasmtime 8/8 and Supervisor 7/7. Tests use a fake backend and do not prove OS isolation."
     }
   ]
 }
