@@ -144,19 +144,23 @@ mod tests {
     }
     #[test] fn returns_successful_child_output() {
         let expected = ProcessOutput { exit_code: 0, stdout: b"ok".to_vec(), stderr: vec![] };
-        let (s, _) = setup(true, Some(expected.clone()));
+        let (s, state) = setup(true, Some(expected.clone()));
         assert_eq!(s.run(&policy(), &command()).unwrap(), expected);
-        assert!(state.lock().unwrap().reaped);
+        let state = state.lock().unwrap();
+        assert!(state.reaped);
+        assert!(!state.terminated);
     }
     #[test] fn timeout_terminates_and_reaps_child() {
         let (s, state) = setup(true, None);
         assert_eq!(s.run(&policy(), &command()), Err(SupervisorError::TimedOut));
         let state = state.lock().unwrap(); assert!(state.terminated && state.reaped);
     }
-    #[test] fn oversized_output_terminates_and_reaps_child() {
+    #[test] fn oversized_output_is_rejected_and_child_is_reaped() {
         let output = ProcessOutput { exit_code: 0, stdout: vec![0; MAX_STDIO_BYTES+1], stderr: vec![] };
         let (s, state) = setup(true, Some(output));
         assert_eq!(s.run(&policy(), &command()), Err(SupervisorError::OutputLimitExceeded));
-        let state = state.lock().unwrap(); assert!(state.terminated && state.reaped);
+        let state = state.lock().unwrap();
+        assert!(state.reaped);
+        assert!(!state.terminated);
     }
 }
