@@ -291,6 +291,17 @@ export function lowerModelToIR(model, options = {}) {
     }
     return requirements.sort((a, b) => a.resourceId.localeCompare(b.resourceId));
   }
+  function resourceSourceRefs(transitionId, scenarioId, chargeOn) {
+    if (!scenarioId) return [];
+    return (resourceProfilesByScenario.get(scenarioId) ?? []).flatMap(profile =>
+      profile.resources.filter(resource => resource.chargeOn === chargeOn && resource.coveredTransitionIds.includes(transitionId))
+        .flatMap(resource => [
+          sourceRef("resource-profile", profile.id),
+          ...(resource.demands.some(item => item.transitionId === transitionId)
+            ? [sourceRef("resource-demand", resource.demands.find(item => item.transitionId === transitionId).demandId)] : [])
+        ])
+    );
+  }
 
   function addOperation(kind, parts, input) {
     const id = operationId(modelDigest, kind, parts);
@@ -458,15 +469,7 @@ export function lowerModelToIR(model, options = {}) {
       opcode: "transition.request",
       inputs: [symbolPort("transition", transitionId, "read")],
       executionDependencies: previousActivationId ? [previousActivationId] : [],
-      sourceRefs: [
-        ...sourceRefs,
-        ...(scenarioId ? (resourceProfilesByScenario.get(scenarioId) ?? []).flatMap(profile =>
-          profile.resources.filter(resource => resource.chargeOn === "requested" && resource.coveredTransitionIds.includes(transitionId))
-            .flatMap(resource => [sourceRef("resource-profile", profile.id),
-              ...(resource.demands.some(item => item.transitionId === transitionId)
-                ? [sourceRef("resource-demand", resource.demands.find(item => item.transitionId === transitionId).demandId)] : [])]
-        ) : [])
-      ],
+      sourceRefs: [...sourceRefs, ...resourceSourceRefs(transitionId, scenarioId, "requested")],
       resourceRequirements: resourceRequirementsFor(transitionId, scenarioId, "requested"),
       observability: [{ eventKind: "transition-requested", required: true, evidenceObligationIds: [] }]
     });
@@ -501,15 +504,7 @@ export function lowerModelToIR(model, options = {}) {
       ...activateBindings,
       capabilityRequirements: capabilities,
       resourceRequirements: resourceRequirementsFor(transitionId, scenarioId, "activated"),
-      sourceRefs: [
-        ...sourceRefs,
-        ...(scenarioId ? (resourceProfilesByScenario.get(scenarioId) ?? []).flatMap(profile =>
-          profile.resources.filter(resource => resource.chargeOn === "activated" && resource.coveredTransitionIds.includes(transitionId))
-            .flatMap(resource => [sourceRef("resource-profile", profile.id),
-              ...(resource.demands.some(item => item.transitionId === transitionId)
-                ? [sourceRef("resource-demand", resource.demands.find(item => item.transitionId === transitionId).demandId)] : [])]
-        ) : [])
-      ],
+      sourceRefs: [...sourceRefs, ...resourceSourceRefs(transitionId, scenarioId, "activated")],
       observability: [
         { eventKind: "transition-activated", required: true, evidenceObligationIds: [] },
         { eventKind: "state-activated", required: true, evidenceObligationIds: [] }
