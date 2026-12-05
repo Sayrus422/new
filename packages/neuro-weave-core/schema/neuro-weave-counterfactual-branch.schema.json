@@ -1,0 +1,43 @@
+{
+ "$schema":"https://json-schema.org/draft/2020-12/schema",
+ "$id":"https://vornexis.dev/neuro-weave/schema/counterfactual-branch-0.1.json",
+ "title":"NeuroWeave Counterfactual Branch 0.1",
+ "type":"object","additionalProperties":false,
+ "required":["schema","branchId","baseModelRef","baseScenarioRef","scenario","interventions","sharedPrefix","checkpoint"],
+ "properties":{
+  "schema":{"const":"neuro-weave/counterfactual-branch@0.1"},
+  "branchId":{"type":"string","minLength":1},
+  "baseModelRef":{"$ref":"#/$defs/modelRef"},
+  "baseScenarioRef":{"$ref":"#/$defs/scenarioRef"},
+  "scenario":{"type":"object"},
+  "interventions":{"type":"array","minItems":1,"items":{"oneOf":[
+   {"type":"object","additionalProperties":false,"required":["kind","initialStateIds"],"properties":{"kind":{"const":"replace-initial-states"},"initialStateIds":{"type":"array","minItems":1,"uniqueItems":true,"items":{"type":"string","minLength":1}}}},
+   {"type":"object","additionalProperties":false,"required":["kind","index","step"],"properties":{"kind":{"const":"insert-transition-request"},"index":{"type":"integer","minimum":0},"step":{"$ref":"#/$defs/step"}}},
+   {"type":"object","additionalProperties":false,"required":["kind","stepId"],"properties":{"kind":{"const":"remove-transition-request"},"stepId":{"type":"string","minLength":1}}},
+   {"type":"object","additionalProperties":false,"required":["kind","stepId","step"],"properties":{"kind":{"const":"replace-transition-request"},"stepId":{"type":"string","minLength":1},"step":{"$ref":"#/$defs/step"}}}
+  ]}},
+  "sharedPrefix":{"type":"object","additionalProperties":false,"required":["stepIds","length","fingerprint","reusable","reason"],"properties":{
+   "stepIds":{"type":"array","items":{"type":"string"}},"length":{"type":"integer","minimum":0},
+   "fingerprint":{"type":"string","pattern":"^[a-f0-9]{64}$"},"reusable":{"type":"boolean"},"reason":{"type":"string","minLength":1}
+  }},
+  "checkpoint":{"$ref":"#/$defs/checkpoint"}
+ },
+ "$defs":{
+  "modelRef":{"type":"object","additionalProperties":false,"required":["id","schema","version","digest"],"properties":{"id":{"type":"string"},"schema":{"const":"neuro-weave/model@0.1"},"version":{"type":"integer","minimum":1},"digest":{"type":"string","pattern":"^[a-f0-9]{64}$"}}},
+  "scenarioRef":{"type":"object","additionalProperties":false,"required":["id","schema","version","digest"],"properties":{"id":{"type":"string"},"schema":{"const":"neuro-weave/scenario@0.1"},"version":{"type":"integer","minimum":1},"digest":{"type":"string","pattern":"^[a-f0-9]{64}$"}}},
+  "step":{"type":"object","additionalProperties":false,"required":["stepId","kind","transitionId","atTick"],"properties":{"stepId":{"type":"string"},"kind":{"const":"request-transition"},"transitionId":{"type":"string"},"atTick":{"type":"integer","minimum":0}}},
+  "checkpoint":{"type":"object","additionalProperties":false,"required":["schema","modelDigest","baseScenarioDigest","simulationVersion","initialStateIds","prefixStepIds","prefixSteps","prefixFingerprint","activeStateIds","stateActivationTicks","transitionActivationTicks","diagnosticTicks","prefixStepResults","prefixDiagnostics","uncertainTransitions","logicalTick","traceEventIds","checkpointDigest"],"properties":{
+   "schema":{"const":"neuro-weave/checkpoint@0.1"},"modelDigest":{"type":"string","pattern":"^[a-f0-9]{64}$"},
+   "baseScenarioDigest":{"type":"string","pattern":"^[a-f0-9]{64}$"},"simulationVersion":{"type":"string"},
+   "initialStateIds":{"type":"array","items":{"type":"string"}},"prefixStepIds":{"type":"array","items":{"type":"string"}},
+   "prefixSteps":{"type":"array","items":{"$ref":"#/$defs/step"}},"prefixFingerprint":{"type":"string","pattern":"^[a-f0-9]{64}$"},
+   "activeStateIds":{"type":"array","items":{"type":"string"}},"stateActivationTicks":{"type":"object","additionalProperties":{"type":"integer","minimum":0}},
+   "transitionActivationTicks":{"type":"object","additionalProperties":{"type":"array","items":{"type":"integer","minimum":0}}},
+   "diagnosticTicks":{"type":"array","items":{"type":"object","required":["code","tick"],"properties":{"code":{"type":"string"},"tick":{"type":"integer","minimum":0}}}},
+   "prefixStepResults":{"type":"array","items":{"type":"object"}},"prefixDiagnostics":{"type":"array","items":{"type":"object"}},
+   "uncertainTransitions":{"type":"array","items":{"type":"object"}},
+   "logicalTick":{"type":"integer","minimum":0},"traceEventIds":{"type":"array","items":{"type":"string"}},
+   "checkpointDigest":{"type":"string","pattern":"^[a-f0-9]{64}$"}
+  }}
+ }
+}
