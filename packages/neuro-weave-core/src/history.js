@@ -178,6 +178,9 @@ export function appendModelEvent(history, event) {
   if (normalized.baseVersion !== history.currentVersion) {
     throw new HistoryError("HISTORY_VERSION_CONFLICT", "Event baseVersion is stale; reload history before appending.", { expected: history.currentVersion, received: normalized.baseVersion });
   }
+  if (history.events.some(item => item.eventId === normalized.eventId)) {
+    throw new HistoryError("HISTORY_EVENT_DUPLICATE", "Event identifiers must be unique.", { eventId: normalized.eventId });
+  }
   const previousEventId = history.events.at(-1)?.eventId ?? null;
   if (normalized.previousEventId !== previousEventId) {
     throw new HistoryError("HISTORY_CHAIN_BROKEN", "Event previousEventId must reference the current history tail.", { expected: previousEventId });
