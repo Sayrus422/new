@@ -418,8 +418,8 @@
         {
           "id": "NW-03-07",
           "title": "Разработать Uncertainty Surface с трёхзначной логикой",
-          "status": "in_progress",
-          "deliverable": "Uncertainty Surface 0.1 prototype: typed epistemic states, trace-bound source joins, dependency-direction propagation, decision blockers and explicit propagation truncation.",
+          "status": "completed",
+          "deliverable": "Uncertainty Surface 0.1: typed epistemic states, trace-bound joins, explicit true/false/unknown assertion truth, source attribution, direction-aware propagation, decision blockers and explicit truncation.",
           "acceptance": [
             "true/false/unknown are distinct states.",
             "Every indeterminate assertion can identify its unresolved source elements.",
@@ -432,18 +432,23 @@
             "packages/neuro-weave-core/UNCERTAINTY.md",
             "research/neuro-weave-2050/NOVEL-MECHANISMS.md"
           ],
-          "verification": "Incremental CI run 47534303704: syntax check passed; 204/204 tests passed. Task remains in progress pending broader adversarial and contract review."
+          "verification": "GitHub Actions run 47534737071: syntax check passed; 208/208 tests passed."
         },
         {
           "id": "NW-03-08",
           "title": "Спроектировать Intent Drift Radar",
-          "status": "planned",
-          "deliverable": "Intent preservation analysis",
+          "status": "in_progress",
+          "deliverable": "Intent Drift Radar architecture: immutable baseline, separate contract/semantic/evidence fingerprints, stable-ID criterion matching, causal-witness drift and explicit preservation status.",
           "acceptance": [
             "Intent criteria are linked to scenarios and evidence.",
             "Model changes re-evaluate affected criteria and report preserved/violated/unproven.",
             "Semantic drift can be detected even when structural dependencies remain connected."
-          ]
+          ],
+          "evidence": [
+            "packages/neuro-weave-core/INTENT-DRIFT.md",
+            "research/neuro-weave-2050/NOVEL-MECHANISMS.md"
+          ],
+          "verification": "Architecture design documented; implementation and experiments not started."
         }
       ]
     },
