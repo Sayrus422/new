@@ -24,8 +24,10 @@ function fail(code, message, details = {}) {
   throw new NeuroWeaveError(code, message, details);
 }
 function semanticNode(node) {
+  const presentationKeys = new Set(["position", "x", "y", "color", "style", "layout", "visual", "collapsed", "expanded", "display"]);
+  const contractKeys = node.type === "intent" ? new Set(["acceptanceCriteria", "scope", "nonGoals"]) : new Set();
   const properties = Object.fromEntries(Object.entries(node.properties).filter(([key]) =>
-    !["position", "x", "y", "color", "style", "layout", "visual", "collapsed", "expanded", "display"].includes(key)
+    !presentationKeys.has(key) && !contractKeys.has(key)
   ));
   return { id: node.id, type: node.type, properties: structuredClone(properties) };
 }
@@ -316,14 +318,33 @@ export function analyzeIntentDrift(baseline, currentModel, { evidenceMaps = [], 
       const newResources = current.evidence.resources ?? [];
       if (contentDigest(oldResources) !== contentDigest(newResources)) {
         events.push({ type: "resource-classification-changed", intentId: prior.intentId, before: oldResources, after: newResources });
+        const oldByKey = new Map(oldResources.map(item => [`${item.scenarioId ?? ""}:${item.resourceId}`, item]));
+        for (const resource of newResources) {
+          const previous = oldByKey.get(`${resource.scenarioId ?? ""}:${resource.resourceId}`);
+          if (previous?.status === "within" && resource.status !== "within") {
+            events.push({
+              type: "resource-classification-regressed", intentId: prior.intentId,
+              resourceId: resource.resourceId, before: previous.status, after: resource.status
+            });
+          }
+        }
       }
     }
     const criterionResults = prior.contract.criteria.map(criterion => {
-      const present = current?.contract.criteria.some(item => item.id === criterion.id) === true;
+      const currentCriterion = current?.contract.criteria.find(item => item.id === criterion.id);
+      const present = currentCriterion !== undefined;
+      const descriptionChanged = present && currentCriterion.description !== criterion.description;
+      const currentEvidenceStatus = evidenceStatus(current, criterion.id);
       const status = !present ? (criterion.required ? "violated" : "unproven")
-        : evidenceStatus(current, criterion.id) === "failed" ? "violated"
-        : evidenceStatus(current, criterion.id) === "covered" ? "preserved" : "unproven";
-      return { criterionId: criterion.id, required: criterion.required, baseline: true, status };
+        : descriptionChanged ? "unproven"
+        : currentEvidenceStatus === "failed" ? "violated"
+        : currentEvidenceStatus === "covered" ? "preserved" : "unproven";
+      return {
+        criterionId: criterion.id,
+        required: currentCriterion?.required ?? criterion.required,
+        baseline: true,
+        status
+      };
     });
     for (const criterion of current?.contract.criteria ?? []) {
       if (prior.contract.criteria.some(item => item.id === criterion.id)) continue;
@@ -343,7 +364,14 @@ export function analyzeIntentDrift(baseline, currentModel, { evidenceMaps = [], 
       (item.type === "criterion-removed" && item.required) ||
       (item.type === "criterion-requiredness-changed" && item.before === true && item.after === false)
     );
-    const hasFailure = required.some(item => item.status === "violated");
+    const hasFailure = required.some(item => item.status === "violated") ||
+      intentEvents.some(item => item.type === "resource-classification-regressed" && item.after === "exceeded");
+    const contractNeedsReview = intentEvents.some(item =>
+      ["criterion-description-changed", "intent-scope-changed", "intent-non-goals-changed"].includes(item.type)
+    );
+    const resourceUnproven = intentEvents.some(item =>
+      item.type === "resource-classification-regressed" && ["indeterminate", "unproven"].includes(item.after)
+    );
     const allCovered = required.length > 0 && required.every(item => item.status === "preserved");
     const semanticChanged = prior.fingerprints.semantic !== current?.fingerprints.semantic;
     const evidenceUnknown = required.some(item => item.status === "unproven");
@@ -358,7 +386,7 @@ export function analyzeIntentDrift(baseline, currentModel, { evidenceMaps = [], 
       baselineEvidenceComplete && currentEvidenceComplete && !addedRequiredUnproven;
     const status = hasContractBreak || hasFailure ? "violated"
       : outsideIntentRegion ? "out-of-scope"
-      : allCovered && !addedRequiredUnproven ? "preserved"
+      : allCovered && !addedRequiredUnproven && !contractNeedsReview && !resourceUnproven ? "preserved"
       : "unproven";
     results.push({
       intentId: prior.intentId,
