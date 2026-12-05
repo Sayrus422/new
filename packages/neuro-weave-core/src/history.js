@@ -36,8 +36,8 @@ function validateChange(change, index) {
   if (!isRecord(change)) fail("Each change must be an object.");
   const allowed = new Set(["targetId", "path", "operation", "before", "after"]);
   if (Object.keys(change).some(key => !allowed.has(key))) fail("Change contains unsupported fields.");
-  if (!nonEmpty(change.targetId) || !nonEmpty(change.path) || !CHANGE_OPERATIONS.has(change.operation)) {
-    fail("Change requires targetId, path, and a supported operation.");
+  if (!nonEmpty(change.targetId) || !nonEmpty(change.path) || !change.path.startsWith("/") || !CHANGE_OPERATIONS.has(change.operation)) {
+    fail("Change requires targetId, a JSON Pointer path, and a supported operation.");
   }
   const hasBefore = Object.hasOwn(change, "before");
   const hasAfter = Object.hasOwn(change, "after");
@@ -60,19 +60,17 @@ export function createModelHistory({ modelId, initialVersion = 1 }) {
   };
 }
 
-export function createModelEvent({
-  eventId,
-  sequence,
-  modelId,
-  baseVersion,
-  modelVersion,
-  occurredAt,
-  actor,
-  provenance,
-  action,
-  changes,
-  previousEventId = null
-}) {
+export function createModelEvent(input) {
+  const required = ["eventId", "sequence", "modelId", "baseVersion", "modelVersion", "occurredAt", "actor", "provenance", "action", "changes", "previousEventId"];
+  const allowed = new Set(required);
+  if (!isRecord(input) || required.some(key => !Object.hasOwn(input, key)) ||
+      Object.keys(input).some(key => !allowed.has(key))) {
+    throw new HistoryError("HISTORY_EVENT_SHAPE_INVALID", "Event is missing required fields or contains unsupported fields.");
+  }
+  const {
+    eventId, sequence, modelId, baseVersion, modelVersion, occurredAt,
+    actor, provenance, action, changes, previousEventId
+  } = input;
   if (!nonEmpty(eventId) || !nonEmpty(modelId)) {
     throw new HistoryError("HISTORY_EVENT_ID_INVALID", "Event eventId and modelId must be non-empty strings.");
   }
