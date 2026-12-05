@@ -14,6 +14,8 @@ test("publishes the normative NeuroWeave IR 0.1 schema", async () => {
   assert.ok(value.required.includes("sourceModelRef"));
   assert.ok(value.required.includes("sourceScenarioRefs"));
   assert.ok(value.required.includes("executionPolicy"));
+  assert.ok(value.required.includes("executionReadiness"));
+  assert.deepEqual(value.properties.executionReadiness.enum, ["candidate", "analysis-only"]);
 });
 
 test("keeps the Four-Rail operation contracts independent", async () => {
@@ -26,6 +28,8 @@ test("keeps the Four-Rail operation contracts independent", async () => {
     assert.ok(Object.hasOwn(operation.properties, field), `Missing operation property: ${field}`);
   }
   assert.equal(operation.additionalProperties, false);
+  assert.ok(operation.properties.opcode.enum.includes("relation.evaluate"));
+  assert.ok(operation.properties.relationType.enum.includes("depends-on"));
 });
 
 test("preserves unresolved semantics instead of assigning permissive defaults", async () => {
