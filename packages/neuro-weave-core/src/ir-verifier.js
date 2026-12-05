@@ -81,7 +81,7 @@ export function verifyIR(ir) {
     issues.push(issue("IR_SHAPE_INVALID", "IR must be a plain JSON object."));
     return report(issues, false);
   }
-  const required = [
+  for (const key of Object.keys(ir)) {\n    if (!TOP_LEVEL_FIELDS.has(key)) issues.push(issue("IR_FIELD_UNKNOWN", `Unknown IR 0.1 top-level field: ${key}.`));\n  }\n  const required = [
     "schema", "irId", "irDigest", "sourceModelRef", "sourceScenarioRefs",
     "types", "symbols", "operations", "entrypoints", "sourceMap",
     "executionPolicy", "executionReadiness"
