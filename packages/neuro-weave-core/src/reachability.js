@@ -12,6 +12,7 @@ export function analyzeReachability(model, { initialStateIds } = {}) {
   if (!validation.valid) {
     return {
       status: "invalid",
+      analysisKind: "structural",
       initialStateIds: Array.isArray(initialStateIds) ? sorted(initialStateIds.filter(id => typeof id === "string")) : [],
       reachableStateIds: [],
       unreachableStateIds: [],
@@ -31,6 +32,7 @@ export function analyzeReachability(model, { initialStateIds } = {}) {
   if (initialStateIds !== undefined && !Array.isArray(initialStateIds)) {
     return {
       status: "invalid",
+      analysisKind: "structural",
       initialStateIds: [],
       reachableStateIds: [],
       unreachableStateIds: [],
@@ -44,6 +46,7 @@ export function analyzeReachability(model, { initialStateIds } = {}) {
   if (!Array.isArray(initialStateIds) || initialStateIds.length === 0) {
     return {
       status: "indeterminate",
+      analysisKind: "structural",
       initialStateIds: [],
       reachableStateIds: [],
       unreachableStateIds: [],
@@ -64,6 +67,7 @@ export function analyzeReachability(model, { initialStateIds } = {}) {
       initialStateIds.some(id => typeof id !== "string" || id.trim() === "")) {
     return {
       status: "invalid",
+      analysisKind: "structural",
       initialStateIds: [],
       reachableStateIds: [],
       unreachableStateIds: [],
@@ -80,6 +84,7 @@ export function analyzeReachability(model, { initialStateIds } = {}) {
   if (invalidStarts.length > 0) {
     return {
       status: "invalid",
+      analysisKind: "structural",
       initialStateIds: sorted(initialStateIds),
       reachableStateIds: [],
       unreachableStateIds: [],
@@ -192,6 +197,7 @@ export function analyzeReachability(model, { initialStateIds } = {}) {
 
   return {
     status: unresolvedTransitions.length > 0 ? "incomplete" : "complete",
+    analysisKind: "structural",
     initialStateIds: sorted(initialStateIds),
     reachableStateIds,
     unreachableStateIds,
