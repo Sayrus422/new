@@ -2,12 +2,12 @@ const ACTOR_TYPES = new Set(["user", "agent", "system", "import", "migration"]);
 const PROVENANCE_SOURCES = new Set(["user-input", "ai-proposal", "import", "migration", "system"]);
 const CHANGE_OPERATIONS = new Set(["add", "replace", "remove"]);
 
-export class HistoryError extends Error {
+import { NeuroWeaveError } from "./errors.js";
+
+export class HistoryError extends NeuroWeaveError {
   constructor(code, message, details = {}) {
-    super(message);
+    super(code, message, details);
     this.name = "HistoryError";
-    this.code = code;
-    this.details = details;
   }
 }
 
