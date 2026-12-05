@@ -1,4 +1,5 @@
 import { NeuroWeaveError } from "./errors.js";
+import { normalizeDiagnostic } from "./diagnostics.js";
 
 export class MigrationError extends NeuroWeaveError {
   constructor(code, message, details = {}) {
@@ -207,7 +208,16 @@ export function createMigrationRegistry({ migrations = [] } = {}) {
       }
       current = cloneJson(first.model);
       allDiagnostics.push(...first.diagnostics.map(diagnostic => ({
-        ...cloneJson(diagnostic),
+        ...normalizeDiagnostic({
+          code: diagnostic.code,
+          severity: diagnostic.severity,
+          message: diagnostic.message,
+          affectedIds: [],
+          trace: [],
+          remediation: diagnostic.remediation ?? "Review the migration's reported data transformation."
+        }),
+        message: diagnostic.message,
+        path: diagnostic.path,
         migration: { from: migration.from, to: migration.to }
       })));
       applied.push({ from: migration.from, to: migration.to });
