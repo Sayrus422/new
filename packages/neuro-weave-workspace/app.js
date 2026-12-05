@@ -142,6 +142,12 @@ canvas.addEventListener("pointermove",event=>{if(!dragging)return;const dx=event
 canvas.addEventListener("pointerup",event=>{
   if(dragging&&!pointerMoved){const rect=canvas.getBoundingClientRect(),v=currentView(),x=event.clientX-rect.left,y=event.clientY-rect.top;let nearest=null,distance=Infinity;
     for(const node of projection.nodes){const p=pointFor(node.id);const d=Math.hypot(p.x-x,p.y-y);if(d<distance&&d<95){distance=d;nearest=node.id}}
+    for(const relation of projection.relations){const p1=pointFor(relation.source),p2=pointFor(relation.target);if(!p1||!p2)continue;
+      const vx=p2.x-p1.x,vy=p2.y-p1.y,length=vx*vx+vy*vy;
+      const ratio=length?Math.max(0,Math.min(1,((x-p1.x)*vx+(y-p1.y)*vy)/length)):0;
+      const d=Math.hypot(x-(p1.x+ratio*vx),y-(p1.y+ratio*vy));
+      if(d<distance&&d<10){distance=d;nearest=relation.id}
+    }
     if(nearest)select(nearest);
   }dragging=null;
 });
