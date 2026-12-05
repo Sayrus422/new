@@ -645,7 +645,7 @@
         {
           "id": "NW-05-04",
           "title": "Создать панель свойств и объяснение семантики",
-          "status": "in_progress",
+          "status": "completed",
           "deliverable": "packages/neuro-weave-workspace/src/explanation.js — canonical-ID-linked semantic explanation combining declared role/provenance, directed relations, structural impact, linked constraints/capabilities and explicit uncertainty/interpretation boundaries; integrated inspector UI.",
           "acceptance": [
             "Inspector explanation is generated from a validated canonical model and selected canonical element ID.",
@@ -657,7 +657,8 @@
             "Capability presence is not described as authorization; guards/effects and real-world causality are not inferred.",
             "Positive and negative tests cover node/relation explanations, provenance/source references and interpretation boundaries.",
             "Workspace and core GitHub Actions syntax checks and full tests pass."
-          ]
+          ],
+          "verification": "GitHub Actions run 47544731141: workspace syntax check passed; 19/19 workspace tests passed; core syntax check passed; 256/256 core tests passed. Demo fixture canonical shape explicitly validated. Explanations remain structural and do not claim runtime proof."
         },
         {
           "id": "NW-05-05",
