@@ -5,14 +5,20 @@
 //! treat this identity alone as an enforced sandbox.
 
 use std::io;
-use std::ptr::null_mut;
+use std::marker::PhantomData;
+use std::mem::size_of;
+use std::ptr::{null_mut, null};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use windows_sys::Win32::Security::Isolation::{
     CreateAppContainerProfile, DeleteAppContainerProfile,
 };
-use windows_sys::Win32::Security::{FreeSid, PSID};
+use windows_sys::Win32::Security::{FreeSid, PSID, SECURITY_CAPABILITIES};
+use windows_sys::Win32::System::Threading::{
+    DeleteProcThreadAttributeList, InitializeProcThreadAttributeList,
+    UpdateProcThreadAttribute, PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES,
+};
 
 static PROFILE_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 
@@ -95,6 +101,96 @@ impl AppContainerIdentity {
     }
 }
 
+/// Owns the STARTUPINFOEX attribute-list storage for an AppContainer launch.
+///
+/// The list binds the profile SID to PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES
+/// with an explicitly empty capability array. This prepares process creation;
+/// it does not launch a process or establish filesystem ACLs.
+pub(crate) struct AppContainerLaunchAttributes<'a> {
+    storage: Vec<usize>,
+    initialized: bool,
+    _capabilities: Box<SECURITY_CAPABILITIES>,
+    _identity: PhantomData<&'a AppContainerIdentity>,
+}
+
+impl<'a> AppContainerLaunchAttributes<'a> {
+    pub(crate) fn new(identity: &'a AppContainerIdentity) -> io::Result<Self> {
+        let mut required_size = 0usize;
+        // SAFETY: the documented sizing call uses a null list and returns the
+        // required storage size through required_size.
+        unsafe {
+            InitializeProcThreadAttributeList(null_mut(), 1, 0, &mut required_size);
+        }
+        if required_size == 0 {
+            return Err(io::Error::last_os_error());
+        }
+
+        let word_count = required_size
+            .checked_add(size_of::<usize>() - 1)
+            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "attribute list size overflow"))?
+            / size_of::<usize>();
+        let mut storage = vec![0usize; word_count];
+        let list = storage.as_mut_ptr() as *mut _;
+
+        // SAFETY: storage is suitably aligned and large enough as reported by
+        // InitializeProcThreadAttributeList's sizing call.
+        let initialized = unsafe {
+            InitializeProcThreadAttributeList(list, 1, 0, &mut required_size)
+        };
+        if initialized == 0 {
+            return Err(io::Error::last_os_error());
+        }
+
+        let capabilities = Box::new(SECURITY_CAPABILITIES {
+            AppContainerSid: identity.sid(),
+            Capabilities: null_mut(),
+            CapabilityCount: 0,
+            Reserved: 0,
+        });
+        // SAFETY: both the attribute list and boxed SECURITY_CAPABILITIES
+        // remain alive for the lifetime of this owner; identity is borrowed
+        // for the same lifetime, keeping its SID valid.
+        let updated = unsafe {
+            UpdateProcThreadAttribute(
+                list,
+                0,
+                PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES as usize,
+                &*capabilities as *const SECURITY_CAPABILITIES as *const _,
+                size_of::<SECURITY_CAPABILITIES>(),
+                null_mut(),
+                null_mut(),
+            )
+        };
+        if updated == 0 {
+            // SAFETY: initialization succeeded and list points to its storage.
+            unsafe { DeleteProcThreadAttributeList(list) };
+            return Err(io::Error::last_os_error());
+        }
+
+        Ok(Self {
+            storage,
+            initialized: true,
+            _capabilities: capabilities,
+            _identity: PhantomData,
+        })
+    }
+
+    pub(crate) fn as_ptr(&mut self) -> *mut std::ffi::c_void {
+        self.storage.as_mut_ptr() as *mut _
+    }
+}
+
+impl Drop for AppContainerLaunchAttributes<'_> {
+    fn drop(&mut self) {
+        if self.initialized {
+            // SAFETY: the attribute list was initialized in this object's
+            // storage and is deleted exactly once before that storage drops.
+            unsafe { DeleteProcThreadAttributeList(self.storage.as_mut_ptr() as *mut _) };
+            self.initialized = false;
+        }
+    }
+}
+
 impl Drop for AppContainerIdentity {
     fn drop(&mut self) {
         // SAFETY: profile_name_wide is NUL-terminated and remains alive for
@@ -111,6 +207,14 @@ impl Drop for AppContainerIdentity {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn builds_startup_attribute_list_with_zero_capabilities() {
+        let identity = AppContainerIdentity::create().unwrap();
+        let mut attributes = AppContainerLaunchAttributes::new(&identity).unwrap();
+        assert!(!attributes.as_ptr().is_null());
+        assert_eq!(identity.capability_count(), 0);
+    }
 
     #[test]
     fn creates_unique_appcontainer_profiles_without_capabilities() {
