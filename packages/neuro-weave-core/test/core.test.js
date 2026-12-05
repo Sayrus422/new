@@ -12,7 +12,8 @@ import {
   createModelEvent,
   appendModelEvent,
   validateModelHistory,
-  NeuroWeaveError
+  NeuroWeaveError,
+  modelVocabulary
 } from "../src/index.js";
 
 function orderModel() {
