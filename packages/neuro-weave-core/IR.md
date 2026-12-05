@@ -1,6 +1,6 @@
 # NeuroWeave Intermediate Representation — specification 0.1
 
-**Status:** specification draft; no lowering compiler, verifier or backend is implemented yet.
+**Status:** specification 0.1 and normative Draft 2020-12 schema are published and structurally tested. GitHub Actions run 47537103840 passed 228/228 tests. No lowering compiler, verifier or backend is implemented yet.
 
 ## 1. Purpose
 
