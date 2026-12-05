@@ -1,0 +1,39 @@
+{
+ "$schema":"https://json-schema.org/draft/2020-12/schema",
+ "$id":"https://vornexis.dev/neuro-weave/schema/trace-0.1.json",
+ "title":"NeuroWeave Execution Trace 0.1",
+ "type":"object","additionalProperties":false,
+ "required":["schema","traceId","modelRef","scenarioRef","simulationVersion","simulationStatus","events","timeline","summary"],
+ "properties":{
+  "schema":{"const":"neuro-weave/trace@0.1"},
+  "traceId":{"type":"string","minLength":1},
+  "modelRef":{"$ref":"#/$defs/modelRef"},
+  "scenarioRef":{"$ref":"#/$defs/scenarioRef"},
+  "simulationVersion":{"type":"string","minLength":1},
+  "simulationStatus":{"enum":["passed","failed","indeterminate"]},
+  "events":{"type":"array","minItems":1,"items":{"$ref":"#/$defs/event"}},
+  "timeline":{"type":"array","minItems":1,"items":{"$ref":"#/$defs/timelineEntry"}},
+  "summary":{"$ref":"#/$defs/summary"}
+ },
+ "$defs":{
+  "modelRef":{"type":"object","additionalProperties":false,"required":["id","schema","version"],"properties":{"id":{"type":"string","minLength":1},"schema":{"const":"neuro-weave/model@0.1"},"version":{"type":"integer","minimum":1}}},
+  "scenarioRef":{"type":"object","additionalProperties":false,"required":["id","schema","version"],"properties":{"id":{"type":"string","minLength":1},"schema":{"const":"neuro-weave/scenario@0.1"},"version":{"type":"integer","minimum":1}}},
+  "event":{"type":"object","additionalProperties":false,"required":["eventId","sequence","tick","kind","scenarioStepId","assertionId","sourceNodeIds","sourceRelationIds","details"],"properties":{
+   "eventId":{"type":"string","pattern":"^evt-[0-9]{6}$"},
+   "sequence":{"type":"integer","minimum":1},
+   "tick":{"type":"integer","minimum":0},
+   "kind":{"enum":["scenario-started","initial-state-active","transition-requested","transition-activated","transition-blocked","transition-indeterminate","state-activated","diagnostic-emitted","assertion-evaluated","scenario-completed"]},
+   "scenarioStepId":{"type":["string","null"]},
+   "assertionId":{"type":["string","null"]},
+   "sourceNodeIds":{"type":"array","uniqueItems":true,"items":{"type":"string","minLength":1}},
+   "sourceRelationIds":{"type":"array","uniqueItems":true,"items":{"type":"string","minLength":1}},
+   "details":{"type":"object"}
+  }},
+  "timelineEntry":{"type":"object","additionalProperties":false,"required":["tick","eventIds"],"properties":{"tick":{"type":"integer","minimum":0},"eventIds":{"type":"array","minItems":1,"uniqueItems":true,"items":{"type":"string","pattern":"^evt-[0-9]{6}$"}}}},
+  "summary":{"type":"object","additionalProperties":false,"required":["eventCount","tickCount","startTick","endTick","transitionRequestCount","activatedCount","blockedCount","indeterminateCount","assertionPassCount","assertionFailCount","assertionIndeterminateCount"],"properties":{
+   "eventCount":{"type":"integer","minimum":1},"tickCount":{"type":"integer","minimum":1},"startTick":{"const":0},"endTick":{"type":"integer","minimum":0},
+   "transitionRequestCount":{"type":"integer","minimum":0},"activatedCount":{"type":"integer","minimum":0},"blockedCount":{"type":"integer","minimum":0},"indeterminateCount":{"type":"integer","minimum":0},
+   "assertionPassCount":{"type":"integer","minimum":0},"assertionFailCount":{"type":"integer","minimum":0},"assertionIndeterminateCount":{"type":"integer","minimum":0}
+  }}
+ }
+}
