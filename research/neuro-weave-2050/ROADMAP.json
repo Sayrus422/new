@@ -699,10 +699,17 @@
         {
           "id": "NW-05-07",
           "title": "Проверить доступность и производительность интерфейса",
-          "status": "planned",
-          "deliverable": "Accessibility/performance report",
+          "status": "in_progress",
+          "deliverable": "Chromium browser smoke/E2E workflow plus measured keyboard, screen-reader, contrast, responsive and graph-performance audit report.",
           "acceptance": [
-            "Ключевые операции доступны с клавиатуры; производительность измерена на тестовых графах."
+            "Browser E2E exercises create/edit/delete for nodes and relations, validation rejection, undo/redo and Lens Relay continuity.",
+            "Browser E2E verifies local save/restore, JSON export/import round-trip and tampered import rejection without replacing the active model.",
+            "Browser console/runtime exceptions and failed network requests are captured and must be zero for the smoke path.",
+            "Keyboard-only path reaches and operates all primary controls, including import, editor form, history and lens switching.",
+            "Interactive controls expose accessible names, visible focus, semantic status announcements and usable non-canvas navigation.",
+            "Contrast and responsive behavior are audited against the workspace palette and supported viewport widths.",
+            "Performance is measured on representative graph sizes; the report records environment, graph size, timings and limitations rather than claiming unsupported scale.",
+            "Any verified blockers found by browser tests are fixed and retested; CI syntax/unit/browser jobs pass."
           ]
         }
       ],
