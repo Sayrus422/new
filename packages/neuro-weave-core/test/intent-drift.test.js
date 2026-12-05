@@ -45,6 +45,7 @@ test("publishes the normative Intent baseline and drift result schemas", async (
   const baselineSchema = JSON.parse(await readFile(new URL("../schema/neuro-weave-intent-baseline.schema.json", import.meta.url), "utf8"));
   const driftSchema = JSON.parse(await readFile(new URL("../schema/neuro-weave-intent-drift.schema.json", import.meta.url), "utf8"));
   assert.equal(baselineSchema.properties.schema.const, "neuro-weave/intent-baseline@0.1");
+  assert.ok(baselineSchema.$defs.evidence.required.includes("witnesses"));
   assert.equal(driftSchema.properties.schema.const, "neuro-weave/intent-drift@0.1");
   assert.deepEqual(driftSchema.$defs.intentResult.properties.status.enum, ["preserved", "violated", "unproven", "out-of-scope"]);
 });
