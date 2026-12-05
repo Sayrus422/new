@@ -65,6 +65,8 @@ jobs:
         run: cargo fmt --manifest-path packages/neuro-weave-plugin-runner/Cargo.toml
       - name: Compile and run Wasmtime adversarial fixtures
         run: cargo test --manifest-path packages/neuro-weave-plugin-runner/Cargo.toml
+      - name: Test fail-closed process supervisor contract
+        run: cargo test --manifest-path packages/neuro-weave-plugin-supervisor/Cargo.toml
 
   workspace:
     runs-on: ubuntu-latest
