@@ -10,7 +10,7 @@ Scope: CI-hosted Chromium smoke/E2E run; this is not a full WCAG conformance aud
 - Node.js: 22.23.5
 - Chromium: 161.0.8204.0 (headless)
 - GPU acceleration disabled by the smoke runner; results are not a GPU rendering benchmark.
-- Latest accessibility workflow: [47550122928](https://github.com/Sayrus422/new/actions/runs/47550122928); prior successful runs: [47550049639](https://github.com/Sayrus422/new/actions/runs/47550049639), [47549832958](https://github.com/Sayrus422/new/actions/runs/47549832958), [47549737935](https://github.com/Sayrus422/new/actions/runs/47549737935)
+- Latest keyboard-import workflow: [47550262809](https://github.com/Sayrus422/new/actions/runs/47550262809); prior successful runs: [47550122928](https://github.com/Sayrus422/new/actions/runs/47550122928), [47550049639](https://github.com/Sayrus422/new/actions/runs/47550049639), [47549832958](https://github.com/Sayrus422/new/actions/runs/47549832958)
 
 ## Verified browser behavior
 
@@ -56,11 +56,12 @@ Verified in this smoke path:
 
 Not yet verified; do not claim WCAG 2.2 AA conformance:
 
-- Keyboard-only completion of the import file chooser and the entire project workflow without DOM scripting.
+- Keyboard activation of the native file chooser is verified: focusing Import and pressing Enter emits Chromium's `Page.fileChooserOpened` event. The file selection itself is supplied by DevTools automation in headless CI; navigating and selecting within the native OS dialog is not verified.
+- Full keyboard-only completion of the entire project workflow without DOM scripting.
 - Screen-reader behavior with NVDA, JAWS, VoiceOver or equivalent assistive technology.
 - Contrast of every text, icon, disabled, hover, selected and focus state; the automated scan covers 57 text-bearing elements in the tested default state and uses a nearest-opaque-ancestor background heuristic. It is not a full WCAG contrast engine.
 - Full semantic audit of dynamically generated labels, error association, focus restoration and announcement quality.
-- Browser/OS-native file chooser keyboard navigation; the current import smoke still supplies the selected file through DevTools.
+- Browser/OS-native file chooser navigation and selection by keyboard; headless CI intercepts the chooser and supplies the selected file through DevTools.
 - Responsive layouts beyond the single 390 × 844 viewport.
 - More repeated performance samples, denser and varied edge distributions, and sustained pan/zoom/render frame-time under load.
 
