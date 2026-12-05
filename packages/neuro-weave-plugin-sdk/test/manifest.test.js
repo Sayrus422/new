@@ -1,0 +1,61 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {validatePluginManifest,getPluginManifestDigest,evaluatePluginAdmission} from "../src/manifest.js";
+const base=()=>({
+ schema:"neuro-weave/plugin-manifest@0.1",pluginId:"dev.vornexis.example",version:"1.0.0",apiVersion:"0.1",publisherId:"publisher-vornexis",
+ runtime:"wasm32-wasi",artifact:{sha256:"sha256:"+"a".repeat(64),mediaType:"application/wasm",entrypoint:"plugin.wasm"},
+ operations:[{operationId:"analyze",description:"Analyze an input document",effectClass:"none",
+  inputSchema:{type:"object",properties:{text:{type:"string",minLength:1}},required:["text"],additionalProperties:false},
+  outputSchema:{type:"object",properties:{summary:{type:"string"}},required:["summary"],additionalProperties:false},
+  capabilityRequirements:[],idempotency:{mode:"none"},timeoutMs:1000,resources:{memoryBytes:1048576,cpuUnits:1}}],
+ signature:{algorithm:"ed25519",keyId:"key-1",manifestDigest:"sha256:"+"0".repeat(64),value:"signature-placeholder"}
+});
+function signedManifest(){const manifest=base();manifest.signature.manifestDigest=getPluginManifestDigest(manifest);return manifest}
+test("validates a closed plugin manifest and deterministic operation contracts",()=>{
+ const manifest=signedManifest(),checked=validatePluginManifest(manifest);
+ assert.equal(checked.valid,true);assert.match(getPluginManifestDigest(manifest),/^sha256:[a-f0-9]{64}$/);
+});
+test("rejects unknown fields, unsafe entrypoints and in-process runtime",()=>{
+ const unknown=signedManifest();unknown.unreviewedPermission=true;
+ assert.ok(validatePluginManifest(unknown).issues.some(x=>x.code==="PLUGIN_FIELD_UNKNOWN"));
+ const traversal=signedManifest();traversal.artifact.entrypoint="../escape.wasm";
+ assert.ok(validatePluginManifest(traversal).issues.some(x=>x.code==="PLUGIN_ARTIFACT_INVALID"));
+ const runtime=signedManifest();runtime.runtime="in-process-test-only";
+ assert.ok(validatePluginManifest(runtime).issues.some(x=>x.code==="PLUGIN_RUNTIME_NOT_PRODUCTION"));
+});
+test("rejects wildcard and unbounded capability requirements",()=>{
+ const manifest=signedManifest();manifest.operations[0].effectClass="write-local";
+ manifest.operations[0].capabilityRequirements=[{capabilityId:"file-write",action:"file.*",resource:{resourceType:"file",resourceId:"*"},budget:{maxUses:1,maxBytes:100,maxDurationMs:1000,maxConcurrent:1,maxCost:null}}];
+ assert.ok(validatePluginManifest(manifest).issues.some(x=>x.code==="PLUGIN_CAPABILITY_REQUEST_INVALID"));
+});
+test("requires explicit capability requests for external effects and no requests for none",()=>{
+ const missing=signedManifest();missing.operations[0].effectClass="write-local";
+ assert.ok(validatePluginManifest(missing).issues.some(x=>x.code==="PLUGIN_CAPABILITY_REQUIRED"));
+ const extra=signedManifest();extra.operations[0].capabilityRequirements=[{capabilityId:"read",action:"read",resource:{resourceType:"file",resourceId:"/project/input.txt"},budget:{maxUses:1,maxBytes:100,maxDurationMs:1000,maxConcurrent:1,maxCost:null}}];
+ assert.ok(validatePluginManifest(extra).issues.some(x=>x.code==="PLUGIN_UNEXPECTED_CAPABILITY"));
+});
+test("admission fails closed without trust services, trusted publisher or valid signature",async()=>{
+ const manifest=signedManifest();
+ assert.equal((await evaluatePluginAdmission(manifest)).code,"PLUGIN_TRUST_SERVICES_UNAVAILABLE");
+ const trust=async()=>({trusted:true,publisherId:manifest.publisherId,keyId:"key-1",revoked:false});
+ const bad=await evaluatePluginAdmission(manifest,{resolvePublisher:trust,verifySignature:async()=>false});
+ assert.equal(bad.code,"PLUGIN_SIGNATURE_VERIFICATION_FAILED");
+ const untrusted=await evaluatePluginAdmission(manifest,{resolvePublisher:async()=>({trusted:false,publisherId:manifest.publisherId,keyId:"key-1"}),verifySignature:async()=>true});
+ assert.equal(untrusted.code,"PLUGIN_PUBLISHER_UNTRUSTED");
+});
+test("admission requires digest integrity, trusted publisher, signature and non-revoked artifact",async()=>{
+ const manifest=signedManifest(),trust=async()=>({trusted:true,publisherId:manifest.publisherId,keyId:"key-1",revoked:false});
+ const accepted=await evaluatePluginAdmission(manifest,{resolvePublisher:trust,verifySignature:async()=>true});
+ assert.equal(accepted.admitted,true);assert.equal(accepted.authority,"none");
+ const changed=signedManifest();changed.operations[0].description="tampered";
+ assert.equal((await evaluatePluginAdmission(changed,{resolvePublisher:trust,verifySignature:async()=>true})).code,"PLUGIN_MANIFEST_DIGEST_MISMATCH");
+ const revoked=await evaluatePluginAdmission(manifest,{resolvePublisher:trust,verifySignature:async()=>true,isRevoked:async()=>true});
+ assert.equal(revoked.code,"PLUGIN_REVOKED");
+});
+test("rejects API version mismatch and signature digest mismatch",async()=>{
+ const manifest=signedManifest(),trust=async()=>({trusted:true,publisherId:manifest.publisherId,keyId:"key-1"});
+ assert.equal((await evaluatePluginAdmission(manifest,{supportedApiVersion:"0.2",resolvePublisher:trust,verifySignature:async()=>true})).code,"PLUGIN_API_VERSION_MISMATCH");
+ manifest.signature.manifestDigest="sha256:"+"b".repeat(64);
+ assert.ok(validatePluginManifest(manifest).valid);
+ assert.equal((await evaluatePluginAdmission(manifest,{resolvePublisher:trust,verifySignature:async()=>true})).code,"PLUGIN_MANIFEST_DIGEST_MISMATCH");
+});
