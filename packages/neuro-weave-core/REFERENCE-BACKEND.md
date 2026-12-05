@@ -46,3 +46,18 @@ A blocked run may contain earlier completed pure operations. Since this backend 
 This version does not implement `transition.request`, `transition.evaluate`, `transition.activate`, `state.activate`, `constraint.check`, `resource.charge`, `assert.evaluate`, `diagnostic.emit` or `effect.propose`. It does not evaluate guards, effects, temporal policies, resource accounting, assertions, probabilistic behavior or external actions. Unsupported opcodes are not silently skipped or treated as no-ops.
 
 The existing canonical model simulator remains the source of transition and assertion semantics until those contracts are independently specified and implemented in a later backend stage.
+
+
+## Deterministic replay records
+
+The public replay API is implemented in `src/replay.js`:
+
+- `createExecutionReplay(ir, executionResult)` creates a versioned `neuro-weave/replay@0.1` envelope. It is content-addressed and intentionally excludes wall-clock timestamps.
+- `verifyExecutionReplay(ir, replay)` validates the envelope digest, replay identity, exact IR schema/ID/digest binding, backend identity and deterministic execution equivalence.
+- `replayExecution(ir, replay)` returns the reconstructed execution result only when the replay is valid.
+
+The recorded result binds the exact execution configuration: selected entrypoints, explicitly granted capabilities and operation limit. Its execution digest covers the backend identity, IR identity, configuration, ordered operations, values, events, logical ticks, summary and source provenance.
+
+Replay checks event ordering and provenance by recomputing the current reference profile and comparing the canonical full result. This is safe because this profile declares and enforces `externalSideEffects: false`; replay does not perform external I/O or repeat external actions. It is not a general replay mechanism for future side-effecting backends. Those will require separately specified effect journals, idempotency keys and compensation semantics.
+
+Only completed reference executions can be recorded. Blocked, rejected, invalid or analysis-only executions cannot be promoted into completed replay records.
