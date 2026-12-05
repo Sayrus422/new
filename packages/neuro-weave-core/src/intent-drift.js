@@ -1,0 +1,324 @@
+import { NeuroWeaveError } from "./errors.js";
+import { validateModel } from "./validator.js";
+import { contentDigest } from "./fingerprint.js";
+
+const BASELINE_SCHEMA = "neuro-weave/intent-baseline@0.1";
+const RESULT_SCHEMA = "neuro-weave/intent-drift@0.1";
+const EXCLUDED_RELATIONS = new Set(["observes", "compensates"]);
+
+function isRecord(value) {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
+function nonEmpty(value) { return typeof value === "string" && value.trim() !== ""; }
+function sorted(values) { return [...new Set(values)].sort((a, b) => a.localeCompare(b)); }
+function freeze(value) {
+  if (value !== null && typeof value === "object" && !Object.isFrozen(value)) {
+    for (const nested of Object.values(value)) freeze(nested);
+    Object.freeze(value);
+  }
+  return value;
+}
+function fail(code, message, details = {}) {
+  throw new NeuroWeaveError(code, message, details);
+}
+function semanticNode(node) {
+  return { id: node.id, type: node.type, properties: structuredClone(node.properties) };
+}
+function semanticRelation(relation) {
+  return {
+    id: relation.id, source: relation.source, target: relation.target, type: relation.type,
+    guard: structuredClone(relation.guard), effect: structuredClone(relation.effect),
+    scope: relation.scope, temporalPolicy: relation.temporalPolicy
+  };
+}
+function intentContract(intent) {
+  const criteria = intent.properties?.acceptanceCriteria;
+  if (!Array.isArray(criteria) || criteria.length === 0) {
+    fail("INTENT_DRIFT_CRITERIA_MISSING", `Intent '${intent.id}' must declare acceptanceCriteria before a baseline can be created.`, { intentId: intent.id });
+  }
+  const ids = new Set();
+  const normalized = criteria.map(item => {
+    if (!isRecord(item) || !nonEmpty(item.id) || !nonEmpty(item.description) ||
+        (item.required !== undefined && typeof item.required !== "boolean") || ids.has(item.id)) {
+      fail("INTENT_DRIFT_CRITERION_INVALID", `Intent '${intent.id}' contains an invalid or duplicate acceptance criterion.`, { intentId: intent.id });
+    }
+    ids.add(item.id);
+    return { id: item.id, description: item.description, required: item.required !== false };
+  }).sort((a, b) => a.id.localeCompare(b.id));
+  const result = { intentId: intent.id, criteria: normalized };
+  if (Object.hasOwn(intent.properties, "scope")) result.scope = structuredClone(intent.properties.scope);
+  if (Object.hasOwn(intent.properties, "nonGoals")) result.nonGoals = structuredClone(intent.properties.nonGoals);
+  return result;
+}
+function semanticRegion(model, intentId) {
+  const nodes = new Map(model.nodes.map(node => [node.id, node]));
+  const relations = model.relations.filter(item => !EXCLUDED_RELATIONS.has(item.type));
+  const outgoing = new Map(model.nodes.map(node => [node.id, []]));
+  for (const relation of relations) outgoing.get(relation.source).push(relation);
+  const reached = new Set([intentId]);
+  const queue = [intentId];
+  for (let cursor = 0; cursor < queue.length; cursor += 1) {
+    const current = queue[cursor];
+    for (const relation of (outgoing.get(current) ?? []).sort((a, b) => a.id.localeCompare(b.id))) {
+      if (reached.has(relation.target)) continue;
+      reached.add(relation.target);
+      queue.push(relation.target);
+    }
+  }
+  const nodeSnapshot = sorted(reached).map(id => semanticNode(nodes.get(id)));
+  const relationSnapshot = relations
+    .filter(item => reached.has(item.source) && reached.has(item.target))
+    .sort((a, b) => a.id.localeCompare(b.id))
+    .map(semanticRelation);
+  return { nodeIds: sorted(reached), nodes: nodeSnapshot, relations: relationSnapshot };
+}
+function evidenceForIntent(evidenceMaps, intentId, criteria) {
+  const mapByIntent = new Map();
+  for (const map of evidenceMaps) {
+    if (!isRecord(map) || map.schema !== "neuro-weave/evidence-map@0.1" || !Array.isArray(map.intents)) {
+      fail("INTENT_DRIFT_EVIDENCE_INVALID", "Evidence maps must satisfy neuro-weave/evidence-map@0.1.");
+    }
+    for (const entry of map.intents) {
+      if (entry.intentId === intentId) {
+        if (mapByIntent.has(intentId)) fail("INTENT_DRIFT_EVIDENCE_DUPLICATE", `Multiple evidence maps describe Intent '${intentId}'.`, { intentId });
+        mapByIntent.set(intentId, entry);
+      }
+    }
+  }
+  const entry = mapByIntent.get(intentId);
+  return {
+    mapStatus: entry?.status ?? "unproven",
+    criteria: criteria.map(criterion => {
+      const current = entry?.criteria?.find(item => item.criterionId === criterion.id);
+      return {
+        criterionId: criterion.id,
+        status: current?.status ?? "unproven",
+        required: criterion.required,
+        evidence: structuredClone(current?.evidence ?? [])
+      };
+    }).sort((a, b) => a.criterionId.localeCompare(b.criterionId))
+  };
+}
+function resourceEvidence(resourceAnalyses, intentId, nodeIds) {
+  return resourceAnalyses.flatMap(analysis => {
+    if (!isRecord(analysis) || analysis.schema !== "neuro-weave/resource-analysis@0.1" ||
+        !Array.isArray(analysis.resources)) {
+      fail("INTENT_DRIFT_RESOURCE_INVALID", "Resource analyses must satisfy neuro-weave/resource-analysis@0.1.");
+    }
+    return analysis.resources.filter(resource =>
+      (resource.coveredTransitionIds ?? []).some(id => nodeIds.includes(id)) ||
+      (resource.uncoveredTransitionIds ?? []).some(id => nodeIds.includes(id))
+    ).map(resource => ({
+      scenarioId: analysis.scenarioRef?.id ?? null,
+      traceId: analysis.traceId ?? null,
+      resourceId: resource.resourceId,
+      status: resource.status
+    }));
+  }).sort((a, b) => (a.resourceId ?? "").localeCompare(b.resourceId ?? "") ||
+    (a.scenarioId ?? "").localeCompare(b.scenarioId ?? ""));
+}
+function makeIntentSnapshot(model, intent, evidenceMaps, resourceAnalyses) {
+  const contract = intentContract(intent);
+  const semantic = semanticRegion(model, intent.id);
+  const evidence = evidenceForIntent(evidenceMaps, intent.id, contract.criteria);
+  const resources = resourceEvidence(resourceAnalyses, intent.id, semantic.nodeIds);
+  return {
+    intentId: intent.id,
+    contract,
+    semantic,
+    evidence: { ...evidence, resources },
+    fingerprints: {
+      contract: contentDigest(contract),
+      semantic: contentDigest(semantic),
+      evidence: contentDigest({ ...evidence, resources })
+    }
+  };
+}
+function validateEvidenceInputs(evidenceMaps, resourceAnalyses, model) {
+  if (!Array.isArray(evidenceMaps) || !Array.isArray(resourceAnalyses)) {
+    fail("INTENT_DRIFT_INPUT_INVALID", "evidenceMaps and resourceAnalyses must be arrays.");
+  }
+  for (const map of evidenceMaps) {
+    if (map?.modelRef?.id !== model.id || map.modelRef.schema !== model.schema || map.modelRef.version !== model.version) {
+      fail("INTENT_DRIFT_EVIDENCE_MODEL_MISMATCH", "Evidence map must reference the exact current model ID, schema and version.", { modelId: model.id });
+    }
+  }
+}
+function baselinePayload(baseline) {
+  const { baselineDigest, ...payload } = baseline;
+  return payload;
+}
+function validBaseline(baseline) {
+  if (!isRecord(baseline) || baseline.schema !== BASELINE_SCHEMA ||
+      !nonEmpty(baseline.baselineId) || !isRecord(baseline.modelRef) ||
+      !Array.isArray(baseline.intents) || !nonEmpty(baseline.baselineDigest)) return false;
+  try {
+    return contentDigest(baselinePayload(baseline)) === baseline.baselineDigest &&
+      baseline.baselineId === `ib-${baseline.baselineDigest.slice(0, 20)}`;
+  } catch { return false; }
+}
+
+export function createIntentBaseline(model, { evidenceMaps = [], resourceAnalyses = [] } = {}) {
+  const validation = validateModel(model);
+  if (!validation.valid) fail("INTENT_DRIFT_MODEL_INVALID", "A valid canonical model is required to create an Intent baseline.", { issues: validation.issues });
+  validateEvidenceInputs(evidenceMaps, resourceAnalyses, model);
+  const intents = model.nodes.filter(node => node.type === "intent")
+    .sort((a, b) => a.id.localeCompare(b.id))
+    .map(intent => makeIntentSnapshot(model, intent, evidenceMaps, resourceAnalyses));
+  if (intents.length === 0) fail("INTENT_DRIFT_NO_INTENTS", "The model has no Intent nodes to baseline.");
+  const payload = {
+    schema: BASELINE_SCHEMA,
+    modelRef: { id: model.id, schema: model.schema, version: model.version, digest: contentDigest(model) },
+    intents
+  };
+  const baselineDigest = contentDigest(payload);
+  return freeze({ ...payload, baselineId: `ib-${baselineDigest.slice(0, 20)}`, baselineDigest });
+}
+
+export function validateIntentBaseline(baseline, model) {
+  const issues = [];
+  if (!validBaseline(baseline)) {
+    issues.push({ code: "INTENT_BASELINE_DIGEST_INVALID", severity: "error", message: "Baseline schema, identity or content digest is invalid." });
+  }
+  if (model !== undefined) {
+    const validation = validateModel(model);
+    if (!validation.valid) issues.push(...validation.issues.map(item => ({ code: item.code, severity: item.severity, message: item.message })));
+    else if (baseline?.modelRef?.id !== model.id || baseline.modelRef.schema !== model.schema) {
+      issues.push({ code: "INTENT_BASELINE_MODEL_MISMATCH", severity: "error", message: "Baseline belongs to a different model lineage." });
+    }
+  }
+  return { valid: issues.length === 0, issues };
+}
+
+function diffById(before, after, idField, semanticFields, addedType, removedType, changedType, intentId, events) {
+  const oldMap = new Map(before.map(item => [item[idField], item]));
+  const newMap = new Map(after.map(item => [item[idField], item]));
+  for (const id of sorted([...oldMap.keys(), ...newMap.keys()])) {
+    const oldItem = oldMap.get(id);
+    const newItem = newMap.get(id);
+    if (!oldItem) events.push({ type: addedType, intentId, elementId: id });
+    else if (!newItem) events.push({ type: removedType, intentId, elementId: id });
+    else if (contentDigest(oldItem) !== contentDigest(newItem)) {
+      events.push({ type: changedType, intentId, elementId: id, changedFields: semanticFields.filter(key =>
+        contentDigest(oldItem[key] ?? null) !== contentDigest(newItem[key] ?? null)
+      ) });
+    }
+  }
+}
+function compareContract(before, after, intentId, events) {
+  if (!after) {
+    events.push({ type: "intent-removed", intentId });
+    return;
+  }
+  const oldCriteria = new Map(before.criteria.map(item => [item.id, item]));
+  const newCriteria = new Map(after.criteria.map(item => [item.id, item]));
+  for (const id of sorted([...oldCriteria.keys(), ...newCriteria.keys()])) {
+    const oldItem = oldCriteria.get(id), newItem = newCriteria.get(id);
+    if (!oldItem) events.push({ type: "criterion-added", intentId, criterionId: id });
+    else if (!newItem) events.push({ type: "criterion-removed", intentId, criterionId: id, required: oldItem.required });
+    else {
+      if (oldItem.description !== newItem.description) events.push({ type: "criterion-description-changed", intentId, criterionId: id });
+      if (oldItem.required !== newItem.required) events.push({ type: "criterion-requiredness-changed", intentId, criterionId: id, before: oldItem.required, after: newItem.required });
+    }
+  }
+  for (const field of ["scope", "nonGoals"]) {
+    if (contentDigest(before[field] ?? null) !== contentDigest(after[field] ?? null)) {
+      events.push({ type: field === "scope" ? "intent-scope-changed" : "intent-non-goals-changed", intentId });
+    }
+  }
+}
+function evidenceStatus(snapshot, criterionId) {
+  return snapshot?.evidence?.criteria?.find(item => item.criterionId === criterionId)?.status ?? "unproven";
+}
+
+export function analyzeIntentDrift(baseline, currentModel, { evidenceMaps = [], resourceAnalyses = [] } = {}) {
+  const baselineValidation = validateIntentBaseline(baseline);
+  if (!baselineValidation.valid) fail("INTENT_DRIFT_BASELINE_INVALID", "Intent baseline failed integrity validation.", { issues: baselineValidation.issues });
+  const modelValidation = validateModel(currentModel);
+  if (!modelValidation.valid) fail("INTENT_DRIFT_MODEL_INVALID", "Current model failed validation.", { issues: modelValidation.issues });
+  if (baseline.modelRef.id !== currentModel.id || baseline.modelRef.schema !== currentModel.schema) {
+    fail("INTENT_DRIFT_MODEL_MISMATCH", "Current model must belong to the baseline model lineage.", { expected: baseline.modelRef.id, received: currentModel.id });
+  }
+  validateEvidenceInputs(evidenceMaps, resourceAnalyses, currentModel);
+  const currentIntents = new Map(currentModel.nodes.filter(node => node.type === "intent").map(intent => [
+    intent.id, makeIntentSnapshot(currentModel, intent, evidenceMaps, resourceAnalyses)
+  ]));
+  const events = [];
+  const results = [];
+  for (const prior of baseline.intents) {
+    const current = currentIntents.get(prior.intentId);
+    compareContract(prior.contract, current?.contract, prior.intentId, events);
+    if (current) {
+      diffById(prior.semantic.nodes, current.semantic.nodes, "id", ["type", "properties"],
+        "dependency-added", "dependency-removed", "node-semantics-changed", prior.intentId, events);
+      diffById(prior.semantic.relations, current.semantic.relations, "id", ["source", "target", "type", "guard", "effect", "scope", "temporalPolicy"],
+        "dependency-relation-added", "dependency-relation-removed", "relation-semantics-changed", prior.intentId, events);
+      const oldResources = prior.evidence.resources ?? [];
+      const newResources = current.evidence.resources ?? [];
+      if (contentDigest(oldResources) !== contentDigest(newResources)) {
+        events.push({ type: "resource-classification-changed", intentId: prior.intentId, before: oldResources, after: newResources });
+      }
+    }
+    const criterionResults = prior.contract.criteria.map(criterion => {
+      const present = current?.contract.criteria.some(item => item.id === criterion.id) === true;
+      const status = !present ? (criterion.required ? "violated" : "unproven")
+        : evidenceStatus(current, criterion.id) === "failed" ? "violated"
+        : evidenceStatus(current, criterion.id) === "covered" ? "preserved" : "unproven";
+      return { criterionId: criterion.id, required: criterion.required, status };
+    });
+    const intentEvents = events.filter(item => item.intentId === prior.intentId);
+    const required = criterionResults.filter(item => item.required);
+    const hasContractBreak = intentEvents.some(item =>
+      item.type === "intent-removed" ||
+      (item.type === "criterion-removed" && item.required) ||
+      (item.type === "criterion-requiredness-changed" && item.before === true && item.after === false)
+    );
+    const hasFailure = required.some(item => item.status === "violated");
+    const allCovered = required.length > 0 && required.every(item => item.status === "preserved");
+    const semanticChanged = prior.fingerprints.semantic !== current?.fingerprints.semantic;
+    const evidenceUnknown = required.some(item => item.status === "unproven");
+    const status = hasContractBreak || hasFailure ? "violated"
+      : allCovered ? "preserved"
+      : !semanticChanged && baseline.modelRef.digest !== contentDigest(currentModel) && evidenceUnknown ? "out-of-scope"
+      : "unproven";
+    results.push({
+      intentId: prior.intentId,
+      status,
+      fingerprints: {
+        baselineContract: prior.fingerprints.contract,
+        currentContract: current?.fingerprints.contract ?? null,
+        baselineSemantic: prior.fingerprints.semantic,
+        currentSemantic: current?.fingerprints.semantic ?? null,
+        baselineEvidence: prior.fingerprints.evidence,
+        currentEvidence: current?.fingerprints.evidence ?? null
+      },
+      criteria: criterionResults,
+      eventTypes: sorted(intentEvents.map(item => item.type))
+    });
+  }
+  const addedIntents = [...currentIntents.keys()].filter(id => !baseline.intents.some(item => item.intentId === id)).sort();
+  for (const intentId of addedIntents) events.push({ type: "intent-added", intentId });
+  events.sort((a, b) => a.intentId.localeCompare(b.intentId) || a.type.localeCompare(b.type) ||
+    (a.criterionId ?? a.elementId ?? "").localeCompare(b.criterionId ?? b.elementId ?? ""));
+  results.sort((a, b) => a.intentId.localeCompare(b.intentId));
+  return freeze({
+    schema: RESULT_SCHEMA,
+    baselineId: baseline.baselineId,
+    modelRef: { id: currentModel.id, schema: currentModel.schema, version: currentModel.version, digest: contentDigest(currentModel) },
+    status: results.some(item => item.status === "violated") ? "violated"
+      : results.some(item => item.status === "unproven") ? "unproven"
+      : results.every(item => item.status === "preserved") ? "preserved" : "out-of-scope",
+    intents: results,
+    events,
+    summary: {
+      intentCount: results.length,
+      preserved: results.filter(item => item.status === "preserved").length,
+      violated: results.filter(item => item.status === "violated").length,
+      unproven: results.filter(item => item.status === "unproven").length,
+      outOfScope: results.filter(item => item.status === "out-of-scope").length,
+      eventCount: events.length
+    }
+  });
+}
