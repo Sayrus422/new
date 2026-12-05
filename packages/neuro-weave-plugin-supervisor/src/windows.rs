@@ -9,8 +9,8 @@ use std::ptr::null;
 
 use windows_sys::Win32::Foundation::{CloseHandle, HANDLE};
 use windows_sys::Win32::System::JobObjects::{
-    CreateJobObjectW, SetInformationJobObject, JOBOBJECT_BASIC_LIMIT_INFORMATION,
-    JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JobObjectExtendedLimitInformation,
+    CreateJobObjectW, JobObjectExtendedLimitInformation, SetInformationJobObject,
+    JOBOBJECT_BASIC_LIMIT_INFORMATION, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
     JOB_OBJECT_LIMIT_ACTIVE_PROCESS, JOB_OBJECT_LIMIT_JOB_MEMORY,
     JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, JOB_OBJECT_LIMIT_PROCESS_MEMORY,
 };
@@ -61,8 +61,12 @@ impl JobLimits {
             .validate()
             .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "invalid sandbox policy"))?;
 
-        let process_memory_bytes = usize::try_from(policy.memory_bytes)
-            .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "memory limit does not fit usize"))?;
+        let process_memory_bytes = usize::try_from(policy.memory_bytes).map_err(|_| {
+            io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "memory limit does not fit usize",
+            )
+        })?;
         let job_memory_bytes = process_memory_bytes;
 
         Ok(Self {
@@ -96,8 +100,7 @@ impl WindowsJobObject {
         // SAFETY: the structure is zero-initialized, then all fields relevant
         // to the selected limit flags are populated before the Win32 call.
         let mut info: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = unsafe { zeroed() };
-        let basic: &mut JOBOBJECT_BASIC_LIMIT_INFORMATION =
-            &mut info.BasicLimitInformation;
+        let basic: &mut JOBOBJECT_BASIC_LIMIT_INFORMATION = &mut info.BasicLimitInformation;
         basic.LimitFlags = limits.flags;
         basic.ActiveProcessLimit = limits.active_process_limit;
         info.ProcessMemoryLimit = limits.process_memory_bytes;
