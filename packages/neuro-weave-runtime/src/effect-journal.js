@@ -126,9 +126,9 @@ export function buildCompensationPlan(journal){
  const records=new Map();
  for(const event of journal.events)records.set(event.idempotencyKey,recordFor(journal,event.idempotencyKey));
  const entries=[...records.values()];
- const uncertain=entries.filter(item=>["started","reserved","unknown","compensation-required","compensating","compensation-failed"].includes(item.status));
+ const uncertain=entries.filter(item=>["started","reserved","unknown","compensating","compensation-failed"].includes(item.status));
  if(uncertain.length)return {status:"blocked",reason:"EFFECT_OUTCOME_UNCERTAIN_OR_UNSETTLED",operationIds:uncertain.map(item=>item.operationId)};
- const committed=entries.filter(item=>item.status==="committed");
+ const committed=entries.filter(item=>["committed","compensation-required"].includes(item.status));
  const nonCompensatable=committed.filter(item=>!["none","read-local","read-network"].includes(item.effectClass)&&!item.compensation);
  if(nonCompensatable.length)return {status:"blocked",reason:"COMMITTED_EFFECT_WITHOUT_COMPENSATION",operationIds:nonCompensatable.map(item=>item.operationId)};
  const candidates=committed.filter(item=>item.compensation);
