@@ -241,7 +241,7 @@ async function saveProjectLocally(){
     const result=await saveProjectToStorage(window.localStorage,envelope);
     document.querySelector("#edit-status").textContent="Saved locally · model v"+model.version+" · "+history.events.length+" events";
     return result;
-  }catch(error){document.querySelector("#edit-status").textContent="Save rejected · "+(error.code||error.message);throw error}
+  }catch(error){document.querySelector("#edit-status").textContent="Save rejected · "+(error.code||error.message);return null}
 }
 async function exportProjectFile(){
   try{
