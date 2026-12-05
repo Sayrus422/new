@@ -30,14 +30,19 @@ function equalJson(left, right) {
 
 function collectRemovedPaths(before, after, path = "") {
   const removed = [];
+  if (Array.isArray(before) && Array.isArray(after)) {
+    for (let index = 0; index < before.length; index += 1) {
+      const nextPath = `${path}/${index}`;
+      if (index >= after.length) removed.push(nextPath);
+      else removed.push(...collectRemovedPaths(before[index], after[index], nextPath));
+    }
+    return removed;
+  }
   if (!isRecord(before) || !isRecord(after)) return removed;
   for (const key of Object.keys(before)) {
     const nextPath = `${path}/${key.replaceAll("~", "~0").replaceAll("/", "~1")}`;
-    if (!Object.hasOwn(after, key)) {
-      removed.push(nextPath);
-    } else {
-      removed.push(...collectRemovedPaths(before[key], after[key], nextPath));
-    }
+    if (!Object.hasOwn(after, key)) removed.push(nextPath);
+    else removed.push(...collectRemovedPaths(before[key], after[key], nextPath));
   }
   return removed;
 }
