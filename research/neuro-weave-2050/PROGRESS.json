@@ -8,13 +8,13 @@
   "baseline_commit": "5ab8a99c2ebf8a804007f984ce8dfb28eb116832",
   "last_updated": "2026-12-05",
   "overall_status": "in_progress",
-  "overall_completion_percent": 64.51612903225806,
+  "overall_completion_percent": 69.35483870967742,
   "calculation": {
     "method": "completed_tasks / total_tasks * 100",
-    "completed_tasks": 40,
+    "completed_tasks": 43,
     "total_tasks": 62,
-    "percent_exact": 64.51612903225806,
-    "note": "В знаменатель включены 3 исследовательские задачи NW-03-06—NW-03-08. NW-05-03—NW-05-05 остаются in_progress до интеграции и проверки browser UI."
+    "percent_exact": 69.35483870967742,
+    "note": "В знаменатель включены 3 исследовательские задачи NW-03-06—NW-03-08. NW-05-03—NW-05-05 засчитаны после интеграции UI, статических DOM wiring tests и зелёного CI; ручной браузерный E2E и performance/accessibility audit остаются в NW-05-07."
   },
   "baseline_evidence": {
     "concept_documents": [
@@ -741,13 +741,13 @@
     },
     {
       "phase_id": "NW-P4",
-      "status": "in_progress",
-      "note": "NW-04-01 завершена: Four-Rail IR 0.1 и JSON Schema опубликованы, 228/228 tests passed. Начат NW-04-02: deterministic model-to-IR lowering."
+      "status": "completed",
+      "note": "Этап P4 завершён: IR, lowering, verifier, ограниченный reference backend и deterministic replay прошли CI."
     },
     {
       "phase_id": "NW-P5",
       "status": "in_progress",
-      "note": "NW-05-01—NW-05-02 завершены. NW-05-03—NW-05-05 имеют готовые API/тестовые основы, но требуют полной интеграции в browser UI и проверки интерактивного сценария; не засчитываются завершёнными."
+      "note": "NW-05-01—NW-05-05 завершены: UX, пять линз, редактор, объясняющий инспектор и append-only Undo/Redo интегрированы. NW-05-06—NW-05-07 остаются."
     },
     {
       "phase_id": "NW-P6",
@@ -950,18 +950,18 @@
     },
     {
       "task_id": "NW-05-03",
-      "status": "in_progress",
-      "evidence": "Semantic command API and tests are implemented (workspace CI run 47544160018: 14/14 workspace, 256/256 core). Browser form wiring is not yet verified in the current branch; keep open."
+      "status": "completed",
+      "evidence": "GitHub Actions run 47545795414: browser app syntax check and 27/27 workspace tests passed; core 256/256 passed. UI DOM contract test confirms all static app selectors exist in index.html and edit/create/delete handlers are wired. Manual interactive browser automation is not yet performed; it remains part of NW-05-07 validation."
     },
     {
       "task_id": "NW-05-04",
-      "status": "in_progress",
-      "evidence": "explainWorkspaceElement API and tests are implemented (workspace CI run 47544731141: 19/19 workspace, 256/256 core). Browser inspector rendering is not yet verified in the current branch; keep open."
+      "status": "completed",
+      "evidence": "GitHub Actions run 47545795414: workspace 27/27 and core 256/256 tests passed. Inspector renders explainWorkspaceElement output for selected canonical node/relation, including declared role, provenance, structural impact, linked constraints/capabilities and explicit limitations. Static DOM contract confirms semantic explanation container exists."
     },
     {
       "task_id": "NW-05-05",
-      "status": "in_progress",
-      "evidence": "createCommandHistoryController and five undo/redo contract tests implemented; GitHub Actions run 47544882791 passed (24/24 workspace, 256/256 core). Browser UI integration remains pending."
+      "status": "completed",
+      "evidence": "GitHub Actions run 47545795414: workspace 27/27 and core 256/256 tests passed. Browser UI exposes Undo/Redo, current-session event journal and status. Controller uses captured inverse/forward payloads, provenance-tagged compensation events, branch reconstruction and append-only history. Multi-step undo/redo regression test passes."
     },
     {
       "task_id": "NW-05-06",
@@ -1057,8 +1057,8 @@
   ],
   "current_focus": {
     "phase_id": "NW-P5",
-    "task_id": "NW-05-03",
-    "next_action": "Complete and browser-verify the semantic editor and explanation integration in app.js/index.html. Then wire the command-history controller to Undo/Redo and the append-only journal. Do not mark NW-05-03—NW-05-05 complete until the browser flow is genuinely connected and CI passes.",
+    "task_id": "NW-05-06",
+    "next_action": "Implement validated project import/export and durable project/history persistence. Define a versioned project envelope, verify model/history consistency and canonical digest, reject unknown or malformed fields atomically, and add round-trip, tamper, stale-version and migration tests. Do not mix presentation-only lens state into canonical model fingerprints.",
     "blocked_by": []
   },
   "verification_log": [
@@ -1388,6 +1388,15 @@
       "workflow_run_id": "47544731141",
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47544731141",
       "details": "Workspace syntax check passed and 19/19 tests passed. Core syntax check passed and 256/256 tests passed. Includes canonical demo fixture validation and explanation tests for nodes, relations, source refs, invalid targets and capability authorization boundary."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "semantic_workspace_editor_inspector_history_ui_ci",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47545795414",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47545795414",
+      "details": "Workspace syntax check passed and 27/27 tests passed, including two DOM wiring checks confirming all static app selectors resolve to HTML elements and create/edit/delete/undo/redo/history controls are present and wired. Core syntax check passed and 256/256 tests passed. Browser UI is integrated; manual browser E2E and formal accessibility/performance audit remain NW-05-07."
     }
   ],
   "change_log": [
@@ -2010,6 +2019,24 @@
         "research/neuro-weave-2050/PROGRESS.json"
       ],
       "verification": "GitHub Actions run 47544882791: workspace 24/24 tests, core 256/256 tests, syntax checks passed. Browser UI wiring is explicitly not claimed."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "Completed NW-05-03, NW-05-04 and NW-05-05 after integrating the semantic editor, explanation inspector and append-only history controls into app.js/index.html. Corrected multi-step undo inversion and added replayable branch markers. Added static UI wiring checks and refreshed workspace docs. Also corrected NW-P4 phase status to completed; all five P4 tasks are completed.",
+      "files": [
+        "packages/neuro-weave-workspace/app.js",
+        "packages/neuro-weave-workspace/index.html",
+        "packages/neuro-weave-workspace/styles.css",
+        "packages/neuro-weave-workspace/src/command-history.js",
+        "packages/neuro-weave-workspace/test/command-history.test.js",
+        "packages/neuro-weave-workspace/test/workspace-ui.test.js",
+        "packages/neuro-weave-workspace/package.json",
+        "packages/neuro-weave-workspace/README.md",
+        "packages/neuro-weave-workspace/WORKSPACE.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47545795414: workspace 27/27, core 256/256, syntax checks passed. Browser E2E not yet manually performed; NW-05-07 owns end-to-end usability/accessibility/performance verification."
     }
   ],
   "status_vocabulary": {
@@ -2103,6 +2130,26 @@
         "research/neuro-weave-2050/PROGRESS.json"
       ],
       "verification": "GitHub Actions run 47544882791: workspace syntax check passed; 24/24 workspace tests passed; core syntax check passed; 256/256 core tests passed. Controller API verified; UI integration not yet completed."
+    },
+    {
+      "date": "2026-12-05",
+      "task_id": "NW-05-03—NW-05-05",
+      "status": "completed",
+      "change": "Integrated semantic create/edit/delete forms, inspector explanations, Undo/Redo controls and append-only session history journal into the browser workspace. Fixed multi-step undo correctness by storing exact inverse/forward payloads per event and tagging compensation provenance so logical branches can be reconstructed from event history. Added DOM selector/wiring contract tests and updated workspace docs.",
+      "files": [
+        "packages/neuro-weave-workspace/app.js",
+        "packages/neuro-weave-workspace/index.html",
+        "packages/neuro-weave-workspace/styles.css",
+        "packages/neuro-weave-workspace/src/command-history.js",
+        "packages/neuro-weave-workspace/test/command-history.test.js",
+        "packages/neuro-weave-workspace/test/workspace-ui.test.js",
+        "packages/neuro-weave-workspace/package.json",
+        "packages/neuro-weave-workspace/README.md",
+        "packages/neuro-weave-workspace/WORKSPACE.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47545795414: workspace 27/27 tests passed; core 256/256 tests passed; syntax checks passed. Browser DOM selector/wiring contracts verified; manual browser E2E and accessibility/performance audit remain NW-05-07."
     }
   ]
 }
