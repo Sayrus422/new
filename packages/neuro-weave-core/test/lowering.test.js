@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  createModel, createNode, createRelation, createScenario, createResourceProfile, lowerModelToIR, verifyIR
+  createModel, createNode, createRelation, createScenario, createResourceProfile, lowerModelToIR, verifyIR, executeIR, getReferenceBackendCapabilities
 } from "../src/index.js";
 
 function fixture(options = {}) {
@@ -313,4 +313,59 @@ test("rejects payload tampering and unknown IR envelope fields", () => {
   const extended = structuredClone(lowerModelToIR(model).ir);
   extended.unversionedExtension = true;
   assert.ok(verifyIR(extended).issues.some(item => item.code === "IR_FIELD_UNKNOWN"));
+});
+
+
+function backendFixture() {
+  const model = createModel({
+    id: "reference-backend-model",
+    name: "Reference backend fixture",
+    nodes: [
+      createNode({ id: "intent-a", type: "intent", label: "Intent A" }),
+      createNode({ id: "entity-b", type: "entity", label: "Entity B" })
+    ],
+    relations: [
+      createRelation({ id: "relation-ab", source: "intent-a", target: "entity-b", type: "causes" })
+    ]
+  });
+  return lowerModelToIR(model).ir;
+}
+
+test("reference backend executes supported IR deterministically with provenance", () => {
+  const ir = backendFixture();
+  const first = executeIR(ir);
+  const second = executeIR(ir);
+  assert.equal(first.status, "completed");
+  assert.equal(first.summary.operationCount, 1);
+  assert.equal(first.executedOperations[0].opcode, "relation.evaluate");
+  assert.equal(first.executedOperations[0].result.kind, "relation-fact");
+  assert.ok(first.executedOperations[0].sourceRefs.some(item => item.id === "relation-ab"));
+  assert.equal(first.executionId, second.executionId);
+  assert.deepEqual(first.events, second.events);
+  assert.deepEqual(getReferenceBackendCapabilities().supportedOpcodes,
+    ["capability.require", "observation.record", "relation.evaluate", "state.read"]);
+});
+
+test("reference backend rejects unsupported opcodes before executing anything", () => {
+  const ir = structuredClone(lowerModelToIR(fixture().model).ir);
+  const result = executeIR(ir);
+  assert.equal(result.status, "rejected");
+  assert.equal(result.diagnostics[0].code, "BACKEND_OPCODE_UNSUPPORTED");
+  assert.equal(result.executedOperations.length, 0);
+});
+
+test("reference backend rejects analysis-only and tampered IR", () => {
+  const { model } = fixture({ guarded: true });
+  const analysisOnly = lowerModelToIR(model).ir;
+  assert.equal(executeIR(analysisOnly).diagnostics[0].code, "BACKEND_IR_NOT_EXECUTABLE");
+  const tampered = structuredClone(backendFixture());
+  tampered.operations[0].sequence += 1;
+  assert.equal(executeIR(tampered).diagnostics[0].code, "BACKEND_IR_INVALID");
+});
+
+test("reference backend validates entrypoint selection and operation bounds", () => {
+  const ir = backendFixture();
+  assert.equal(executeIR(ir, { entrypointIds: ["missing"] }).diagnostics[0].code, "BACKEND_ENTRYPOINT_MISSING");
+  assert.equal(executeIR(ir, { maxOperationCount: 0 }).diagnostics[0].code, "BACKEND_OPERATION_LIMIT_INVALID");
+  assert.equal(executeIR(ir, { unknownOption: true }).diagnostics[0].code, "BACKEND_OPTIONS_INVALID");
 });
