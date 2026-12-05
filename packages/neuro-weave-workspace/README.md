@@ -23,7 +23,7 @@ Open http://127.0.0.1:4173. The server binds to loopback only and serves this pa
 - Optimistic model-version checks and append-only immutable history events; invalid edits are rejected atomically.
 - Session, camera and layout data remain separate from the canonical model.
 
-The demo data is still a small illustrative model. Semantic editing is currently exposed through the framework-independent command API and covered by contract tests; the browser inspector remains read-only in this slice. Persistence, history UI, import/export and large-graph benchmark work remain later roadmap tasks.
+The demo data is still a small illustrative model. Semantic editing is currently exposed through the framework-independent command API and covered by contract tests; the browser inspector remains read-only in this slice. Durable persistence, history/undo UI, import/export and large-graph benchmark work remain later roadmap tasks.
 
 ## Contracts
 
