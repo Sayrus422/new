@@ -26,3 +26,41 @@ test("rejects malformed diagnostics with a stable core error", () => {
   assert.throws(() => createDiagnostic({ code: "", severity: "fatal", explanation: "" }), error => error instanceof NeuroWeaveError && error.code === "DIAGNOSTIC_INVALID");
   assert.equal(validateDiagnostic({ code: "x", severity: "fatal", explanation: "x" }).valid, false);
 });
+
+test("validator and all analyzers emit the canonical diagnostic shape", async () => {
+  const {
+    createModel, createNode, validateModel, analyzeReachability,
+    analyzeCausalCycles, explainCausalPath, analyzeImpact,
+    analyzeConstraintConflicts, createMigrationRegistry, validateModelHistory
+  } = await import("../src/index.js");
+  const model = createModel({
+    id: "diagnostic-contract", name: "Diagnostic contract",
+    nodes: [createNode({ id: "a", type: "entity", label: "A" }), createNode({ id: "b", type: "entity", label: "B" })]
+  });
+  const outputs = [
+    validateModel({ ...model, unknown: true }).issues,
+    analyzeReachability(model).diagnostics,
+    analyzeCausalCycles(model).diagnostics,
+    explainCausalPath(model, { from: "a", to: "b" }).diagnostics,
+    analyzeImpact(model, { nodeId: "missing" }).diagnostics,
+    analyzeConstraintConflicts(model).diagnostics,
+    validateModelHistory({}).issues
+  ];
+  for (const list of outputs) for (const item of list) assert.equal(validateDiagnostic(item).valid, true);
+
+  const registry = createMigrationRegistry({
+    migrations: [{
+      from: "fixture:old", to: "fixture:new",
+      migrate: model => {
+        const { extension, ...rest } = model;
+        return {
+          model: { ...rest, schema: "fixture:new" },
+          diagnostics: [{ code: "DATA_REMOVED", severity: "warning", message: "Extension intentionally removed.", path: "/extension" }]
+        };
+      }
+    }]
+  });
+  const migrated = await registry.migrate({ schema: "fixture:old", extension: { data: true } }, "fixture:new");
+  assert.equal(validateDiagnostic(migrated.diagnostics[0]).valid, true);
+  assert.deepEqual(migrated.diagnostics[0].migration, { from: "fixture:old", to: "fixture:new" });
+});
