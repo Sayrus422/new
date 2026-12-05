@@ -1,0 +1,29 @@
+{
+ "$schema":"https://json-schema.org/draft/2020-12/schema",
+ "$id":"https://vornexis.dev/neuro-weave/schema/remediation-0.1.json",
+ "title":"NeuroWeave Remediation Proposal 0.1",
+ "type":"object","additionalProperties":false,
+ "required":["schema","proposalId","diagnostic","summary","rationale","suggestedActions","proposedChanges","risks","expectedOutcome","requiresApproval","status","review"],
+ "properties":{
+  "schema":{"const":"neuro-weave/remediation@0.1"},
+  "proposalId":{"type":"string","minLength":1},
+  "diagnostic":{"$ref":"#/$defs/diagnostic"},
+  "summary":{"type":"string","minLength":1},
+  "rationale":{"type":"string","minLength":1},
+  "suggestedActions":{"type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["actionId","description","alternatives","decisionRequired"],"properties":{"actionId":{"type":"string","minLength":1},"description":{"type":"string","minLength":1},"alternatives":{"type":"array","items":{"type":"string"}},"decisionRequired":{"const":true}}}},
+  "proposedChanges":{"type":"array","items":{"type":"object"}},
+  "risks":{"type":"array","minItems":1,"items":{"type":"string","minLength":1}},
+  "expectedOutcome":{"type":"string","minLength":1},
+  "requiresApproval":{"const":true},
+  "status":{"enum":["proposed","approved","rejected"]},
+  "review":{"oneOf":[{"type":"null"},{"$ref":"#/$defs/review"}]}
+ },
+ "allOf":[
+  {"if":{"properties":{"status":{"const":"proposed"}},"required":["status"]},"then":{"properties":{"review":{"type":"null"}}}},
+  {"if":{"properties":{"status":{"enum":["approved","rejected"]}},"required":["status"]},"then":{"properties":{"review":{"$ref":"#/$defs/review"}}}}
+ ],
+ "$defs":{
+  "diagnostic":{"type":"object","required":["code","severity","explanation","affectedIds","trace","remediation"],"properties":{"code":{"type":"string","minLength":1},"severity":{"enum":["error","warning","info"]},"explanation":{"type":"string","minLength":1},"affectedIds":{"type":"array","items":{"type":"string"}},"trace":{"type":"object","required":["nodeIds","relationIds"],"properties":{"nodeIds":{"type":"array","items":{"type":"string"}},"relationIds":{"type":"array","items":{"type":"string"}}}},"remediation":{"type":"string","minLength":1}}},
+  "review":{"type":"object","additionalProperties":false,"required":["decision","reviewerId","reviewedAt","notes"],"properties":{"decision":{"enum":["approved","rejected"]},"reviewerId":{"type":"string","minLength":1},"reviewedAt":{"type":"string","format":"date-time"},"notes":{"type":"string"}}}
+ }
+}
