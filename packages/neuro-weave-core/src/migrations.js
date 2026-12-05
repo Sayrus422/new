@@ -206,7 +206,10 @@ export function createMigrationRegistry({ migrations = [] } = {}) {
         }
       }
       current = cloneJson(first.model);
-      allDiagnostics.push(...cloneJson(first.diagnostics));
+      allDiagnostics.push(...first.diagnostics.map(diagnostic => ({
+        ...cloneJson(diagnostic),
+        migration: { from: migration.from, to: migration.to }
+      })));
       applied.push({ from: migration.from, to: migration.to });
     }
 
