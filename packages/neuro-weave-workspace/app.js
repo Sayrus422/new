@@ -127,6 +127,19 @@ function renderInspector(){
   const relHost=document.querySelector("#selected-relations");relHost.replaceChildren();
   for(const rel of rels){const div=document.createElement("div");div.className="relation-item";const a=document.createElement("span"),b=document.createElement("span");a.textContent=rel.type;b.textContent=rel.source===id?`→ ${rel.target}`:`← ${rel.source}`;div.append(a,b);relHost.append(div)}
   if(relation){const div=document.createElement("div");div.className="relation-item";div.textContent=`${relation.source} → ${relation.target}`;relHost.append(div)}
+  const explanation=explainWorkspaceElement(model,id),host=document.querySelector("#semantic-explanation");host.replaceChildren();
+  const addExplanation=(heading,values)=>{
+    const h=document.createElement("strong");h.className="explanation-heading";h.textContent=heading;host.append(h);
+    for(const value of values){const row=document.createElement("p");row.className="explanation-row";row.textContent=value;host.append(row)}
+  };
+  if(explanation.status==="complete"){
+    addExplanation("DECLARED MEANING",explanation.facts.map(f=>f.label+": "+f.value));
+    addExplanation("STRUCTURAL IMPACT",["Status: "+explanation.impact.status,"Affected nodes: "+explanation.impact.affectedNodeIds.join(", "),"Affected relations: "+explanation.impact.affectedRelationIds.join(", "),"Constraints: "+explanation.impact.affectedConstraints.join(", "),"Observations: "+explanation.impact.affectedObservations.join(", ")]);
+    if(explanation.linkedConstraints.length)addExplanation("LINKED CONSTRAINTS",explanation.linkedConstraints.map(x=>x.id+" · "+x.label));
+    if(explanation.linkedCapabilities.length)addExplanation("LINKED CAPABILITIES",explanation.linkedCapabilities.map(x=>x.id+" · "+x.label));
+    if(explanation.constraintAnalysis.relatedResults.length)addExplanation("CONSTRAINT STATUS",explanation.constraintAnalysis.relatedResults.map(x=>x.constraintId+" · "+x.status));
+    addExplanation("INTERPRETATION LIMITS",explanation.limitations);
+  }else addExplanation("EXPLANATION UNAVAILABLE",explanation.issues.map(x=>x.message));
   const relay=resolveLensRelay(model,session),context=document.querySelector("#lens-context");context.replaceChildren();
   for(const lens of Object.keys(lensMeta)){const p=projectLens(model,lens);const status=p.elementIds.includes(id)?"visible": "outside scope";const row=document.createElement("div");row.className="context-item";const a=document.createElement("span"),b=document.createElement("span");a.textContent=lens;b.textContent=status;row.append(a,b);context.append(row)}
 }
