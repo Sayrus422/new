@@ -7,7 +7,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "check": "node --check src/workspace.js && node --check src/commands.js && node --check src/explanation.js && node --check src/command-history.js && node --check test/workspace.test.js && node --check test/commands.test.js && node --check test/explanation.test.js && node --check test/command-history.test.js && node --check app.js && node --check server.js",
+    "check": "node --check src/workspace.js && node --check src/commands.js && node --check src/explanation.js && node --check src/command-history.js && node --check test/workspace.test.js && node --check test/commands.test.js && node --check test/explanation.test.js && node --check test/command-history.test.js && node --check test/workspace-ui.test.js && node --check app.js && node --check server.js",
     "test": "node --test",
     "start": "node server.js"
   }
