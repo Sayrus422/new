@@ -62,18 +62,26 @@ test("missing evidence remains unproven and never becomes covered", () => {
 });
 test("failed assertions make the mapped criterion failed", () => {
   const { model, scenario, simulation } = fixture();
-  const failed = { ...simulation, assertionResults: simulation.assertionResults.map(item =>
+  const failed = structuredClone(simulation);
+  failed.assertionResults = failed.assertionResults.map(item =>
     item.assertionId === "assert-done" ? { ...item, status: "failed", passed: false } : item
-  ) };
+  );
+  const failedEvent = failed.trace.events.find(item => item.kind === "assertion-evaluated" && item.assertionId === "assert-done");
+  failedEvent.details.status = "failed";
+  failedEvent.details.passed = false;
   const map = buildEvidenceMap(model, { scenarios: [scenario], simulations: [failed], links });
   assert.equal(map.status, "failed");
   assert.equal(map.intents[0].criteria.find(item => item.criterionId === "criterion-done").status, "failed");
 });
 test("indeterminate assertions remain indeterminate in evidence coverage", () => {
   const { model, scenario, simulation } = fixture();
-  const uncertain = { ...simulation, assertionResults: simulation.assertionResults.map(item =>
+  const uncertain = structuredClone(simulation);
+  uncertain.assertionResults = uncertain.assertionResults.map(item =>
     item.assertionId === "assert-done" ? { ...item, status: "indeterminate", passed: null } : item
-  ) };
+  );
+  const uncertainEvent = uncertain.trace.events.find(item => item.kind === "assertion-evaluated" && item.assertionId === "assert-done");
+  uncertainEvent.details.status = "indeterminate";
+  uncertainEvent.details.passed = null;
   const map = buildEvidenceMap(model, { scenarios: [scenario], simulations: [uncertain], links });
   assert.equal(map.status, "indeterminate");
 });
@@ -89,6 +97,15 @@ test("rejects simulation from another model version and invalid trace", () => {
   const map = buildEvidenceMap(model, { scenarios: [scenario], simulations: [stale], links });
   assert.equal(map.status, "invalid");
   assert.ok(map.diagnostics.some(item => item.code === "EVIDENCE_SIMULATION_SOURCE_MISMATCH"));
+});
+test("rejects assertion results that disagree with their immutable trace event", () => {
+  const { model, scenario, simulation } = fixture();
+  const tampered = structuredClone(simulation);
+  tampered.assertionResults[0].status = "failed";
+  tampered.assertionResults[0].passed = false;
+  const map = buildEvidenceMap(model, { scenarios: [scenario], simulations: [tampered], links });
+  assert.equal(map.status, "invalid");
+  assert.ok(map.diagnostics.some(item => item.code === "EVIDENCE_ASSERTION_TRACE_MISMATCH"));
 });
 test("missing assertion reference is diagnosed and remains unproven", () => {
   const { model, scenario, simulation } = fixture();
