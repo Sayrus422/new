@@ -80,7 +80,7 @@
 
 Важное отличие от простого impact graph: радар должен пересчитывать статус доказательств, а не только перечислять достижимые соседние узлы. Изменение, которое формально не ломает связь, всё равно может нарушить смысловую цель.
 
-**Статус:** исследовательское предложение; требует typed Intent acceptance criteria и evidence mapping.
+**Статус:** архитектурный дизайн зафиксирован в `packages/neuro-weave-core/INTENT-DRIFT.md`; реализация не начата. Дизайн сравнивает Intent contract, semantic implementation fingerprint и trace-backed evidence fingerprint.
 
 ## 5. Temporal Causal Weave — причинное время
 
