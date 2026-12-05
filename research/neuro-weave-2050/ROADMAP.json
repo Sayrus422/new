@@ -418,13 +418,20 @@
         {
           "id": "NW-03-07",
           "title": "Разработать Uncertainty Surface с трёхзначной логикой",
-          "status": "planned",
-          "deliverable": "Uncertainty propagation contract",
+          "status": "in_progress",
+          "deliverable": "Uncertainty Surface 0.1 prototype: typed epistemic states, trace-bound source joins, dependency-direction propagation, decision blockers and explicit propagation truncation.",
           "acceptance": [
             "true/false/unknown are distinct states.",
             "Every indeterminate assertion can identify its unresolved source elements.",
             "Unknown is never silently coerced to false or passed."
-          ]
+          ],
+          "evidence": [
+            "packages/neuro-weave-core/src/uncertainty.js",
+            "packages/neuro-weave-core/schema/neuro-weave-uncertainty-surface.schema.json",
+            "packages/neuro-weave-core/test/uncertainty.test.js",
+            "packages/neuro-weave-core/UNCERTAINTY.md"
+          ],
+          "verification": "Incremental CI run 47534026917: syntax check passed; 203/203 tests passed. Task remains in progress pending broader adversarial and contract review."
         },
         {
           "id": "NW-03-08",
