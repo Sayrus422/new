@@ -21,6 +21,7 @@ Runtime dependencies: none
 | `analyzeCausalCycles(model)` | Finds strongly connected causal components and classifies declared cycle policies without claiming termination proofs. |
 | `explainCausalPath(model, options)` | Returns a shortest directed path, ordered relation/node details, deterministic shortest alternatives, and selection rationale. |
 | `analyzeImpact(model, options)` | Computes downstream node, constraint, and observation impact for one changed node or relation. |
+| `analyzeConstraintConflicts(model)` | Checks supported constraint kinds against structural paths and explicit block relations; guarded blocks remain unresolved. |
   
 Impact-analysis error codes: `IMPACT_TARGET_INVALID`, `IMPACT_RELATION_TYPES_INVALID`, `IMPACT_OPTIONS_INVALID`, `IMPACT_NODE_NOT_FOUND`, `IMPACT_RELATION_NOT_FOUND`.
   
