@@ -130,7 +130,7 @@ async function main(){
   await cdp.waitFor('document.querySelector("#model-version").textContent==="MODEL 07"');
   await cdp.evaluate('document.querySelector(".lens[data-lens=causality]").click()');
   await cdp.waitFor('document.querySelector("#element-list").textContent.includes("browser-smoke-relation")');
-  await cdp.evaluate('(()=>{const b=[...document.querySelectorAll("#element-list button")].find(x=>x.textContent.includes("browser-smoke-relation"));b.click();document.querySelector("#edit-selected").click();const f=document.querySelector("#editor-form");f.querySelector('[name="scope"]').value="browser-smoke";f.requestSubmit();return true})()');
+  await cdp.evaluate(`(()=>{const b=[...document.querySelectorAll("#element-list button")].find(x=>x.textContent.includes("browser-smoke-relation"));b.click();document.querySelector("#edit-selected").click();const f=document.querySelector("#editor-form");f.querySelector('[name="scope"]').value="browser-smoke";f.requestSubmit();return true})()`);
   await cdp.waitFor('document.querySelector("#model-version").textContent==="MODEL 08"');
   await cdp.evaluate('document.querySelector("#undo-command").click()');
   await cdp.waitFor('document.querySelector("#model-version").textContent==="MODEL 09"');
