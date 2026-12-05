@@ -96,3 +96,14 @@ test("export metadata is covered by the model-history integrity digest",async()=
  const tampered=structuredClone(envelope);tampered.exportedAt="2026-12-05T12:00:01.000Z";
  await assert.rejects(()=>verifyProjectEnvelope(tampered),error=>error.code==="PROJECT_INTEGRITY_MISMATCH");
 });
+
+test("project envelope validates a history containing undo and redo compensation events",async()=>{
+ const {model,history}=fixture();
+ const {createCommandHistoryController}=await import("../src/command-history.js");
+ const controller=createCommandHistoryController(model,history);
+ controller.execute(command(model));
+ controller.undo({commandId:"project-undo",actor:{id:"test-user",type:"user"},provenance:{source:"user-input",reference:"project-store-test"},occurredAt:"2026-12-05T12:00:01.000Z"});
+ controller.redo({commandId:"project-redo",actor:{id:"test-user",type:"user"},provenance:{source:"user-input",reference:"project-store-test"},occurredAt:"2026-12-05T12:00:02.000Z"});
+ const envelope=await createProjectEnvelope({model:controller.model,history:controller.history});
+ assert.equal((await verifyProjectEnvelope(envelope)).eventCount,3);
+});
