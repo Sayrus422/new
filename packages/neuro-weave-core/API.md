@@ -17,6 +17,7 @@ Runtime dependencies: none
 | `buildAdjacency(relations, options?)` | Returns a Map from source ID to target IDs. |
 | `findPath(relations, from, to, options?)` | Returns a shortest node-ID path or null. |
 | `findCycles(relations, options?)` | Returns detected directed cycles. |
+| `analyzeReachability(model, { initialStateIds })` | Computes state reachability only from an explicit non-empty initial-state set. |
 | `createMigrationRegistry(options?)` | Creates an isolated directed migration registry. |
 | `MigrationError` | Error class with stable `code` and `details`. |
 | `createModelHistory(input)` | Creates an immutable `neuro-weave/history@0.1` envelope. |
