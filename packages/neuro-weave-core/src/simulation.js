@@ -23,10 +23,12 @@ function validateCheckpoint(checkpoint, model, scenario) {
       checkpoint.prefixStepIds.some((id, index) => id !== checkpoint.prefixSteps[index]?.stepId) ||
       checkpoint.prefixSteps.length > scenario.when.length ||
       contentDigest(checkpoint.prefixSteps) !== contentDigest(scenario.when.slice(0, checkpoint.prefixSteps.length))) return false;
+  if (contentDigest(checkpoint.scenarioOptions) !== contentDigest(scenario.options)) return false;
   const expectedPrefix = contentDigest({
     modelDigest: checkpoint.modelDigest,
     simulationVersion: checkpoint.simulationVersion,
     initialStateIds: sorted(checkpoint.initialStateIds),
+    scenarioOptions: checkpoint.scenarioOptions,
     prefixSteps: checkpoint.prefixSteps
   });
   if (checkpoint.prefixFingerprint !== expectedPrefix) return false;
