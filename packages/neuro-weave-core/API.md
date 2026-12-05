@@ -38,6 +38,8 @@ Reachability diagnostic codes: `INITIAL_STATES_REQUIRED`, `INITIAL_STATES_INVALI
 | `createDiagnostic(input)` | Creates a validated structured diagnostic. |
 | `normalizeDiagnostic(input)` | Converts legacy message/elementIds diagnostics to the canonical contract. |
 | `validateDiagnostic(input)` | Returns a validation report for a diagnostic object. |
+| `generateRemediationProposals(diagnostics, options?)` | Generates review-only proposals; never applies model changes. |
+| `reviewRemediationProposal(proposal, decision)` | Records explicit approval/rejection; does not execute the proposal. |
 
 ## Error contract
 
