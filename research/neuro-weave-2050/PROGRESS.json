@@ -1054,9 +1054,8 @@
   "current_focus": {
     "phase_id": "NW-P5",
     "task_id": "NW-05-03",
-    "next_action": "Implement semantic editing through a version-checked application command layer: create/update/delete node and relation commands, validate the resulting canonical model before commit, append immutable history events, reject stale model versions, and add positive/negative tests. AI suggestions remain proposals and cannot bypass command validation.",
-    "blocked_by": [],
-    "not_started_yet": "NW-05-03—NW-05-07 remain: validated semantic editing, inspector explanations, undo/redo history UI, project persistence/import/export, and accessibility/performance verification. Broader opcode runtime also remains."
+    "next_action": "Run workspace and core GitHub Actions checks; repair any contract failures before marking the semantic command layer complete. Browser edit controls remain a later UI integration item.",
+    "blocked_by": []
   },
   "verification_log": [
     {
@@ -1941,5 +1940,23 @@
     "blocked": "Заблокировано указанной причиной.",
     "completed": "Реализовано и подтверждено артефактами/проверками.",
     "deferred": "Осознанно отложено."
-  }
+  },
+  "activity_log": [
+    {
+      "date": "2026-12-05",
+      "task_id": "NW-05-03",
+      "status": "in_progress",
+      "change": "Added applySemanticCommand for typed node/relation create-update-delete operations. Commands use optimistic expectedVersion checks, validate the complete next canonical model before commit, increment model version and append immutable history events with actor/provenance. Node deletion is blocked while incident relations remain. Added positive/negative tests and documented that browser inspector integration is not yet complete.",
+      "files": [
+        "packages/neuro-weave-workspace/src/commands.js",
+        "packages/neuro-weave-workspace/test/commands.test.js",
+        "packages/neuro-weave-workspace/package.json",
+        "packages/neuro-weave-workspace/README.md",
+        "packages/neuro-weave-workspace/WORKSPACE.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "Pending GitHub Actions; NW-05-03 remains in_progress until workspace and core checks pass."
+    }
+  ]
 }
