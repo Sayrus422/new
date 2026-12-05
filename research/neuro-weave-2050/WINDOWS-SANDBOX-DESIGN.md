@@ -1,6 +1,6 @@
 # Windows Plugin Sandbox Backend — Design 0.1
 
-- Status: implementation plan; NOT an implemented or verified sandbox
+- Status: implementation plan with an initial AppContainer identity primitive; NOT an implemented or verified sandbox
 - Scope: NW-07-04 / Windows x64
 - Target baseline: Windows 10 1809+ x64
 
@@ -39,9 +39,10 @@ Run each untrusted plugin runner in a per-invocation AppContainer identity and a
 - Unit tests for policy translation and handle cleanup.
 
 ### WIN-02 — AppContainer launch
-- Profile/SID creation, zero network capabilities, explicit filesystem ACLs.
-- Suspended process creation and Job Object assignment before resume.
-- Windows CI compile and integration test.
+- [x] Initial profile/SID creation primitive in `src/appcontainer.rs`; creates a unique profile with zero declared capabilities and owns SID/profile cleanup. Windows CI validation is pending.
+- [ ] Explicit filesystem ACLs for exact runtime and scratch paths; no broad user/project access.
+- [ ] `STARTUPINFOEX` AppContainer launch, suspended process creation, Job Object assignment and resume only after verification.
+- [ ] Windows integration tests for identity, capability absence, ACL boundaries and launch ordering.
 
 ### WIN-03 — Runtime enforcement
 - CPU/memory/process-count limits, monotonic deadline, Job termination and reap.
