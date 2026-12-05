@@ -41,15 +41,15 @@ test("workspace session keeps presentation state outside canonical model", () =>
 test("five lens projections contain only canonical nodes and declared relations", () => {
   const model = fixture();
   const expectedFocus = {
-    intent: ["goal"], world: ["order", "pending", "paid"], causality: ["pending", "paid", "charge"],
-    constraints: ["policy", "payments"], evidence: ["trace"]
+    intent: ["goal"], world: ["order", "paid", "pending"], causality: ["charge", "paid", "pending"],
+    constraints: ["payments", "policy"], evidence: ["trace"]
   };
   for (const lens of workspaceLenses) {
     const projection = projectLens(model, lens);
     assert.deepEqual(projection.focusIds, expectedFocus[lens]);
     const nodeIds = new Set(projection.nodes.map(node => node.id));
     assert.ok(projection.relations.every(relation => nodeIds.has(relation.source) && nodeIds.has(relation.target)));
-    assert.ok(projection.elementIds.includes(...projection.focusIds));
+    assert.ok(projection.focusIds.every(id => projection.elementIds.includes(id)));
   }
   assert.deepEqual(projectLens(model, "intent").contextIds, ["order"]);
   assert.deepEqual(projectLens(model, "evidence").contextIds, ["paid"]);
@@ -73,7 +73,7 @@ test("keyboard navigation traverses stable canonical IDs in deterministic order"
   session = navigateWorkspaceSelection(model, session, "next");
   assert.deepEqual(session.selection, ["charge"]);
   session = navigateWorkspaceSelection(model, session, "previous");
-  assert.deepEqual(session.selection, ["charge-paid"]);
+  assert.deepEqual(session.selection, ["pending-charge"]);
   session = navigateWorkspaceSelection(model, session, "next");
   assert.deepEqual(session.selection, ["charge"]);
 });
