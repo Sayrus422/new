@@ -28,6 +28,13 @@ test("creates a history envelope without mutating the canonical model schema", (
   assert.equal(value.currentVersion, 4);
   assert.deepEqual(value.events, []);
 });
+test("returns immutable history and event snapshots", () => {
+  const start = history();
+  const entry = event();
+  assert.equal(Object.isFrozen(start), true);
+  assert.equal(Object.isFrozen(entry), true);
+  assert.equal(Object.isFrozen(entry.changes[0]), true);
+});
 test("creates and appends an attributable versioned event", () => {
   const start = history();
   const next = appendModelEvent(start, event());
@@ -77,7 +84,7 @@ test("rejects duplicate event IDs", () => {
   assert.throws(() => appendModelEvent(first, second), error => error.code === "HISTORY_EVENT_DUPLICATE");
 });
 test("rejects missing required event fields and unknown event properties", () => {
-  const value = event();
+  const value = structuredClone(event());
   delete value.previousEventId;
   assert.throws(() => createModelEvent(value), error => error.code === "HISTORY_EVENT_SHAPE_INVALID");
   assert.throws(() => event({ unexpected: true }), error => error.code === "HISTORY_EVENT_SHAPE_INVALID");
