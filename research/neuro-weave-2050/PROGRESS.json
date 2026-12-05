@@ -1,19 +1,19 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "PROGRESS",
-  "document_version": "1.0.8",
+  "document_version": "1.0.9",
   "schema_version": "neuro-weave/progress@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
   "baseline_commit": "5ab8a99c2ebf8a804007f984ce8dfb28eb116832",
   "last_updated": "2026-12-05",
   "overall_status": "in_progress",
-  "overall_completion_percent": 36,
+  "overall_completion_percent": 37,
   "calculation": {
     "method": "completed_tasks / total_tasks * 100",
-    "completed_tasks": 21,
+    "completed_tasks": 22,
     "total_tasks": 59,
-    "percent_exact": 35.59,
+    "percent_exact": 37.29,
     "note": "Подсчёт ведётся по всем задачам ROADMAP.json; этапы и задачи без подтверждённых результатов не засчитываются."
   },
   "baseline_evidence": {
@@ -227,6 +227,35 @@
         "structural impact estimate, not runtime guarantee",
         "does not execute guards or effects"
       ]
+    },
+    "constraint_conflicts": {
+      "module": "packages/neuro-weave-core/src/constraint-conflicts.js",
+      "tests": "packages/neuro-weave-core/test/constraint-conflicts.test.js",
+      "documentation": [
+        "packages/neuro-weave-core/CONSTRAINTS.md",
+        "packages/neuro-weave-core/API.md"
+      ],
+      "api": "analyzeConstraintConflicts(model)",
+      "supported_rules": [
+        "requires-causal-path vs explicit blocks",
+        "requires-capability reference validity",
+        "max-retries non-negative integer"
+      ],
+      "statuses": [
+        "complete",
+        "incomplete",
+        "conflict",
+        "invalid"
+      ],
+      "guard_policy": "null guard is treated as unconditional; non-null guard is not evaluated and produces incomplete status when it controls all remaining paths",
+      "workflow_run_id": "47526915285",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47526915285",
+      "result": "success",
+      "tests_passed": 89,
+      "limitations": [
+        "does not evaluate guard expressions",
+        "does not infer conflicts from multiple max-retries values without defined scope semantics"
+      ]
     }
   },
   "phase_status": [
@@ -243,7 +272,7 @@
     {
       "phase_id": "NW-P2",
       "status": "in_progress",
-      "note": "NW-02-01—NW-02-04 завершены: достижимость, SCC, объяснимые причинные пути и impact analysis реализованы. Далее — анализ противоречивых ограничений."
+      "note": "NW-02-01—NW-02-05 завершены: достижимость, SCC, path explanation, impact и формальный constraint conflict analyzer. Далее — единый контракт диагностик."
     },
     {
       "phase_id": "NW-P3",
@@ -378,7 +407,8 @@
     },
     {
       "task_id": "NW-02-05",
-      "status": "planned"
+      "status": "completed",
+      "evidence": "packages/neuro-weave-core/src/constraint-conflicts.js; test/constraint-conflicts.test.js; CONSTRAINTS.md; API.md; GitHub Actions run 47526915285 success (89/89 tests)."
     },
     {
       "task_id": "NW-02-06",
@@ -531,10 +561,10 @@
   ],
   "current_focus": {
     "phase_id": "NW-P2",
-    "task_id": "NW-02-05",
-    "next_action": "Реализовать анализ противоречий только для формально определённых constraint kinds; неизвестные выражения и произвольный код не исполнять.",
+    "task_id": "NW-02-06",
+    "next_action": "Ввести единый Diagnostic contract и адаптировать validator, graph analyzers, migrations и history так, чтобы каждая диагностика содержала code, severity, explanation, affectedIds, trace и remediation.",
     "blocked_by": [],
-    "not_started_yet": "Unified diagnostic contract and remediation proposals follow constraint conflict analysis."
+    "not_started_yet": "Remediation proposal API remains after diagnostic contract stabilization."
   },
   "verification_log": [
     {
@@ -629,6 +659,15 @@
       "workflow_run_id": "47526649642",
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47526649642",
       "details": "Добавлен analyzeImpact для изменённого node или relation, downstream traversal по явному dependency relation set, отдельное обнаружение constraints и observations, объяснения причин включения и affected relation IDs. CI: 83/83 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "constraint_conflict_analysis",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47526915285",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47526915285",
+      "details": "Добавлен анализ requires-causal-path против unconditional blocks; альтернативные unblocked paths сохраняют constraint satisfied; non-null guards не интерпретируются и дают incomplete; supported capability/retry constraints проверяются формально. CI: 89/89 tests passed."
     }
   ],
   "change_log": [
@@ -764,6 +803,19 @@
         "packages/neuro-weave-core/src/impact-analysis.js",
         "packages/neuro-weave-core/test/impact-analysis.test.js",
         "packages/neuro-weave-core/IMPACT.md",
+        "packages/neuro-weave-core/API.md",
+        "packages/neuro-weave-core/README.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-02-05 завершена: реализован формальный анализ противоречий required causal paths и explicit block relations без исполнения произвольных выражений.",
+      "files": [
+        "packages/neuro-weave-core/src/constraint-conflicts.js",
+        "packages/neuro-weave-core/test/constraint-conflicts.test.js",
+        "packages/neuro-weave-core/CONSTRAINTS.md",
         "packages/neuro-weave-core/API.md",
         "packages/neuro-weave-core/README.md",
         "research/neuro-weave-2050/ROADMAP.json",
