@@ -74,3 +74,5 @@ The first simulation runtime is `simulateScenario(model, scenario)`. It executes
 Simulation semantics and execution limits are documented in [SIMULATION.md](./SIMULATION.md).
 
 Simulation results now include an immutable provenance-linked execution trace and logical timeline. Standalone trace construction and validation are available through `createExecutionTrace` and `validateExecutionTrace`. See [TRACE.md](./TRACE.md).
+
+Execution trace schema and provenance semantics are documented in [TRACE.md](./TRACE.md).
