@@ -3,6 +3,7 @@ const PROVENANCE_SOURCES = new Set(["user-input", "ai-proposal", "import", "migr
 const CHANGE_OPERATIONS = new Set(["add", "replace", "remove"]);
 
 import { NeuroWeaveError } from "./errors.js";
+import { createDiagnostic } from "./diagnostics.js";
 
 export class HistoryError extends NeuroWeaveError {
   constructor(code, message, details = {}) {
@@ -145,7 +146,12 @@ export function createModelEvent(input) {
 export function validateModelHistory(history) {
   const issues = [];
   if (!isRecord(history)) {
-    return { valid: false, issues: [{ code: "HISTORY_SHAPE_INVALID", message: "History must be an object." }] };
+    const item = createDiagnostic({
+      code: "HISTORY_SHAPE_INVALID", severity: "error",
+      explanation: "History must be a plain JSON object.",
+      remediation: "Provide a history envelope created by createModelHistory."
+    });
+    return { valid: false, issues: [{ ...item, message: item.explanation }] };
   }
   try {
     if (history.schema !== "neuro-weave/history@0.1") {
@@ -192,11 +198,15 @@ export function validateModelHistory(history) {
       throw new HistoryError("HISTORY_CURRENT_VERSION_MISMATCH", "currentVersion does not match the final event version.", { expectedVersion });
     }
   } catch (error) {
-    issues.push({
+    const item = createDiagnostic({
       code: error.code ?? "HISTORY_VALIDATION_FAILED",
-      message: error.message,
-      details: error.details ?? {}
+      severity: "error",
+      explanation: error.message,
+      affectedIds: [error.details?.eventId].filter(value => typeof value === "string"),
+      trace: { nodeIds: [], relationIds: [] },
+      remediation: "Repair the invalid history event/version chain and validate the history again."
     });
+    issues.push({ ...item, message: item.explanation, details: error.details ?? {} });
   }
   return { valid: issues.length === 0, issues };
 }
