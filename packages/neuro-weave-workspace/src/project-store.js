@@ -30,7 +30,7 @@ async function sha256(value){
   return [...new Uint8Array(digest)].map(byte=>byte.toString(16).padStart(2,"0")).join("");
 }
 function timestamp(value){
-  if(typeof value!=="string"||!/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$/.test(value))return false;
+  if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value))return false;
   const date=new Date(value);return Number.isFinite(date.getTime())&&date.toISOString()===value;
 }
 function equal(left,right){return canonical(left)===canonical(right)}
