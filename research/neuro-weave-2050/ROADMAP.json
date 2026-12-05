@@ -290,10 +290,12 @@
         {
           "id": "NW-02-06",
           "title": "Ввести структурированные диагностические сообщения",
-          "status": "planned",
+          "status": "completed",
           "deliverable": "Diagnostic contract",
           "acceptance": [
-            "Каждая диагностика имеет code, severity, explanation, affectedIds, trace и remediation."
+            "Каждая диагностика имеет code, severity, explanation, affectedIds, trace и remediation.",
+            "Model, reachability, cycle, path, impact, constraint, migration and history diagnostics conform to one shared shape.",
+            "Legacy message/elementIds aliases are adapted without changing machine-readable codes."
           ]
         },
         {
