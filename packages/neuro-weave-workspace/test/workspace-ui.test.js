@@ -31,4 +31,9 @@ test("Patch Proposal review control and preview region are wired without applyin
   assert.match(app,/validatePatchProposal/);
   assert.match(app,/previewProposalFile/);
   assert.match(app,/no model changes applied/);
+  assert.match(app,/reviewPatchProposal/);
+  assert.match(app,/applyAcceptedPatchProposal/);
+  assert.match(app,/accept-proposal/);
+  assert.match(app,/reject-proposal/);
+  assert.match(app,/apply-proposal/);
 });
