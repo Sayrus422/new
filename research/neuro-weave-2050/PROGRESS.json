@@ -8,12 +8,12 @@
   "baseline_commit": "5ab8a99c2ebf8a804007f984ce8dfb28eb116832",
   "last_updated": "2026-12-05",
   "overall_status": "in_progress",
-  "overall_completion_percent": 50,
+  "overall_completion_percent": 52,
   "calculation": {
     "method": "completed_tasks / total_tasks * 100",
-    "completed_tasks": 31,
+    "completed_tasks": 32,
     "total_tasks": 62,
-    "percent_exact": 50,
+    "percent_exact": 51.61290322580645,
     "note": "В знаменатель включены 3 исследовательские задачи NW-03-06—NW-03-08; процент может изменяться при обоснованном расширении объёма."
   },
   "baseline_evidence": {
@@ -628,7 +628,9 @@
         "deterministic breadth-first propagation",
         "explicit propagationTruncated flag",
         "read-only aggregation and immutable output",
-        "no probability or confidence score"
+        "no probability or confidence score",
+        "explicit true/false/unknown truth values for scenario assertions",
+        "every unknown assertion references one or more source uncertainty IDs"
       ],
       "limitations": [
         "not a formal proof of downstream real-world effects",
@@ -636,11 +638,43 @@
         "resource analysis profile itself is not cryptographically signed",
         "observes and compensates propagation semantics are deferred"
       ],
-      "latest_workflow_run_id": "47534303704",
-      "latest_workflow_url": "https://github.com/Sayrus422/new/actions/runs/47534303704",
+      "latest_workflow_run_id": "47534737071",
+      "latest_workflow_url": "https://github.com/Sayrus422/new/actions/runs/47534737071",
       "latest_result": "success",
-      "latest_tests_passed": 204,
-      "status": "in_progress"
+      "latest_tests_passed": 208,
+      "status": "completed"
+    },
+    "intent_drift_radar": {
+      "design": "packages/neuro-weave-core/INTENT-DRIFT.md",
+      "research_reference": "research/neuro-weave-2050/NOVEL-MECHANISMS.md",
+      "status": "design_in_progress",
+      "implementation_started": false,
+      "proposed_fingerprints": [
+        "intent-contract",
+        "semantic-implementation",
+        "trace-backed-evidence"
+      ],
+      "proposed_statuses": [
+        "preserved",
+        "violated",
+        "unproven",
+        "out-of-scope"
+      ],
+      "proposed_drift_events": [
+        "criterion-change",
+        "dependency-change",
+        "relation-semantics-change",
+        "causal-witness-change",
+        "evidence-regression",
+        "constraint-regression",
+        "resource-regression",
+        "stale-evidence"
+      ],
+      "limitations": [
+        "not implemented",
+        "not experimentally evaluated",
+        "semantic equivalence rules require benchmark validation"
+      ]
     }
   },
   "phase_status": [
@@ -662,7 +696,7 @@
     {
       "phase_id": "NW-P3",
       "status": "in_progress",
-      "note": "NW-03-01—NW-03-06 завершены; NW-03-07 Uncertainty Surface находится в реализации и проходит инкрементальные проверки. Далее — NW-03-08 Intent Drift Radar."
+      "note": "NW-03-01—NW-03-07 завершены; NW-03-08 Intent Drift Radar находится на этапе архитектурного проектирования."
     },
     {
       "phase_id": "NW-P4",
@@ -959,20 +993,21 @@
     },
     {
       "task_id": "NW-03-07",
-      "status": "in_progress",
-      "evidence": "Uncertainty Surface 0.1 prototype: five epistemic states, trace-bound joins for simulations and Intent evidence, resource and constraint aggregation, direction-aware propagation, decision blockers, stale-source rejection and explicit traversal truncation. 204/204 CI tests pass; broader adversarial/contract review remains."
+      "status": "completed",
+      "evidence": "Uncertainty Surface 0.1 completed: typed unknown/indeterminate/unproven/conflicting/stale states; explicit true/false/unknown assertion truth; each unknown assertion references source uncertainty IDs; trace/result and evidence-event coherence; direction-aware propagation; stale-source handling; decision blockers; bounded traversal. CI run 47534737071: 208/208 tests passed."
     },
     {
       "task_id": "NW-03-08",
-      "status": "planned"
+      "status": "in_progress",
+      "evidence": "Architecture design documented in packages/neuro-weave-core/INTENT-DRIFT.md. Immutable baseline with separate Intent contract, semantic implementation and evidence fingerprints; stable-ID matching; causal-witness drift; preserved/violated/unproven/out-of-scope statuses. Implementation and experiments not started."
     }
   ],
   "current_focus": {
     "phase_id": "NW-P3",
-    "task_id": "NW-03-07",
-    "next_action": "Завершить adversarial review Uncertainty Surface: проверить stale joins, malformed source artifacts, multi-source deduplication, propagation direction and truncation, then stabilize output contract and tests.",
+    "task_id": "NW-03-08",
+    "next_action": "Проверить Intent Drift Radar design against existing model/history/impact/evidence contracts; определить exact baseline schema and semantic fingerprint boundaries before implementation.",
     "blocked_by": [],
-    "not_started_yet": "Intent Drift Radar остаётся задачей NW-03-08; NeuroWeave IR — следующий этап NW-P4."
+    "not_started_yet": "Intent Drift Radar implementation and experiments; after NW-P3, proceed to NeuroWeave IR in NW-P4."
   },
   "verification_log": [
     {
@@ -1193,6 +1228,15 @@
       "workflow_run_id": "47534303704",
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47534303704",
       "details": "Усилена проверка согласованности simulation result и immutable trace; evidence links проверяются по точным trace events; добавлены stale evidence handling, capability/constraint/resource propagation, decision blocker deduplication и explicit truncation. CI: 204/204 tests passed. NW-03-07 остаётся in progress."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "uncertainty_surface_completion",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47534737071",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47534737071",
+      "details": "Завершён Uncertainty Surface 0.1: пять эпистемических статусов, true/false/unknown assertions, source uncertainty IDs для unknown assertions, строгая trace/evidence coherence, resource/constraint joins, directed propagation и explicit truncation. CI: 208/208 tests passed."
     }
   ],
   "change_log": [
@@ -1532,6 +1576,21 @@
         "research/neuro-weave-2050/PROGRESS.json"
       ],
       "verification": "GitHub Actions run 47534303704: syntax check success, 204/204 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-03-07 завершена: Uncertainty Surface теперь публикует true/false/unknown для каждого assertion, а каждое unknown assertion связано с источниками неопределённости. Завершена проверка trace/result coherence, stale joins, cyclic propagation, deterministic IDs, resource causes and blocker deduplication. Начата архитектура NW-03-08 Intent Drift Radar.",
+      "files": [
+        "packages/neuro-weave-core/src/uncertainty.js",
+        "packages/neuro-weave-core/schema/neuro-weave-uncertainty-surface.schema.json",
+        "packages/neuro-weave-core/test/uncertainty.test.js",
+        "packages/neuro-weave-core/UNCERTAINTY.md",
+        "packages/neuro-weave-core/INTENT-DRIFT.md",
+        "research/neuro-weave-2050/NOVEL-MECHANISMS.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47534737071: syntax check success, 208/208 tests passed."
     }
   ],
   "status_vocabulary": {
