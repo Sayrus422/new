@@ -42,3 +42,5 @@ See [API.md](./API.md) for the stable export surface, method contracts, and erro
 The first analysis API is `analyzeReachability(model, { initialStateIds })`. It never infers initial states. Transition nodes that produce states must declare `properties.activation` as `any` (OR) or `all` (AND); unresolved semantics yield an `incomplete` result instead of false unreachable claims.
 
 Detailed assumptions and limits are in [REACHABILITY.md](./REACHABILITY.md).
+
+The next causal-analysis API is `analyzeCausalCycles(model)`; it reports SCCs and distinguishes bounded cycles, unverified termination declarations, missing policies, mixed policies, and invalid policies.
