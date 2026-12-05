@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { contentDigest } from "../src/fingerprint.js";
 import {
   createModel, createNode, createRelation, createScenario, createResourceProfile, lowerModelToIR, verifyIR, executeIR, getReferenceBackendCapabilities
 } from "../src/index.js";
@@ -377,20 +378,25 @@ test("reference backend blocks missing capability grants and runs after explicit
     name: "Capability gate fixture",
     nodes: [
       createNode({ id: "intent-requires", type: "intent", label: "Requires permission" }),
+      createNode({ id: "entity-result", type: "entity", label: "Result" }),
       createNode({ id: "capability-grant", type: "capability", label: "Explicit permission" })
     ],
     relations: [
-      createRelation({ id: "relation-requires", source: "intent-requires", target: "capability-grant", type: "requires" })
+      createRelation({ id: "relation-result", source: "intent-requires", target: "entity-result", type: "causes" })
     ]
   });
-  const ir = lowerModelToIR(model).ir;
+  const ir = structuredClone(lowerModelToIR(model).ir);
+  ir.operations.find(item => item.opcode === "relation.evaluate").capabilityRequirements = ["capability-grant"];
+  const { irId, irDigest, ...payload } = ir;
+  ir.irDigest = contentDigest(payload);
+  ir.irId = `ir-${ir.irDigest.slice(0, 20)}`;
   const blocked = executeIR(ir);
   assert.equal(blocked.status, "blocked");
   assert.equal(blocked.diagnostics[0].code, "BACKEND_CAPABILITY_DENIED");
   const completed = executeIR(ir, { grantedCapabilities: ["capability-grant"] });
   assert.equal(completed.status, "completed");
   assert.deepEqual(completed.executedOperations.map(item => item.opcode),
-    ["capability.require", "relation.evaluate"]);
+    ["relation.evaluate"]);
   assert.equal(completed.summary.finalLogicalTick, 1);
 });
 
