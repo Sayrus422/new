@@ -17,3 +17,7 @@ Run cargo test --manifest-path packages/neuro-weave-plugin-supervisor/Cargo.toml
 ## Windows backend status
 
 The Windows implementation plan is tracked in [WINDOWS-SANDBOX-DESIGN.md](../../research/neuro-weave-2050/WINDOWS-SANDBOX-DESIGN.md). It specifies AppContainer identity, explicit filesystem ACLs, Job Object limits, suspended launch-before-resume, bounded protocol pipes and a fail-closed admission gate. This is a design document only: no native Windows launcher is present and isolation_enforced must not be enabled by this crate until the Windows integration and adversarial tests pass.
+
+### Implemented WIN-02 foundation (CI pending)
+
+`src/appcontainer.rs` now creates a unique per-invocation AppContainer profile with an empty capability set and owns the returned SID/profile lifecycle through RAII. This is only the identity/profile primitive. It does not yet configure filesystem ACLs, build `STARTUPINFOEX`, launch a suspended process, assign the Job Object, or verify isolation. The backend remains unavailable for production admission.
