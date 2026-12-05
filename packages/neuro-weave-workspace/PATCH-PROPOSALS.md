@@ -29,6 +29,14 @@ Unknown fields, missing attribution, duplicate affected IDs, invalid operation s
 8. Application reruns preview against the exact current model/history, checks the base version, validates every semantic command, verifies that all structurally affected constraints are declared, and blocks affected constraint conflicts. Successful application returns a new model/history snapshot; the workspace replaces its active snapshot only after the explicit Apply action.
 9. The accepted operations are appended to model history with `ai-proposal` provenance. Existing history is not rewritten.
 
+## Evaluation benchmark
+
+`src/patch-evaluation.js` and `benchmark/patch-proposal-cases.js` provide a deterministic contract benchmark. Run it from the workspace package with `npm run benchmark:proposals`.
+
+The labelled corpus currently covers a useful node proposal, invalid relation semantics, an unknown update target, malformed proposal structure and a stale overlapping edit. Reported metrics include schema-valid share, useful proposal pass rate, invalid/ambiguous abstention, stale conflict detection, affected-constraint preservation and false-proposal rate.
+
+**Important limitation:** these are deterministic fixture/workflow metrics, not measurements of any language model's real-world quality. No model is connected to this benchmark yet. A model evaluation must feed actual model outputs into the same labelled cases and preserve provider/model/version metadata before making quality claims.
+
 ## Version conflicts and rebase
 
 `src/patch-conflicts.js` compares the proposal base version with the current model and validates the intervening append-only history suffix. It reports changed canonical IDs, proposal references, overlapping IDs, create-ID collisions and missing targets.
