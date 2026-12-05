@@ -934,7 +934,8 @@
     },
     {
       "task_id": "NW-04-05",
-      "status": "planned"
+      "status": "in_progress",
+      "evidence": "Implemented versioned content-addressed replay records, execution digests bound to IR/backend/options, strict envelope validation, full deterministic re-evaluation of the pure reference backend, and tamper/divergence tests. CI pending."
     },
     {
       "task_id": "NW-05-01",
@@ -1051,7 +1052,7 @@
   "current_focus": {
     "phase_id": "NW-P4",
     "task_id": "NW-04-05",
-    "next_action": "Design and implement deterministic execution replay for reference backend results: define a versioned replay envelope, bind exact IR/backend/options/grants identity, validate event sequence and provenance, and prove that replay reproduces the same execution digest without rerunning side effects.",
+    "next_action": "Run GitHub Actions for NW-04-05, inspect the complete syntax and unit-test results, fix any failures, and mark the replay task complete only after a green full suite.",
     "blocked_by": [],
     "not_started_yet": "Visual environment and broader opcode runtime remain after deterministic replay."
   },
@@ -1804,6 +1805,26 @@
         "research/neuro-weave-2050/PROGRESS.json"
       ],
       "verification": "GitHub Actions run 47541765654: syntax check passed; 253/253 tests passed. Reference backend remains side-effect-free and intentionally does not implement transition/effect execution."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-04-05 implementation started: added execution digests/config binding to reference results; added versioned neuro-weave/replay@0.1 envelopes, replay identity/digest validation and deterministic pure-profile reconstruction; added tests and replay specification. CI pending.",
+      "files": [
+        "packages/neuro-weave-core/src/reference-backend.js",
+        "packages/neuro-weave-core/src/replay.js",
+        "packages/neuro-weave-core/src/index.js",
+        "packages/neuro-weave-core/test/lowering.test.js",
+        "packages/neuro-weave-core/test/api.test.js",
+        "packages/neuro-weave-core/package.json",
+        "packages/neuro-weave-core/REPLAY.md",
+        "packages/neuro-weave-core/REFERENCE-BACKEND.md",
+        "packages/neuro-weave-core/API.md",
+        "packages/neuro-weave-core/IR.md",
+        "packages/neuro-weave-core/README.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "Pending GitHub Actions syntax check and full test suite; do not mark completed until green."
     }
   ],
   "status_vocabulary": {
