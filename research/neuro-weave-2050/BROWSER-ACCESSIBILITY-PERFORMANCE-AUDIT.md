@@ -10,7 +10,7 @@ Scope: CI-hosted Chromium smoke/E2E run; this is not a full WCAG conformance aud
 - Node.js: 22.23.5
 - Chromium: 161.0.8204.0 (headless)
 - GPU acceleration disabled by the smoke runner; results are not a GPU rendering benchmark.
-- Latest workflow: [47548872312](https://github.com/Sayrus422/new/actions/runs/47548872312); prior successful runs: [47548776795](https://github.com/Sayrus422/new/actions/runs/47548776795), [47548624469](https://github.com/Sayrus422/new/actions/runs/47548624469)
+- Latest workflow: [47549327692](https://github.com/Sayrus422/new/actions/runs/47549327692); prior successful runs: [47548872312](https://github.com/Sayrus422/new/actions/runs/47548872312), [47548776795](https://github.com/Sayrus422/new/actions/runs/47548776795), [47548624469](https://github.com/Sayrus422/new/actions/runs/47548624469)
 
 ## Verified browser behavior
 
@@ -21,6 +21,8 @@ Scope: CI-hosted Chromium smoke/E2E run; this is not a full WCAG conformance aud
 - Local save and startup restore work.
 - JSON export/import round-trip succeeds; a tampered project is rejected without replacing the active model.
 - Chromium native Tab navigation reaches the tested top-level controls: Export, Import, Add Node, Add Relation, Reset View, search, zoom controls and semantic field.
+- Native keyboard-only editor flow opens Add Node with Enter, moves through form fields with Tab, enters the label, submits with Enter, and restores focus to the invoking Add Node control.
+- Undo and Redo are activated with Enter; when Redo becomes disabled after replay, focus moves to the still-available Undo control.
 - A native keyboard `3` key event switches to the Causality lens.
 - Browser console/runtime errors: 0; failed network requests: 0.
 
@@ -28,13 +30,13 @@ Scope: CI-hosted Chromium smoke/E2E run; this is not a full WCAG conformance aud
 
 | Measurement | Result | Scope |
 |---|---:|---|
-| Graph import + first 1,000-item list readiness | 187.3 ms (latest); 175.6 ms; 246.2 ms | 1,000 nodes, 0 relations, World lens; three CI runs, not a stable benchmark |
+| Graph import + first 1,000-item list readiness | 177.0 ms (latest); 187.3 ms; 175.6 ms; 246.2 ms | 1,000 nodes, 0 relations, World lens; four CI runs, not a stable benchmark |
 | Mobile page horizontal overflow | none | 390 × 844 CSS-pixel viewport |
 | Tested footer text contrast | 4.84:1 | Footer foreground against body background only |
 | Browser runtime/console errors | 0 | Covered smoke path |
 | Failed network requests | 0 | Covered smoke path |
 
-These values are end-to-end file import/readiness measurements, not isolated canvas frame-times or sustained interaction benchmarks. The variation across three CI runs (175.6–246.2 ms) shows that this is only an initial smoke measurement. Do not extrapolate it to dense graphs, large relation sets, different hardware, or production builds.
+These values are end-to-end file import/readiness measurements, not isolated canvas frame-times or sustained interaction benchmarks. The variation across four CI runs (175.6–246.2 ms) shows that this is only an initial smoke measurement. Do not extrapolate it to dense graphs, large relation sets, different hardware, or production builds.
 
 ## Accessibility findings and remaining work
 
@@ -42,6 +44,7 @@ Verified in this smoke path:
 
 - Import file input remains in the keyboard focus order; it is visually clipped rather than removed with `display:none`.
 - Tested top-level controls are reachable through native Tab navigation.
+- The node editor can be completed using native Tab/Enter input; focus moves into the editor and returns to the invoking control after save. Undo/Redo are keyboard-operable, with focus moved to an enabled history action when the active action becomes disabled.
 - The canvas exposes a text alternative and keyboard hint; a separate canonical element list is available.
 - The edit status uses `role=status` and `aria-live=polite`.
 - Visible focus styling is defined in CSS.
@@ -49,7 +52,7 @@ Verified in this smoke path:
 
 Not yet verified; do not claim WCAG 2.2 AA conformance:
 
-- Keyboard-only completion of editor forms, import dialog, Undo/Redo and the full end-to-end task without DOM scripting.
+- Keyboard-only completion of the import file chooser and the entire project workflow without DOM scripting.
 - Screen-reader behavior with NVDA, JAWS, VoiceOver or equivalent assistive technology.
 - Contrast of every text, icon, disabled, hover, selected and focus state; the 4.84:1 result covers only the footer sample.
 - Full semantic audit of dynamically generated labels, error association, focus restoration and announcement quality.
@@ -57,4 +60,4 @@ Not yet verified; do not claim WCAG 2.2 AA conformance:
 
 ## Decision
 
-NW-05-07 remains `in_progress`. The Chromium E2E foundation and initial measurement are now CI-verified, but the outstanding keyboard workflow, assistive-technology, comprehensive contrast and broader graph-performance checks are still required before closure.
+NW-05-07 remains `in_progress`. The Chromium E2E foundation and initial measurement are now CI-verified, but real assistive-technology checks, comprehensive contrast coverage, keyboard-only file import, and broader graph-performance checks are still required before closure.
