@@ -1,0 +1,134 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import {
+  createModel, createNode, createRelation, createScenario, simulateScenario,
+  buildEvidenceMap, createIntentBaseline, validateIntentBaseline, analyzeIntentDrift,
+  NeuroWeaveError
+} from "../src/index.js";
+
+function fixture(version = 1) {
+  const model = createModel({
+    id: "drift-model", name: "Intent drift fixture", version,
+    nodes: [
+      createNode({ id: "intent-deliver", type: "intent", label: "Deliver a ready result", properties: {
+        acceptanceCriteria: [{ id: "criterion-ready", description: "The result reaches Ready.", required: true }]
+      } }),
+      createNode({ id: "service", type: "entity", label: "Delivery service", properties: { domain: "delivery" } }),
+      createNode({ id: "s0", type: "state", label: "Start" }),
+      createNode({ id: "s1", type: "state", label: "Ready" }),
+      createNode({ id: "t1", type: "transition", label: "Make ready", properties: { activation: "any" } })
+    ],
+    relations: [
+      createRelation({ id: "r-intent", source: "intent-deliver", target: "service", type: "causes" }),
+      createRelation({ id: "r1", source: "service", target: "s0", type: "causes" }),
+      createRelation({ id: "r2", source: "s0", target: "t1", type: "causes" }),
+      createRelation({ id: "r3", source: "t1", target: "s1", type: "causes", guard: { kind: "always" } })
+    ]
+  });
+  const scenario = createScenario({
+    id: "ready-scenario", modelId: model.id, title: "Reach Ready",
+    given: { initialStateIds: ["s0"], context: {} },
+    when: [{ stepId: "make-ready", kind: "request-transition", transitionId: "t1", atTick: 1 }],
+    then: [{ assertionId: "assert-ready", kind: "state-active", stateId: "s1" }]
+  });
+  const simulation = simulateScenario(model, scenario);
+  const evidenceMap = buildEvidenceMap(model, {
+    scenarios: [scenario], simulations: [simulation],
+    links: [{ linkId: "link-ready", intentId: "intent-deliver", criterionId: "criterion-ready",
+      scenarioId: scenario.id, assertionIds: ["assert-ready"] }]
+  });
+  return { model, scenario, simulation, evidenceMap };
+}
+
+test("publishes the normative Intent baseline and drift result schemas", async () => {
+  const baselineSchema = JSON.parse(await readFile(new URL("../schema/neuro-weave-intent-baseline.schema.json", import.meta.url), "utf8"));
+  const driftSchema = JSON.parse(await readFile(new URL("../schema/neuro-weave-intent-drift.schema.json", import.meta.url), "utf8"));
+  assert.equal(baselineSchema.properties.schema.const, "neuro-weave/intent-baseline@0.1");
+  assert.equal(driftSchema.properties.schema.const, "neuro-weave/intent-drift@0.1");
+  assert.deepEqual(driftSchema.properties.intents.items.properties.status.enum, ["preserved", "violated", "unproven", "out-of-scope"]);
+});
+
+test("creates immutable content-addressed baselines and validates their digest", () => {
+  const { model, evidenceMap } = fixture();
+  const baseline = createIntentBaseline(model, { evidenceMaps: [evidenceMap] });
+  assert.equal(validateIntentBaseline(baseline, model).valid, true);
+  assert.match(baseline.baselineId, /^ib-[a-f0-9]{20}$/);
+  assert.equal(Object.isFrozen(baseline), true);
+  const tampered = structuredClone(baseline);
+  tampered.intents[0].contract.criteria[0].description = "Changed without approval";
+  assert.equal(validateIntentBaseline(tampered).valid, false);
+});
+
+test("preserves an unchanged Intent when its required criterion remains evidence-covered", () => {
+  const { model, evidenceMap } = fixture();
+  const baseline = createIntentBaseline(model, { evidenceMaps: [evidenceMap] });
+  const result = analyzeIntentDrift(baseline, model, { evidenceMaps: [evidenceMap] });
+  assert.equal(result.status, "preserved");
+  assert.equal(result.intents[0].status, "preserved");
+  assert.equal(result.intents[0].criteria[0].status, "preserved");
+  assert.equal(Object.isFrozen(result), true);
+});
+
+test("detects relation guard changes even when the dependency path remains connected", () => {
+  const { model, evidenceMap } = fixture();
+  const baseline = createIntentBaseline(model, { evidenceMaps: [evidenceMap] });
+  const changed = structuredClone(model);
+  changed.version += 1;
+  changed.relations.find(item => item.id === "r3").guard = { kind: "requires-approval" };
+  const result = analyzeIntentDrift(baseline, changed);
+  assert.ok(result.events.some(item => item.type === "relation-semantics-changed" && item.elementId === "r3"));
+  assert.equal(result.intents[0].status, "unproven");
+});
+
+test("reports labels as presentation-only changes, not semantic drift", () => {
+  const { model } = fixture();
+  const baseline = createIntentBaseline(model);
+  const changed = structuredClone(model);
+  changed.nodes.find(item => item.id === "s1").label = "Completed";
+  const result = analyzeIntentDrift(baseline, changed);
+  assert.ok(result.events.some(item => item.type === "presentation-only-change" && item.elementId === "s1"));
+  assert.equal(result.intents[0].fingerprints.baselineSemantic, result.intents[0].fingerprints.currentSemantic);
+  assert.equal(result.intents[0].status, "unproven");
+});
+
+test("classifies unrelated model edits as out-of-scope when current required evidence remains covered", () => {
+  const first = fixture();
+  const baseline = createIntentBaseline(first.model, { evidenceMaps: [first.evidenceMap] });
+  const current = fixture(2);
+  current.model.nodes.push(createNode({ id: "unrelated", type: "entity", label: "Unrelated subsystem", properties: {} }));
+  const scenario = createScenario({
+    id: "ready-scenario", modelId: current.model.id, title: "Reach Ready",
+    given: { initialStateIds: ["s0"], context: {} },
+    when: [{ stepId: "make-ready", kind: "request-transition", transitionId: "t1", atTick: 1 }],
+    then: [{ assertionId: "assert-ready", kind: "state-active", stateId: "s1" }]
+  });
+  const simulation = simulateScenario(current.model, scenario);
+  const evidenceMap = buildEvidenceMap(current.model, {
+    scenarios: [scenario], simulations: [simulation],
+    links: [{ linkId: "link-ready", intentId: "intent-deliver", criterionId: "criterion-ready",
+      scenarioId: scenario.id, assertionIds: ["assert-ready"] }]
+  });
+  const result = analyzeIntentDrift(baseline, current.model, { evidenceMaps: [evidenceMap] });
+  assert.equal(result.intents[0].status, "out-of-scope");
+});
+
+test("marks missing current evidence unproven and required criterion removal violated", () => {
+  const { model } = fixture();
+  const baseline = createIntentBaseline(model);
+  assert.equal(analyzeIntentDrift(baseline, model).intents[0].status, "unproven");
+  const changed = structuredClone(model);
+  changed.version += 1;
+  changed.nodes.find(item => item.id === "intent-deliver").properties.acceptanceCriteria = [];
+  assert.throws(() => analyzeIntentDrift(baseline, changed), error =>
+    error instanceof NeuroWeaveError && error.code === "INTENT_DRIFT_CRITERIA_MISSING");
+});
+
+test("rejects a baseline from a different model lineage", () => {
+  const { model } = fixture();
+  const baseline = createIntentBaseline(model);
+  const other = structuredClone(model);
+  other.id = "different-model";
+  assert.throws(() => analyzeIntentDrift(baseline, other), error =>
+    error instanceof NeuroWeaveError && error.code === "INTENT_DRIFT_MODEL_MISMATCH");
+});
