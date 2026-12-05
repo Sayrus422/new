@@ -268,10 +268,12 @@
         {
           "id": "NW-02-04",
           "title": "Реализовать impact analysis для изменяемого узла/связи",
-          "status": "planned",
+          "status": "completed",
           "deliverable": "Impact analysis API",
           "acceptance": [
-            "Возвращаются затронутые downstream-элементы, ограничения и наблюдения с объяснением зависимости."
+            "Возвращаются затронутые downstream-элементы, ограничения и наблюдения с объяснением зависимости.",
+            "Impact report distinguishes direct seeds, downstream dependencies, affected constraints and observations.",
+            "Each affected item has a reason and the relevant relation IDs are included in the impact set."
           ]
         },
         {
