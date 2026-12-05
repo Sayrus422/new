@@ -592,11 +592,19 @@
         {
           "id": "NW-05-01",
           "title": "Спроектировать UX архитектуру пяти синхронизированных линз",
-          "status": "planned",
-          "deliverable": "UX specification и wireframes",
+          "status": "completed",
+          "deliverable": "research/neuro-weave-2050/VISUAL-ENVIRONMENT-UX.md",
           "acceptance": [
-            "Переключение линз не создаёт независимые и расходящиеся модели."
-          ]
+            "Пять линз описаны как проекции одной canonical model; независимые семантические хранилища запрещены.",
+            "Lens Relay сохраняет canonical element IDs и объясняет отсутствие/выход элемента за scope активной линзы.",
+            "Общее состояние selection/modelVersion/command state отделено от локального camera/filter/layout state.",
+            "Редактирование проходит через version-checked commands, validation и append-only history.",
+            "Для каждой линзы определены визуальная грамматика, основной вопрос и допустимый фокус редактирования.",
+            "Wireframes описывают workspace shell и все пять проекций.",
+            "Определены keyboard/accessibility contracts и non-graph alternatives.",
+            "Presentation/layout metadata изолированы от model digest и compiler semantics."
+          ],
+          "verification": "UX specification reviewed against canonical model, IR, history, validation, reference backend and replay contracts. Documentation-only task; no frontend implementation claimed."
         },
         {
           "id": "NW-05-02",
