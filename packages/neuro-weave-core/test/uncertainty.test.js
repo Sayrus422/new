@@ -88,6 +88,7 @@ test("classifies explicitly unknown resource provenance separately from interval
   const surface = buildUncertaintySurface(model, { scenarios: [scenario], simulations: [simulation], resourceAnalyses: [analysis] });
   assert.ok(surface.uncertainties.some(item => item.status === "unknown" && item.subject.id === "cpu"));
   assert.ok(surface.uncertainties.some(item => item.status === "unproven" && item.originCode === "RESOURCE_COVERAGE_UNPROVEN"));
+  assert.ok(surface.propagation.some(item => item.relationType === "causes" && item.toNodeId === "s1"));
   assert.equal(surface.decisionBlockers.some(item => item.kind === "resource-budget"), true);
 });
 test("represents explicit required-path contradictions as conflicting, not indeterminate", () => {
@@ -206,4 +207,13 @@ test("propagates a conflicting constraint through its blocks relation", () => {
   const root = surface.uncertainties.find(item => item.status === "conflicting");
   assert.ok(surface.propagation.some(item => item.uncertaintyId === root.uncertaintyId && item.relationType === "blocks" && item.toNodeId === "t1"));
   assert.ok(surface.propagation.some(item => item.uncertaintyId === root.uncertaintyId && item.relationType === "causes" && item.toNodeId === "s1"));
+});
+
+test("deduplicates repeated decision blockers from duplicate evidence maps", () => {
+  const { model, scenario, simulation } = fixture();
+  const evidence = buildEvidenceMap(model, { scenarios: [scenario], simulations: [simulation], links: [] });
+  const surface = buildUncertaintySurface(model, {
+    scenarios: [scenario], simulations: [simulation], evidenceMaps: [evidence, evidence]
+  });
+  assert.equal(surface.decisionBlockers.filter(item => item.kind === "intent-criterion" && item.criterionId === "criterion-done").length, 1);
 });
