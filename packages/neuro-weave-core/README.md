@@ -68,3 +68,5 @@ Proposal generation and review boundaries are documented in [REMEDIATION.md](./R
 Scenario contracts now use `createScenario` and `validateScenario` with explicit Given initial states, ordered When transition requests, Then assertions, and logical tick limits. The schema and semantics are documented in [SCENARIOS.md](./SCENARIOS.md).
 
 Scenario authoring rules are documented in [SCENARIOS.md](./SCENARIOS.md).
+
+The first simulation runtime is `simulateScenario(model, scenario)`. It executes only declared transition requests against in-memory state sets, uses logical ticks, and performs no external side effects. See [SIMULATION.md](./SIMULATION.md).
