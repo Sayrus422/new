@@ -21,7 +21,7 @@ Runtime dependencies: none
 | `analyzeCausalCycles(model)` | Finds strongly connected causal components and classifies declared cycle policies without claiming termination proofs. |
 | `analyzeCausalCycles(model)` | Finds strongly connected causal components and classifies declared cycle policies without claiming termination proofs. |
   
-Reachability diagnostic codes: `INITIAL_STATES_REQUIRED`, `INITIAL_STATES_INVALID`, `INITIAL_STATE_NOT_FOUND`, `TRANSITION_INPUTS_UNDEFINED`, `TRANSITION_ACTIVATION_UNDEFINED`. The result includes `analysisKind: "structural"`; it does not evaluate guards, effects, timers, or runtime capabilities.
+Reachability diagnostic codes: `INITIAL_STATES_REQUIRED`, `INITIAL_STATES_INVALID`, `INITIAL_STATE_NOT_FOUND`, `TRANSITION_INPUTS_UNDEFINED`, `TRANSITION_ACTIVATION_UNDEFINED`. Cycle-analysis diagnostic codes: `CYCLE_POLICY_MISSING`, `CYCLE_POLICY_MIXED`, `CYCLE_POLICY_INVALID`, `CYCLE_TERMINATION_UNVERIFIED`. The result includes `analysisKind: "structural"`; it does not evaluate guards, effects, timers, or runtime capabilities.
 | `createMigrationRegistry(options?)` | Creates an isolated directed migration registry. |
 | `MigrationError` | Error class with stable `code` and `details`. |
 | `createModelHistory(input)` | Creates an immutable `neuro-weave/history@0.1` envelope. |
