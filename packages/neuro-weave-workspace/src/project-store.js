@@ -34,6 +34,7 @@ function timestamp(value){
   const date=new Date(value);return Number.isFinite(date.getTime())&&date.toISOString()===value;
 }
 function equal(left,right){return canonical(left)===canonical(right)}
+function equalModel(left,right){const a=clone(left),b=clone(right);a.nodes.sort((x,y)=>x.id.localeCompare(y.id));b.nodes.sort((x,y)=>x.id.localeCompare(y.id));a.relations.sort((x,y)=>x.id.localeCompare(y.id));b.relations.sort((x,y)=>x.id.localeCompare(y.id));return equal(a,b)}
 function locate(collection,id){return collection.findIndex(item=>item.id===id)}
 function decodePointerSegment(value){if(/~(?![01])/.test(value))fail("PROJECT_HISTORY_PATH_INVALID","History path has an invalid JSON Pointer escape.");return value.replace(/~1/g,"/").replace(/~0/g,"~")}
 function targetFor(model,change){
@@ -90,7 +91,7 @@ function verifyHistoryModel(model,history){
     const stepValidation=validateModel(replayed);
     if(!stepValidation.valid)fail("PROJECT_HISTORY_STEP_INVALID","A historical model version is invalid.",{eventId:event.eventId,issues:stepValidation.issues});
   }
-  if(!equal(replayed,model))fail("PROJECT_HISTORY_FINAL_MISMATCH","Replaying the event chain does not reconstruct the supplied final model.");
+  if(!equalModel(replayed,model))fail("PROJECT_HISTORY_FINAL_MISMATCH","Replaying the event chain does not reconstruct the supplied final model.");
   return {initialVersion:initial.version,eventCount:history.events.length};
 }
 function validateEnvelopeShape(envelope){
