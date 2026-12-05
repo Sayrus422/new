@@ -175,7 +175,9 @@
                 "nw.state-ref",
                 "nw.transition-ref",
                 "nw.constraint-ref",
-                "nw.capability-ref"
+                "nw.capability-ref",
+                "nw.intent-ref",
+                "nw.observation-ref"
               ]
             },
             "kind": {
@@ -600,7 +602,8 @@
             "assert.evaluate",
             "observation.record",
             "diagnostic.emit",
-            "effect.propose"
+            "effect.propose",
+            "relation.evaluate"
           ]
         },
         "inputs": {
@@ -714,6 +717,18 @@
           "items": {
             "$ref": "#/$defs/temporalPolicyBinding"
           }
+        },
+        "relationType": {
+          "enum": [
+            "causes",
+            "permits",
+            "requires",
+            "blocks",
+            "transforms",
+            "observes",
+            "compensates",
+            "depends-on"
+          ]
         }
       }
     },
