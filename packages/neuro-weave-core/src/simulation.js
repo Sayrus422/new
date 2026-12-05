@@ -2,8 +2,44 @@ import { validateScenario } from "./scenario.js";
 import { validateModel } from "./validator.js";
 import { createDiagnostic } from "./diagnostics.js";
 import { createExecutionTrace } from "./trace.js";
+import { contentDigest } from "./fingerprint.js";
 
 function sorted(values) { return [...values].sort((a, b) => a.localeCompare(b)); }
+function isRecord(value) {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
+function validateCheckpoint(checkpoint, model, scenario) {
+  if (!isRecord(checkpoint) || checkpoint.schema !== "neuro-weave/checkpoint@0.1") return false;
+  const { checkpointDigest, ...payload } = checkpoint;
+  if (typeof checkpointDigest !== "string" || checkpointDigest !== contentDigest(payload)) return false;
+  if (checkpoint.modelDigest !== contentDigest(model) ||
+      checkpoint.simulationVersion !== "neuro-weave/simulation@0.1" ||
+      !Array.isArray(checkpoint.initialStateIds) ||
+      JSON.stringify(sorted(checkpoint.initialStateIds)) !== JSON.stringify(sorted(scenario.given.initialStateIds))) return false;
+  if (!Array.isArray(checkpoint.prefixSteps) || !Array.isArray(checkpoint.prefixStepIds) ||
+      checkpoint.prefixSteps.length !== checkpoint.prefixStepIds.length ||
+      checkpoint.prefixStepIds.some((id, index) => id !== checkpoint.prefixSteps[index]?.stepId) ||
+      checkpoint.prefixSteps.length > scenario.when.length ||
+      contentDigest(checkpoint.prefixSteps) !== contentDigest(scenario.when.slice(0, checkpoint.prefixSteps.length))) return false;
+  const expectedPrefix = contentDigest({
+    modelDigest: checkpoint.modelDigest,
+    simulationVersion: checkpoint.simulationVersion,
+    initialStateIds: sorted(checkpoint.initialStateIds),
+    prefixSteps: checkpoint.prefixSteps
+  });
+  if (checkpoint.prefixFingerprint !== expectedPrefix) return false;
+  if (!Array.isArray(checkpoint.activeStateIds) || checkpoint.activeStateIds.some(id => typeof id !== "string") ||
+      !isRecord(checkpoint.stateActivationTicks) || !isRecord(checkpoint.transitionActivationTicks) ||
+      !Array.isArray(checkpoint.diagnosticTicks) || !Array.isArray(checkpoint.prefixStepResults) ||
+      checkpoint.prefixStepResults.length !== checkpoint.prefixSteps.length ||
+      !Array.isArray(checkpoint.prefixDiagnostics) || !Array.isArray(checkpoint.uncertainTransitions) ||
+      !Array.isArray(checkpoint.traceEventIds) || !Number.isInteger(checkpoint.logicalTick) || checkpoint.logicalTick < 0) return false;
+  if (checkpoint.prefixStepResults.some((step, index) => step?.stepId !== checkpoint.prefixStepIds[index])) return false;
+  if (checkpoint.uncertainTransitions.some(item => !isRecord(item) || typeof item.transitionId !== "string" || !Array.isArray(item.entries))) return false;
+  return true;
+}
 function diagnostic(code, severity, explanation, affectedIds = [], relationIds = [], remediation = "Review the scenario request and model transition topology.") {
   return createDiagnostic({
     code, severity, explanation, affectedIds,
@@ -25,7 +61,7 @@ function invalidResult(issues) {
   };
 }
 
-export function simulateScenario(model, scenario) {
+export function simulateScenario(model, scenario, options = {}) {
   const modelValidation = validateModel(model);
   if (!modelValidation.valid) {
     return invalidResult(modelValidation.issues.map(item => diagnostic(
@@ -36,6 +72,13 @@ export function simulateScenario(model, scenario) {
   }
   const scenarioValidation = validateScenario(scenario, model);
   if (!scenarioValidation.valid) return invalidResult(scenarioValidation.issues);
+  if (!isRecord(options) || Object.keys(options).some(key => key !== "checkpoint")) {
+    return invalidResult([diagnostic("SIMULATION_OPTIONS_INVALID", "error", "Simulation options may contain only a validated checkpoint.")]);
+  }
+  const checkpoint = options.checkpoint ?? null;
+  if (checkpoint !== null && !validateCheckpoint(checkpoint, model, scenario)) {
+    return invalidResult([diagnostic("SIMULATION_CHECKPOINT_INVALID", "error", "Checkpoint identity, prefix, digest, or state snapshot does not match this model/scenario.")]);
+  }
 
   const nodesById = new Map(model.nodes.map(node => [node.id, node]));
   const causes = model.relations.filter(relation => relation.type === "causes");
@@ -50,14 +93,21 @@ export function simulateScenario(model, scenario) {
     ).sort((a, b) => a.id.localeCompare(b.id)));
   }
 
-  const activeStates = new Set(scenario.given.initialStateIds);
-  const stateActivationTicks = new Map(scenario.given.initialStateIds.map(id => [id, 0]));
-  const transitionActivationTicks = new Map();
-  const diagnosticTicks = [];
-  const stepResults = [];
-  const diagnostics = [];
-  const uncertainTransitions = new Map();
-  let finalLogicalTick = 0;
+  const activeStates = new Set(checkpoint?.activeStateIds ?? scenario.given.initialStateIds);
+  const stateActivationTicks = new Map(checkpoint
+    ? Object.entries(checkpoint.stateActivationTicks)
+    : scenario.given.initialStateIds.map(id => [id, 0]));
+  const transitionActivationTicks = new Map(checkpoint
+    ? Object.entries(checkpoint.transitionActivationTicks).map(([id, ticks]) => [id, [...ticks]])
+    : []);
+  const diagnosticTicks = checkpoint ? structuredClone(checkpoint.diagnosticTicks) : [];
+  const stepResults = checkpoint ? structuredClone(checkpoint.prefixStepResults) : [];
+  const diagnostics = checkpoint ? structuredClone(checkpoint.prefixDiagnostics) : [];
+  const uncertainTransitions = new Map(checkpoint
+    ? checkpoint.uncertainTransitions.map(item => [item.transitionId, structuredClone(item.entries)])
+    : []);
+  let finalLogicalTick = checkpoint?.logicalTick ?? 0;
+  const startIndex = checkpoint?.prefixSteps.length ?? 0;
 
   function recordDiagnostic(item, tick) {
     diagnostics.push(item);
@@ -78,7 +128,7 @@ export function simulateScenario(model, scenario) {
     return item;
   }
 
-  for (let sequence = 0; sequence < scenario.when.length; sequence += 1) {
+  for (let sequence = startIndex; sequence < scenario.when.length; sequence += 1) {
     const request = scenario.when[sequence];
     finalLogicalTick = Math.max(finalLogicalTick, request.atTick);
     const transition = nodesById.get(request.transitionId);
@@ -327,12 +377,14 @@ export function simulateScenario(model, scenario) {
     transitionActivationTicks: transitionTicks,
     assertionResults,
     diagnostics,
+    reusedPrefixStepCount: startIndex,
     summary: {
       requestCount: stepResults.length,
       activatedCount,
       blockedCount,
       indeterminateCount,
-      finalLogicalTick
+      finalLogicalTick,
+      reusedPrefixStepCount: startIndex
     }
   };
   return { ...simulationResult, trace: createExecutionTrace(model, scenario, simulationResult) };
