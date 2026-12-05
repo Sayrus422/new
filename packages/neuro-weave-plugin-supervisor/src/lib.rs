@@ -272,8 +272,12 @@ mod tests {
     }
 
     fn command() -> PluginCommand {
+        #[cfg(windows)]
+        let executable = r"C:\\neuro-weave\\plugin-host.exe";
+        #[cfg(not(windows))]
+        let executable = "/opt/neuro-weave/plugin-host";
         PluginCommand {
-            executable: "/opt/neuro-weave/plugin-host".into(),
+            executable: executable.into(),
             args: vec![],
             stdin: vec![],
         }
