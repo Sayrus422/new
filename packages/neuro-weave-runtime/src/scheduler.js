@@ -17,7 +17,7 @@ function resolveLimits(input={}){
  const limits={...DEFAULT_LIMITS,...input};
  for(const [key,value] of Object.entries(limits))if(!Number.isInteger(value)||value<0)throw new TypeError(key+" must be a non-negative integer.");
  for(const key of ["maxOperations","maxConcurrent","maxDurationMs","maxMemoryBytes","maxCpuUnits"])if(limits[key]<1)throw new TypeError(key+" must be positive.");
- if(limits.maxConcurrent>32||limits.maxOperations>10000||limits.maxRetriesPerOperation>5||limits.maxTotalRetries>100)throw new TypeError("Scheduler limit exceeds the hard safety ceiling.");
+ if(limits.maxConcurrent>32||limits.maxOperations>10000||limits.maxDurationMs>300000||limits.maxRetriesPerOperation>5||limits.maxTotalRetries>100||limits.maxMemoryBytes>4294967296||limits.maxCpuUnits>32)throw new TypeError("Scheduler limit exceeds the hard safety ceiling.");
  return limits;
 }
 function hasCycle(tasks){
