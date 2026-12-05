@@ -97,7 +97,9 @@ test("allows data removal only with an explicit JSON Pointer diagnostic", async 
     }
   });
   const result = await registry.migrate(fixture, targetSchema);
-  assert.ok(result.diagnostics.some(item => item.code === "DATA_REMOVED"));
+  const removal = result.diagnostics.find(item => item.code === "DATA_REMOVED");
+  assert.ok(removal);
+  assert.deepEqual(removal.migration, { from: sourceSchema, to: targetSchema });
   assert.equal("legacyExtension" in result.model, false);
 });
 
