@@ -170,12 +170,21 @@ export function buildEvidenceMap(model, { scenarios, simulations, links } = {}) 
         for (const assertionId of link.assertionIds) {
           const assertion = assertionById.get(assertionId);
           const traceEvent = traceEvents.find(event => event.assertionId === assertionId);
-          if (!assertion || !traceEvent || traceEvent.details?.status !== assertion.status) {
+          if (!assertion || !traceEvent) {
             complete = false;
             diagnostics.push(diagnostic(
               "EVIDENCE_ASSERTION_MISSING", "warning",
               `Evidence link ${link.linkId} references an assertion without a matching result and trace event.`,
               [intent.id, criterion.id, link.scenarioId, assertionId]
+            ));
+            continue;
+          }
+          if (traceEvent.details?.status !== assertion.status) {
+            complete = false;
+            diagnostics.push(diagnostic(
+              "EVIDENCE_ASSERTION_TRACE_MISMATCH", "error",
+              `Assertion ${assertionId} result status does not match its immutable trace event.`,
+              [intent.id, criterion.id, link.scenarioId, assertionId, traceEvent.eventId]
             ));
             continue;
           }
