@@ -513,7 +513,7 @@
         {
           "id": "NW-04-03",
           "title": "Добавить IR verifier",
-          "status": "in_progress",
+          "status": "completed",
           "deliverable": "Standalone fail-closed IR 0.1 semantic verifier with deterministic diagnostics, content identity checks and executable-readiness gating.",
           "acceptance": [
             "Проверяются IR schema/version, envelope fields, source model/scenario references, content digest and content-addressed IR identity.",
@@ -531,7 +531,8 @@
             "packages/neuro-weave-core/API.md",
             "packages/neuro-weave-core/IR.md",
             "packages/neuro-weave-core/README.md"
-          ]
+          ],
+          "verification": "GitHub Actions run 47540614700: syntax check passed; 247/247 tests passed. Verifier is semantic/structural and does not claim complete JSON Schema Draft 2020-12 validation."
         },
         {
           "id": "NW-04-04",
