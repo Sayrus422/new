@@ -28,13 +28,15 @@ test("returns alternative shortest paths in deterministic relation-ID order", ()
   assert.deepEqual(result.alternatives.map(item => item.relationIds), [["r-ac", "r-cd"]]);
   assert.equal(result.searchSummary.shortestPathCount, 2);
 });
-test("does not include longer routes among shortest-path alternatives", () => {
+test("returns only equal-length shortest alternatives, not longer routes", () => {
   const result = explainCausalPath(pathModel(), { from: "a", to: "e" });
-  assert.equal(result.alternatives.length, 0);
+  assert.equal(result.alternatives.length, 1);
+  assert.deepEqual(result.alternatives[0].relationIds, ["r-ac", "r-cd", "r-de"]);
+  assert.equal(result.path.relationIds.length, 3);
 });
 test("applies the relation type filter without conflating dependency with causation", () => {
   const model = pathModel();
-  model.relations[0].type = "depends-on";
+  for (const relation of model.relations) relation.type = "depends-on";
   const causalOnly = explainCausalPath(model, { from: "a", to: "e" });
   const withDependency = explainCausalPath(model, { from: "a", to: "e", relationTypes: ["causes", "depends-on"] });
   assert.equal(causalOnly.status, "not-found");
