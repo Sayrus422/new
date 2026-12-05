@@ -1,7 +1,7 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "PROGRESS",
-  "document_version": "1.4.2",
+  "document_version": "1.4.3",
   "schema_version": "neuro-weave/progress@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
@@ -1023,7 +1023,7 @@
     {
       "task_id": "NW-07-04",
       "status": "in_progress",
-      "evidence": "packages/neuro-weave-plugin-sdk/src/manifest.js; schema/plugin-manifest.schema.json; tests; README. GitHub Actions run 47555029988 success on code HEAD 7ec6eda: plugin-sdk 10/10, runtime 26/26, workspace 65/65, core 256/256, Chromium browser E2E success. Implemented strict manifest and operation contracts, fail-closed publisher/signature/revocation/API/runtime admission gates, host-mediated exact-scope capability request context and resource budget checks. No actual WASI engine or OS process supervisor yet; production plugin admission requires a trusted independently enforced runtime resolver and remains unavailable by default."
+      "evidence": "packages/neuro-weave-plugin-sdk/src/manifest.js; schema/plugin-manifest.schema.json; tests; README. GitHub Actions run 47555029988 success on code HEAD 7ec6eda: plugin-sdk 10/10, runtime 26/26, workspace 65/65, core 256/256, Chromium browser E2E success. Implemented strict manifest and operation contracts, fail-closed publisher/signature/revocation/API/runtime admission gates, host-mediated exact-scope capability request context and resource budget checks. No actual WASI engine or OS process supervisor yet; production plugin admission requires a trusted independently enforced runtime resolver and remains unavailable by default. Added research/neuro-weave-2050/PLUGIN-RUNTIME-ADR.md selecting embedded Wasmtime 51.0.1 with separate restricted runner process, custom host imports and explicit fuel/memory/deadline/OS-policy gates. ADR is a design decision only; Rust runner and OS sandbox remain unimplemented."
     },
     {
       "task_id": "NW-07-05",
@@ -1072,7 +1072,7 @@
   "current_focus": {
     "phase_id": "NW-P7",
     "task_id": "NW-07-04",
-    "next_action": "Implement a real isolated plugin runtime, not a JavaScript-only facade. Evaluate and select a concrete WASI runtime integration with enforceable fuel, memory, wall-clock and import allowlist, or an OS-supervised process adapter with restricted identity, filesystem/network deny-by-default, hard kill and resource controls. Bind admission to measured runtime capabilities, then add adversarial tests proving no filesystem/network/process escape and that cancellation/deadlines terminate execution. Until that exists, keep production admission fail-closed.",
+    "next_action": "Implement the Rust Wasmtime plugin-runner based on PLUGIN-RUNTIME-ADR.md. Start with a minimal embedded Wasmtime host that exposes only explicit NeuroWeave imports (no WASI filesystem/network/process imports), enforces fuel and Store memory limits, validates bounded JSON host requests and rejects unknown imports. Add WAT fixtures for valid execution, undeclared imports, oversized memory and infinite loops. Then add the separate OS-restricted supervisor process; do not mark production isolation complete until hard termination and OS policy are exercised on supported platforms.",
     "blocked_by": []
   },
   "verification_log": [
@@ -2358,6 +2358,16 @@
         "research/neuro-weave-2050/PROGRESS.json"
       ],
       "verification": "GitHub Actions run 47555029988 success: plugin-sdk 10/10, runtime 26/26, workspace 65/65, core 256/256, browser E2E success. Actual WASI engine/process supervisor remains unimplemented."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "Исследован официальный Wasmtime security/embedding contract и создан PLUGIN-RUNTIME-ADR.md: выбран embedded Wasmtime 51.0.1 с отдельным ограниченным runner process, custom host imports, no ambient WASI by default, fuel/memory/deadline/output limits and OS-level deny-by-default policy. CLI rejected for production custom-host contract because it only wires WASI imports and fails on unknown imports. Implementation pending.",
+      "files": [
+        "research/neuro-weave-2050/PLUGIN-RUNTIME-ADR.md",
+        "research/neuro-weave-2050/PROGRESS.json",
+        "research/neuro-weave-2050/ROADMAP.json"
+      ],
+      "verification": "Architecture decision based on official Wasmtime security, CLI, embedding, fuel and release documentation. No runtime code or sandbox implementation claimed."
     }
   ],
   "status_vocabulary": {
