@@ -1,5 +1,6 @@
 export { createModel, createNode, createRelation, modelVocabulary } from "./model.js";
 export { NeuroWeaveError } from "./errors.js";
+export { createDiagnostic, normalizeDiagnostic, validateDiagnostic } from "./diagnostics.js";
 export { validateModel } from "./validator.js";
 export { createMigrationRegistry, MigrationError } from "./migrations.js";
 export { createModelHistory, createModelEvent, appendModelEvent, validateModelHistory, HistoryError } from "./history.js";
