@@ -1,6 +1,7 @@
 import { validateScenario } from "./scenario.js";
 import { validateModel } from "./validator.js";
 import { createDiagnostic } from "./diagnostics.js";
+import { createExecutionTrace } from "./trace.js";
 
 function sorted(values) { return [...values].sort((a, b) => a.localeCompare(b)); }
 function diagnostic(code, severity, explanation, affectedIds = [], relationIds = [], remediation = "Review the scenario request and model transition topology.") {
@@ -312,7 +313,7 @@ export function simulateScenario(model, scenario) {
   const transitionTicks = Object.fromEntries(sorted(transitionActivationTicks.keys()).map(id => [id, transitionActivationTicks.get(id)]));
   const hasFailure = assertionResults.some(item => item.status === "failed");
   const hasIndeterminate = assertionResults.some(item => item.status === "indeterminate") || indeterminateCount > 0;
-  return {
+  const simulationResult = {
     status: hasFailure ? "failed" : hasIndeterminate ? "indeterminate" : "passed",
     analysisKind: "deterministic-scenario-simulation",
     simulationVersion: "neuro-weave/simulation@0.1",
@@ -334,4 +335,5 @@ export function simulateScenario(model, scenario) {
       finalLogicalTick
     }
   };
+  return { ...simulationResult, trace: createExecutionTrace(model, scenario, simulationResult) };
 }
