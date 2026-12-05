@@ -22,6 +22,7 @@ Runtime dependencies: none
 | `explainCausalPath(model, options)` | Returns a shortest directed path, ordered relation/node details, deterministic shortest alternatives, and selection rationale. |
 | `analyzeImpact(model, options)` | Computes downstream node, constraint, and observation impact for one changed node or relation. |
 | `analyzeConstraintConflicts(model)` | Checks supported constraint kinds against structural paths and explicit block relations; guarded blocks remain unresolved. |
+| `analyzeConstraintConflicts(model)` | Checks supported constraint kinds against structural paths and explicit block relations; guarded blocks remain unresolved. |
   
 Impact-analysis error codes: `IMPACT_TARGET_INVALID`, `IMPACT_RELATION_TYPES_INVALID`, `IMPACT_OPTIONS_INVALID`, `IMPACT_NODE_NOT_FOUND`, `IMPACT_RELATION_NOT_FOUND`.
   
