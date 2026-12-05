@@ -839,11 +839,17 @@
         {
           "id": "NW-07-03",
           "title": "Определить идемпотентность, компенсации и обработку частичных отказов",
-          "status": "in_progress",
-          "deliverable": "Effect/retry semantics",
+          "status": "completed",
+          "deliverable": "packages/neuro-weave-runtime/src/effect-journal.js; packages/neuro-weave-runtime/test/effect-journal.test.js; research/neuro-weave-2050/EFFECT-JOURNAL.md",
           "acceptance": [
-            "Повтор не создаёт неучтённых дубликатов; компенсации явно моделируются."
-          ]
+            "An execution-scoped idempotency key binds a stable operation ID and SHA-256 canonical fingerprint over operation payload, effect class, dependencies and compensation descriptor; reusing the key with changed inputs is rejected.",
+            "A duplicate request returns the existing operation record; a committed duplicate returns its original result without appending or executing a second logical effect.",
+            "The append-only event state machine distinguishes planned, reserved, started, committed, confirmed-not-applied failed, unknown, compensation-required, compensating, compensated and compensation-failed.",
+            "Automatic retry is permitted only after an explicitly confirmed not-applied retryable failure, with an increasing attempt number; unknown or partial outcomes are never replayed automatically.",
+            "Compensation is represented by a typed descriptor and planned in reverse dependency order; unknown outcomes and committed effects without a compensation descriptor block automatic compensation.",
+            "Unknown outcomes require human reconciliation with an evidence reference. Documentation explicitly disclaims distributed exactly-once and durable-storage guarantees."
+          ],
+          "verification": "GitHub Actions run 47554386648 success on code HEAD 000de9f: runtime 26/26, workspace 65/65, core 256/256, Chromium browser E2E success. Tests cover duplicate committed result, fingerprint conflicts (including dependencies/compensation), confirmed-not-applied retry, unknown reconciliation, partial failure, reverse dependency compensation, irreversible no-compensation block, journal summary and tamper/link validation. Current journal is immutable in-memory only; durable storage and signed audit remain NW-07-05."
         },
         {
           "id": "NW-07-04",
