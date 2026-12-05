@@ -20,7 +20,7 @@ test("keeps the Four-Rail operation contracts independent", async () => {
   const value = await schema();
   const operation = value.$defs.operation;
   for (const field of ["inputs", "outputs", "executionDependencies", "causalInputs", "causalOutputs",
-    "guard", "effect", "temporalPolicy", "capabilityRequirements", "resourceRequirements",
+    "guards", "effects", "temporalPolicies", "capabilityRequirements", "resourceRequirements",
     "evidenceObligations", "sourceRefs", "observability"]) {
     assert.ok(operation.required.includes(field), `Missing required operation rail/contract: ${field}`);
     assert.ok(Object.hasOwn(operation.properties, field), `Missing operation property: ${field}`);
@@ -30,12 +30,14 @@ test("keeps the Four-Rail operation contracts independent", async () => {
 
 test("preserves unresolved semantics instead of assigning permissive defaults", async () => {
   const value = await schema();
-  const guardVariants = value.$defs.guard.oneOf;
-  const effectVariants = value.$defs.effect.oneOf;
-  const temporalVariants = value.$defs.temporalPolicy.oneOf;
+  const guardVariants = value.$defs.guardBinding.oneOf;
+  const effectVariants = value.$defs.effectBinding.oneOf;
+  const temporalVariants = value.$defs.temporalPolicyBinding.oneOf;
   assert.ok(guardVariants.some(item => item.properties?.status?.const === "unresolved"));
   assert.ok(effectVariants.some(item => item.properties?.status?.const === "unresolved"));
   assert.ok(temporalVariants.some(item => item.properties?.status?.const === "unresolved"));
+  assert.ok(guardVariants.some(item => item.properties?.status?.const === "absent"));
+  assert.ok(effectVariants.some(item => item.properties?.status?.const === "absent"));
 });
 
 test("requires explicit resource units and unknown-value provenance", async () => {
