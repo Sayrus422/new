@@ -1,0 +1,12 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { createModel, createNode, createRelation, validateModel } from "../src/index.js";
+const schema = JSON.parse(await readFile(new URL("../schema/neuro-weave-model.schema.json", import.meta.url), "utf8"));
+const sample = () => createModel({id:"schema-test",name:"Schema test",nodes:[createNode({id:"goal",type:"intent",label:"Complete task"}),createNode({id:"task",type:"transition",label:"Run task"})],relations:[createRelation({id:"r1",source:"goal",target:"task",type:"permits"})]});
+test("declares JSON Schema Draft 2020-12 and model 0.1",()=>{assert.equal(schema.$schema,"https://json-schema.org/draft/2020-12/schema");assert.equal(schema.properties.schema.const,"neuro-weave/model@0.1");assert.equal(schema.additionalProperties,false);assert.deepEqual(schema.required,["schema","id","name","version","nodes","relations","metadata"]);});
+test("enumerates the public node and relation vocabularies",()=>{assert.deepEqual(schema.$defs.nodeType.enum,["intent","entity","state","transition","constraint","observation","capability"]);assert.deepEqual(schema.$defs.relationType.enum,["causes","permits","requires","blocks","transforms","observes","compensates","depends-on"]);});
+test("defines closed node and relation objects",()=>{assert.equal(schema.$defs.node.additionalProperties,false);assert.equal(schema.$defs.relation.additionalProperties,false);assert.deepEqual(schema.$defs.relation.required,["id","source","target","type","guard","effect","scope","temporalPolicy","provenance"]);});
+test("defines all supported constraint variants",()=>{const v=schema.$defs.node.allOf[0].then.properties.properties.oneOf;assert.deepEqual(v.map(x=>x.properties.kind.const),["requires-causal-path","requires-capability","max-retries"]);});
+test("existing model API remains accepted by semantic validator",()=>assert.equal(validateModel(sample()).valid,true));
+test("semantic validator rejects an unsupported schema identifier",()=>{const model=sample();model.schema="neuro-weave/model@0.2";assert.equal(validateModel(model).valid,false);});
