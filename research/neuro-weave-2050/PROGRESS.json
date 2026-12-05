@@ -1,19 +1,19 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "PROGRESS",
-  "document_version": "1.0.4",
+  "document_version": "1.0.5",
   "schema_version": "neuro-weave/progress@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
   "baseline_commit": "5ab8a99c2ebf8a804007f984ce8dfb28eb116832",
   "last_updated": "2026-12-05",
   "overall_status": "in_progress",
-  "overall_completion_percent": 29,
+  "overall_completion_percent": 31,
   "calculation": {
     "method": "completed_tasks / total_tasks * 100",
-    "completed_tasks": 17,
+    "completed_tasks": 18,
     "total_tasks": 59,
-    "percent_exact": 28.81,
+    "percent_exact": 30.51,
     "note": "Подсчёт ведётся по всем задачам ROADMAP.json; этапы и задачи без подтверждённых результатов не засчитываются."
   },
   "baseline_evidence": {
@@ -122,6 +122,35 @@
         "stable model validation issue codes",
         "API export contract tests"
       ]
+    },
+    "reachability": {
+      "module": "packages/neuro-weave-core/src/reachability.js",
+      "tests": "packages/neuro-weave-core/test/reachability.test.js",
+      "documentation": [
+        "packages/neuro-weave-core/REACHABILITY.md",
+        "packages/neuro-weave-core/API.md"
+      ],
+      "api": "analyzeReachability(model, { initialStateIds })",
+      "analysis_kind": "structural",
+      "semantics": {
+        "transition_activation_any": "OR: at least one source state must be reachable",
+        "transition_activation_all": "AND: every source state must be reachable"
+      },
+      "statuses": [
+        "indeterminate",
+        "invalid",
+        "incomplete",
+        "complete"
+      ],
+      "workflow_run_id": "47525805183",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47525805183",
+      "result": "success",
+      "tests_passed": 60,
+      "limitations": [
+        "guards and effects are not evaluated",
+        "no runtime or probabilistic execution claims",
+        "full causal path explanations are deferred to NW-02-03"
+      ]
     }
   },
   "phase_status": [
@@ -138,7 +167,7 @@
     {
       "phase_id": "NW-P2",
       "status": "in_progress",
-      "note": "Начат Causal Intelligence Engine. Следующая задача — достижимость и недостижимые состояния с явным описанием начальных состояний."
+      "note": "NW-02-01 завершена: структурная достижимость реализована с явными начальными состояниями и AND/OR activation policy. Далее — SCC и классификация циклов."
     },
     {
       "phase_id": "NW-P3",
@@ -253,7 +282,8 @@
     },
     {
       "task_id": "NW-02-01",
-      "status": "planned"
+      "status": "completed",
+      "evidence": "packages/neuro-weave-core/src/reachability.js; test/reachability.test.js; REACHABILITY.md; API.md; GitHub Actions run 47525805183 success (60/60 tests)."
     },
     {
       "task_id": "NW-02-02",
@@ -422,10 +452,10 @@
   ],
   "current_focus": {
     "phase_id": "NW-P2",
-    "task_id": "NW-02-01",
-    "next_action": "Спроектировать и реализовать анализ достижимости для явно заданных начальных состояний и переходов; без стартового множества не классифицировать состояния как недостижимые.",
+    "task_id": "NW-02-02",
+    "next_action": "Реализовать алгоритм компонент сильной связности (SCC) и классификацию циклов с учётом явной bounded repetition/termination policy; не считать любой цикл бесконечным исполнением.",
     "blocked_by": [],
-    "not_started_yet": "Simulation Engine, NeuroWeave IR, runtime и визуальная среда следуют после причинного анализатора."
+    "not_started_yet": "Path explanations, impact analysis, constraint conflict analyzer и remediation proposals остаются следующими задачами Causal Intelligence Engine."
   },
   "verification_log": [
     {
@@ -484,6 +514,15 @@
       "workflow_run_id": "47525403822",
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47525403822",
       "details": "Зафиксирован публичный ESM export surface и API.md; введён NeuroWeaveError, MigrationError/HistoryError наследуются от него; factory/graph errors имеют стабильные codes; validator согласован с основным schema contract и защищён от malformed collection members. GitHub Actions: 51/51 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "structural_reachability_analysis",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47525805183",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47525805183",
+      "details": "Добавлен analyzeReachability с явным initialStateIds, структурной моделью state->transition->state, activation any/all, fixed-point closure, deterministic sorted outputs, blocked transition explanations and state traces. Отсутствие start set даёт indeterminate; неполная семантика перехода даёт incomplete без ложных unreachable claims. CI: 60/60 tests passed."
     }
   ],
   "change_log": [
@@ -569,6 +608,19 @@
         "packages/neuro-weave-core/src/model.js",
         "packages/neuro-weave-core/src/graph.js",
         "packages/neuro-weave-core/src/validator.js",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-02-01 завершена: добавлен структурный анализ достижимости по явно заданным начальным состояниям.",
+      "files": [
+        "packages/neuro-weave-core/src/reachability.js",
+        "packages/neuro-weave-core/test/reachability.test.js",
+        "packages/neuro-weave-core/REACHABILITY.md",
+        "packages/neuro-weave-core/API.md",
+        "packages/neuro-weave-core/README.md",
         "research/neuro-weave-2050/ROADMAP.json",
         "research/neuro-weave-2050/PROGRESS.json"
       ]
