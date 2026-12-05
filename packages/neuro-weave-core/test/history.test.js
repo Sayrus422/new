@@ -76,6 +76,15 @@ test("rejects duplicate event IDs", () => {
   const second = event({ eventId: "evt-001", sequence: 2, baseVersion: 5, modelVersion: 6, occurredAt: "2026-12-05T10:00:01.000Z", previousEventId: "evt-001" });
   assert.throws(() => appendModelEvent(first, second), error => error.code === "HISTORY_EVENT_DUPLICATE");
 });
+test("rejects missing required event fields and unknown event properties", () => {
+  const value = event();
+  delete value.previousEventId;
+  assert.throws(() => createModelEvent(value), error => error.code === "HISTORY_EVENT_SHAPE_INVALID");
+  assert.throws(() => event({ unexpected: true }), error => error.code === "HISTORY_EVENT_SHAPE_INVALID");
+});
+test("requires change paths to be JSON Pointers", () => {
+  assert.throws(() => event({ changes: [{ targetId: "x", path: "label", operation: "add", after: "New" }] }), error => error.code === "HISTORY_CHANGE_INVALID");
+});
 test("rejects unknown history envelope fields", () => {
   const tampered = { ...history(), unexpected: true };
   assert.equal(validateModelHistory(tampered).issues[0].code, "HISTORY_FIELD_UNKNOWN");
