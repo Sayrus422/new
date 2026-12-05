@@ -10,7 +10,7 @@ Scope: CI-hosted Chromium smoke/E2E run; this is not a full WCAG conformance aud
 - Node.js: 22.23.5
 - Chromium: 161.0.8204.0 (headless)
 - GPU acceleration disabled by the smoke runner; results are not a GPU rendering benchmark.
-- Latest benchmark workflow: [47549737935](https://github.com/Sayrus422/new/actions/runs/47549737935); prior successful runs: [47549627979](https://github.com/Sayrus422/new/actions/runs/47549627979), [47549528419](https://github.com/Sayrus422/new/actions/runs/47549528419), [47549327692](https://github.com/Sayrus422/new/actions/runs/47549327692)
+- Latest accessibility workflow: [47550122928](https://github.com/Sayrus422/new/actions/runs/47550122928); prior successful runs: [47550049639](https://github.com/Sayrus422/new/actions/runs/47550049639), [47549832958](https://github.com/Sayrus422/new/actions/runs/47549832958), [47549737935](https://github.com/Sayrus422/new/actions/runs/47549737935)
 
 ## Verified browser behavior
 
@@ -34,7 +34,9 @@ Scope: CI-hosted Chromium smoke/E2E run; this is not a full WCAG conformance aud
 | Relation-bearing graph readiness | 230.7–346.7 ms | 250 nodes, 500 relations, 750 listed elements; three CI runs |
 | Dense relation-bearing graph readiness | 469.6–681.7 ms | 1,000 nodes, 2,000 relations, 3,000 listed elements; three CI runs |
 | Mobile page horizontal overflow | none | 390 × 844 CSS-pixel viewport |
-| Tested footer text contrast | 4.84:1 | Footer foreground against body background only |
+| Tested footer text contrast | 4.84:1 | Footer foreground against body background |
+| Visible text contrast scan | 4.84:1 minimum; 0 failures | 57 rendered text-bearing elements in the tested default state; computed foreground and nearest opaque ancestor background |
+| Named interactive controls | 19/19 | Buttons, form controls, canvas and tested ARIA interactive roles; 0 unnamed controls |
 | Browser runtime/console errors | 0 | Covered smoke path |
 | Failed network requests | 0 | Covered smoke path |
 
@@ -56,11 +58,12 @@ Not yet verified; do not claim WCAG 2.2 AA conformance:
 
 - Keyboard-only completion of the import file chooser and the entire project workflow without DOM scripting.
 - Screen-reader behavior with NVDA, JAWS, VoiceOver or equivalent assistive technology.
-- Contrast of every text, icon, disabled, hover, selected and focus state; the 4.84:1 result covers only the footer sample.
+- Contrast of every text, icon, disabled, hover, selected and focus state; the automated scan covers 57 text-bearing elements in the tested default state and uses a nearest-opaque-ancestor background heuristic. It is not a full WCAG contrast engine.
 - Full semantic audit of dynamically generated labels, error association, focus restoration and announcement quality.
+- Browser/OS-native file chooser keyboard navigation; the current import smoke still supplies the selected file through DevTools.
 - Responsive layouts beyond the single 390 × 844 viewport.
 - More repeated performance samples, denser and varied edge distributions, and sustained pan/zoom/render frame-time under load.
 
 ## Decision
 
-NW-05-07 remains `in_progress`. The Chromium E2E foundation and initial measurement are now CI-verified, but real assistive-technology checks, comprehensive contrast coverage, keyboard-only file import, and repeatable stress/per-frame graph-performance checks are still required before closure.
+NW-05-07 remains `in_progress`. The Chromium E2E foundation and initial measurement are now CI-verified, but real assistive-technology checks, focus/hover/disabled contrast states, native file chooser interaction, and repeatable stress/per-frame graph-performance checks are still required before closure.
