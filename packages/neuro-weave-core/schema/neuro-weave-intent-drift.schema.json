@@ -1,0 +1,250 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vornexis.dev/neuro-weave/schema/intent-drift-0.1.json",
+  "title": "NeuroWeave Intent Drift Result 0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "baselineId",
+    "modelRef",
+    "status",
+    "intents",
+    "events",
+    "summary"
+  ],
+  "properties": {
+    "schema": {
+      "const": "neuro-weave/intent-drift@0.1"
+    },
+    "baselineId": {
+      "type": "string",
+      "pattern": "^ib-[a-f0-9]{20}$"
+    },
+    "modelRef": {
+      "$ref": "#/$defs/modelRef"
+    },
+    "status": {
+      "enum": [
+        "preserved",
+        "violated",
+        "unproven",
+        "out-of-scope"
+      ]
+    },
+    "intents": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/intentResult"
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/event"
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "intentCount",
+        "preserved",
+        "violated",
+        "unproven",
+        "outOfScope",
+        "eventCount"
+      ],
+      "properties": {
+        "intentCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "preserved": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "violated": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unproven": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "outOfScope": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "eventCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  },
+  "$defs": {
+    "modelRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "schema",
+        "version",
+        "digest"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "schema": {
+          "const": "neuro-weave/model@0.1"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "nullableDigest": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "fingerprints": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "baselineContract",
+        "currentContract",
+        "baselineSemantic",
+        "currentSemantic",
+        "baselinePresentation",
+        "currentPresentation",
+        "baselineEvidence",
+        "currentEvidence"
+      ],
+      "properties": {
+        "baselineContract": {
+          "$ref": "#/$defs/nullableDigest"
+        },
+        "currentContract": {
+          "$ref": "#/$defs/nullableDigest"
+        },
+        "baselineSemantic": {
+          "$ref": "#/$defs/nullableDigest"
+        },
+        "currentSemantic": {
+          "$ref": "#/$defs/nullableDigest"
+        },
+        "baselinePresentation": {
+          "$ref": "#/$defs/nullableDigest"
+        },
+        "currentPresentation": {
+          "$ref": "#/$defs/nullableDigest"
+        },
+        "baselineEvidence": {
+          "$ref": "#/$defs/nullableDigest"
+        },
+        "currentEvidence": {
+          "$ref": "#/$defs/nullableDigest"
+        }
+      }
+    },
+    "criterionResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "criterionId",
+        "required",
+        "baseline",
+        "status"
+      ],
+      "properties": {
+        "criterionId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "baseline": {
+          "type": "boolean"
+        },
+        "status": {
+          "enum": [
+            "preserved",
+            "violated",
+            "unproven"
+          ]
+        }
+      }
+    },
+    "intentResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "intentId",
+        "status",
+        "fingerprints",
+        "criteria",
+        "eventTypes"
+      ],
+      "properties": {
+        "intentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "enum": [
+            "preserved",
+            "violated",
+            "unproven",
+            "out-of-scope"
+          ]
+        },
+        "fingerprints": {
+          "$ref": "#/$defs/fingerprints"
+        },
+        "criteria": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/criterionResult"
+          }
+        },
+        "eventTypes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "event": {
+      "type": "object",
+      "required": [
+        "type",
+        "intentId"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "intentId": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}
