@@ -26,17 +26,6 @@ use crate::PluginCommand;
 struct OwnedHandle(HANDLE);
 
 impl OwnedHandle {
-    fn new(handle: HANDLE, label: &'static str) -> io::Result<Self> {
-        if handle.is_null() {
-            Err(io::Error::new(
-                io::ErrorKind::Other,
-                format!("CreateProcessW returned a null {label} handle"),
-            ))
-        } else {
-            Ok(Self(handle))
-        }
-    }
-
     fn raw(&self) -> HANDLE {
         self.0
     }
@@ -58,6 +47,19 @@ pub struct WindowsSandboxProcess {
     _job: WindowsJobObject,
     _identity: AppContainerIdentity,
     process: OwnedHandle,
+}
+
+impl Drop for WindowsSandboxProcess {
+    fn drop(&mut self) {
+        // Ensure the process has exited before AppContainerIdentity is dropped
+        // and attempts to remove its per-invocation profile.
+        // SAFETY: process is a valid owned handle; a failed terminate normally
+        // means it has already exited, and the wait then returns immediately.
+        unsafe {
+            TerminateProcess(self.process.raw(), 1);
+            WaitForSingleObject(self.process.raw(), INFINITE);
+        }
+    }
 }
 
 impl WindowsSandboxProcess {
@@ -137,18 +139,26 @@ impl WindowsSandboxProcess {
             return Err(io::Error::last_os_error());
         }
 
-        let process = OwnedHandle::new(process_info.hProcess, "process")?;
-        let thread = match OwnedHandle::new(process_info.hThread, "primary thread") {
-            Ok(handle) => handle,
-            Err(error) => {
-                // SAFETY: process is the newly created suspended child.
+        if process_info.hProcess.is_null() || process_info.hThread.is_null() {
+            if !process_info.hProcess.is_null() {
+                // SAFETY: this is the newly created suspended child handle.
                 unsafe {
-                    TerminateProcess(process.raw(), 1);
-                    WaitForSingleObject(process.raw(), INFINITE);
+                    TerminateProcess(process_info.hProcess, 1);
+                    WaitForSingleObject(process_info.hProcess, INFINITE);
+                    CloseHandle(process_info.hProcess);
                 }
-                return Err(error);
             }
-        };
+            if !process_info.hThread.is_null() {
+                // SAFETY: this is the primary thread handle returned by CreateProcessW.
+                unsafe { CloseHandle(process_info.hThread) };
+            }
+            return Err(io::Error::new(
+                io::ErrorKind::Other,
+                "CreateProcessW succeeded without returning both process handles",
+            ));
+        }
+        let process = OwnedHandle(process_info.hProcess);
+        let thread = OwnedHandle(process_info.hThread);
 
         if let Err(error) = job.assign_process(process.raw()) {
             // Never resume a child that could not be placed in its Job Object.
