@@ -87,7 +87,7 @@ test("rejects simulation from another model version and invalid trace", () => {
   const { model, scenario, simulation } = fixture();
   const stale = { ...simulation, modelVersion: model.version + 1 };
   const map = buildEvidenceMap(model, { scenarios: [scenario], simulations: [stale], links });
-  assert.equal(map.status, "unproven");
+  assert.equal(map.status, "invalid");
   assert.ok(map.diagnostics.some(item => item.code === "EVIDENCE_SIMULATION_SOURCE_MISMATCH"));
 });
 test("missing assertion reference is diagnosed and remains unproven", () => {
@@ -96,6 +96,12 @@ test("missing assertion reference is diagnosed and remains unproven", () => {
   const map = buildEvidenceMap(model, { scenarios: [scenario], simulations: [simulation], links: badLinks });
   assert.equal(map.status, "unproven");
   assert.ok(map.diagnostics.some(item => item.code === "EVIDENCE_ASSERTION_MISSING"));
+});
+test("malformed null links are diagnosed without throwing", () => {
+  const { model, scenario, simulation } = fixture();
+  const map = buildEvidenceMap(model, { scenarios: [scenario], simulations: [simulation], links: [null] });
+  assert.equal(map.status, "invalid");
+  assert.ok(map.diagnostics.some(item => item.code === "EVIDENCE_LINK_INVALID"));
 });
 test("optional criteria do not inflate required coverage denominator", () => {
   const { model, scenario, simulation } = fixture();
@@ -108,5 +114,6 @@ test("duplicate parallel evidence links are rejected as invalid diagnostics", ()
   const { model, scenario, simulation } = fixture();
   const duplicate = [...links, { ...links[0], linkId: "duplicate-link" }];
   const map = buildEvidenceMap(model, { scenarios: [scenario], simulations: [simulation], links: duplicate });
-  assert.ok(map.diagnostics.some(item => item.code === "EVIDENCE_LINK_INVALID"));
+  assert.equal(map.status, "invalid");
+  assert.ok(map.diagnostics.some(item => item.code === "EVIDENCE_LINK_DUPLICATE"));
 });
