@@ -82,7 +82,16 @@ function semanticRegion(model, intentId) {
 function evidenceForIntent(evidenceMaps, intentId, criteria) {
   const mapByIntent = new Map();
   for (const map of evidenceMaps) {
-    if (!isRecord(map) || map.schema !== "neuro-weave/evidence-map@0.1" || !Array.isArray(map.intents)) {
+    if (!isRecord(map) || map.schema !== "neuro-weave/evidence-map@0.1" ||
+        !["covered", "failed", "indeterminate", "unproven", "invalid"].includes(map.status) ||
+        !Array.isArray(map.intents) || map.intents.some(entry =>
+          !isRecord(entry) || !nonEmpty(entry.intentId) ||
+          !["covered", "failed", "indeterminate", "unproven"].includes(entry.status) ||
+          !Array.isArray(entry.criteria) || entry.criteria.some(criterion =>
+            !isRecord(criterion) || !nonEmpty(criterion.criterionId) ||
+            !["covered", "failed", "indeterminate", "unproven"].includes(criterion.status) ||
+            typeof criterion.required !== "boolean" || !Array.isArray(criterion.evidence))
+        )) {
       fail("INTENT_DRIFT_EVIDENCE_INVALID", "Evidence maps must satisfy neuro-weave/evidence-map@0.1.");
     }
     for (const entry of map.intents) {
@@ -109,7 +118,11 @@ function evidenceForIntent(evidenceMaps, intentId, criteria) {
 function resourceEvidence(resourceAnalyses, intentId, nodeIds) {
   return resourceAnalyses.flatMap(analysis => {
     if (!isRecord(analysis) || analysis.schema !== "neuro-weave/resource-analysis@0.1" ||
-        !Array.isArray(analysis.resources)) {
+        !Array.isArray(analysis.resources) || analysis.resources.some(resource =>
+          !isRecord(resource) || !nonEmpty(resource.resourceId) ||
+          !["within", "exceeded", "indeterminate", "unproven", "not-applicable"].includes(resource.status) ||
+          (resource.coveredTransitionIds !== undefined && !Array.isArray(resource.coveredTransitionIds)) ||
+          (resource.uncoveredTransitionIds !== undefined && !Array.isArray(resource.uncoveredTransitionIds)))) {
       fail("INTENT_DRIFT_RESOURCE_INVALID", "Resource analyses must satisfy neuro-weave/resource-analysis@0.1.");
     }
     return analysis.resources.filter(resource =>
@@ -164,8 +177,30 @@ function baselinePayload(baseline) {
 function validBaseline(baseline) {
   if (!isRecord(baseline) || baseline.schema !== BASELINE_SCHEMA ||
       !nonEmpty(baseline.baselineId) || !isRecord(baseline.modelRef) ||
-      !Array.isArray(baseline.intents) || !nonEmpty(baseline.baselineDigest)) return false;
+      !nonEmpty(baseline.modelRef.id) || baseline.modelRef.schema !== "neuro-weave/model@0.1" ||
+      !Number.isInteger(baseline.modelRef.version) || baseline.modelRef.version < 1 ||
+      !/^[a-f0-9]{64}$/.test(baseline.modelRef.digest ?? "") ||
+      !Array.isArray(baseline.intents) || baseline.intents.length === 0 ||
+      !nonEmpty(baseline.baselineDigest)) return false;
   try {
+    const ids = new Set();
+    for (const item of baseline.intents) {
+      if (!isRecord(item) || !nonEmpty(item.intentId) || ids.has(item.intentId) ||
+          item.contract?.intentId !== item.intentId || !Array.isArray(item.contract.criteria) ||
+          !Array.isArray(item.semantic?.nodeIds) || !Array.isArray(item.semantic?.nodes) ||
+          !Array.isArray(item.semantic?.relations) || !Array.isArray(item.semantic?.presentation) ||
+          !isRecord(item.evidence) || !Array.isArray(item.evidence.criteria) ||
+          !Array.isArray(item.evidence.resources) || !isRecord(item.fingerprints)) return false;
+      ids.add(item.intentId);
+      if (item.fingerprints.contract !== contentDigest(item.contract) ||
+          item.fingerprints.semantic !== contentDigest({
+            nodeIds: item.semantic.nodeIds, nodes: item.semantic.nodes, relations: item.semantic.relations
+          }) ||
+          item.fingerprints.presentation !== contentDigest(item.semantic.presentation) ||
+          item.fingerprints.evidence !== contentDigest({
+            mapStatus: item.evidence.mapStatus, criteria: item.evidence.criteria, resources: item.evidence.resources
+          })) return false;
+    }
     return contentDigest(baselinePayload(baseline)) === baseline.baselineDigest &&
       baseline.baselineId === `ib-${baseline.baselineDigest.slice(0, 20)}`;
   } catch { return false; }
@@ -255,6 +290,11 @@ export function analyzeIntentDrift(baseline, currentModel, { evidenceMaps = [], 
   if (!modelValidation.valid) fail("INTENT_DRIFT_MODEL_INVALID", "Current model failed validation.", { issues: modelValidation.issues });
   if (baseline.modelRef.id !== currentModel.id || baseline.modelRef.schema !== currentModel.schema) {
     fail("INTENT_DRIFT_MODEL_MISMATCH", "Current model must belong to the baseline model lineage.", { expected: baseline.modelRef.id, received: currentModel.id });
+  }
+  if (currentModel.version < baseline.modelRef.version) {
+    fail("INTENT_DRIFT_MODEL_REVISION_REGRESSION", "Current model revision cannot be older than the baseline revision.", {
+      baselineVersion: baseline.modelRef.version, currentVersion: currentModel.version
+    });
   }
   validateEvidenceInputs(evidenceMaps, resourceAnalyses, currentModel);
   const currentIntents = new Map(currentModel.nodes.filter(node => node.type === "intent").map(intent => [
