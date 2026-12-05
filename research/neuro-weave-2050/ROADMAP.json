@@ -682,10 +682,17 @@
         {
           "id": "NW-05-06",
           "title": "Реализовать импорт, экспорт и сохранение проектов",
-          "status": "planned",
-          "deliverable": "Project persistence",
+          "status": "in_progress",
+          "deliverable": "Versioned neuro-weave/project@0.1 envelope with canonical model/history integrity digest, reversible event-chain consistency verification, browser JSON import/export and local project save/load.",
           "acceptance": [
-            "Экспорт соответствует schema; импорт невалидных данных безопасно отклоняется."
+            "Project envelope uses an explicit schema identifier and format version; unknown envelope fields and unsupported versions are rejected.",
+            "Envelope includes canonical model, matching append-only history and optional separate workspace presentation state.",
+            "SHA-256 integrity digest covers canonical model and history plus envelope schema/version; presentation state is excluded from canonical model fingerprinting.",
+            "Import verifies digest, model schema/semantics, history chain, model/history identity/version and reconstructs history changes to prove the final model matches.",
+            "Malformed, tampered, inconsistent or unsupported multi-change history is rejected atomically before replacing the active workspace.",
+            "Export/import round-trips model and history without loss; optional workspace state is separately validated against model identity/version.",
+            "Browser UI supports JSON export, JSON import and durable local project save/load with clear failure feedback.",
+            "Tests cover round-trip, tampering, malformed fields, schema/version mismatch, stale model/history, history/model divergence and presentation-state separation."
           ]
         },
         {
