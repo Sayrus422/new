@@ -491,11 +491,24 @@
         {
           "id": "NW-04-02",
           "title": "Реализовать lowering из модели в IR",
-          "status": "in_progress",
-          "deliverable": "Model-to-IR lowering compiler: deterministic, fail-closed conversion from validated canonical model into Four-Rail IR with source maps and diagnostics.",
+          "status": "completed",
+          "deliverable": "Initial deterministic, fail-closed model-to-IR lowering compiler with Four-Rail preservation, source maps, scenario/resource overlays and structured diagnostics.",
           "acceptance": [
-            "Невалидная модель не компилируется; diagnostics ссылаются на исходные ID."
-          ]
+            "Невалидная модель, сценарий или resource profile не компилируется; diagnostics ссылаются на исходные ID.",
+            "Четыре независимые полосы IR сохраняются: typed dataflow, execution dependencies, causal bindings и evidence/provenance.",
+            "Каждая IR operation имеет source-map запись; все executionDependencies и entrypoints ссылаются на существующие operation IDs.",
+            "Идентификаторы IR и операций детерминированы для неизменных входных данных; входная модель не мутируется.",
+            "Неподдерживаемые guards, effects, temporal policies и неизвестные resource bounds остаются unresolved/analysis-only и не становятся исполняемой семантикой.",
+            "Предел операций и неизвестные параметры lowering отклоняются с диагностикой; частичный IR не возвращается при ошибке."
+          ],
+          "evidence": [
+            "packages/neuro-weave-core/src/lowering.js",
+            "packages/neuro-weave-core/test/lowering.test.js",
+            "packages/neuro-weave-core/API.md",
+            "packages/neuro-weave-core/IR.md",
+            "packages/neuro-weave-core/README.md"
+          ],
+          "verification": "GitHub Actions run 47539378663: syntax check passed; 240/240 tests passed. Includes source-map completeness, execution dependency and entrypoint reference integrity tests."
         },
         {
           "id": "NW-04-03",
