@@ -636,10 +636,10 @@
         "resource analysis profile itself is not cryptographically signed",
         "observes and compensates propagation semantics are deferred"
       ],
-      "latest_workflow_run_id": "47534026917",
-      "latest_workflow_url": "https://github.com/Sayrus422/new/actions/runs/47534026917",
+      "latest_workflow_run_id": "47534303704",
+      "latest_workflow_url": "https://github.com/Sayrus422/new/actions/runs/47534303704",
       "latest_result": "success",
-      "latest_tests_passed": 203,
+      "latest_tests_passed": 204,
       "status": "in_progress"
     }
   },
@@ -960,7 +960,7 @@
     {
       "task_id": "NW-03-07",
       "status": "in_progress",
-      "evidence": "Uncertainty Surface 0.1 prototype implemented: five distinct epistemic states, trace-bound joins for simulations and Intent evidence, resource and constraint aggregation, direction-aware propagation, decision blockers, stale-source rejection and explicit traversal truncation. Broader adversarial/contract review remains."
+      "evidence": "Uncertainty Surface 0.1 prototype: five epistemic states, trace-bound joins for simulations and Intent evidence, resource and constraint aggregation, direction-aware propagation, decision blockers, stale-source rejection and explicit traversal truncation. 204/204 CI tests pass; broader adversarial/contract review remains."
     },
     {
       "task_id": "NW-03-08",
@@ -1184,6 +1184,15 @@
       "workflow_run_id": "47534026917",
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47534026917",
       "details": "Uncertainty Surface 0.1 prototype: five epistemic states, source joins, trace/result consistency, direction-aware propagation, resource/evidence/constraint aggregation and bounded traversal. CI: 203/203 tests passed. NW-03-07 remains in progress."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "uncertainty_surface_hardening",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47534303704",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47534303704",
+      "details": "Усилена проверка согласованности simulation result и immutable trace; evidence links проверяются по точным trace events; добавлены stale evidence handling, capability/constraint/resource propagation, decision blocker deduplication и explicit truncation. CI: 204/204 tests passed. NW-03-07 остаётся in progress."
     }
   ],
   "change_log": [
@@ -1510,6 +1519,19 @@
         "research/neuro-weave-2050/PROGRESS.json"
       ],
       "verification": "GitHub Actions run 47534026917: syntax check success, 203/203 tests passed. Task remains in progress."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "Усилен Uncertainty Surface: недоверенные simulation result поля сверяются с immutable trace; Intent evidence принимается только при совпадении текущего traceId и assertion-evaluated event; неизвестные ресурсные значения и неполное покрытие представлены отдельными причинами; добавлены распространение через requires/blocks и дедупликация decision blockers.",
+      "files": [
+        "packages/neuro-weave-core/src/uncertainty.js",
+        "packages/neuro-weave-core/test/uncertainty.test.js",
+        "packages/neuro-weave-core/UNCERTAINTY.md",
+        "research/neuro-weave-2050/NOVEL-MECHANISMS.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47534303704: syntax check success, 204/204 tests passed."
     }
   ],
   "status_vocabulary": {
