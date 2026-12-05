@@ -52,3 +52,5 @@ The path explanation API is `explainCausalPath(model, { from, to, relationTypes,
 Detailed path selection, alternative limits, and interpretation boundaries are in [PATHS.md](./PATHS.md).
 
 The impact analysis API is `analyzeImpact(model, { nodeId })` or `analyzeImpact(model, { relationId })`; it traces downstream dependency relations and separately reports affected constraints and observations.
+
+Detailed traversal rules and interpretation limits are in [IMPACT.md](./IMPACT.md).
