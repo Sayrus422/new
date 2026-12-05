@@ -1,19 +1,19 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "PROGRESS",
-  "document_version": "1.0.1",
+  "document_version": "1.0.2",
   "schema_version": "neuro-weave/progress@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
   "baseline_commit": "5ab8a99c2ebf8a804007f984ce8dfb28eb116832",
   "last_updated": "2026-12-05",
   "overall_status": "in_progress",
-  "overall_completion_percent": 24,
+  "overall_completion_percent": 25,
   "calculation": {
     "method": "completed_tasks / total_tasks * 100",
-    "completed_tasks": 14,
+    "completed_tasks": 15,
     "total_tasks": 59,
-    "percent_exact": 23.73,
+    "percent_exact": 25.42,
     "note": "Подсчёт ведётся по всем задачам ROADMAP.json; этапы и задачи без подтверждённых результатов не засчитываются."
   },
   "baseline_evidence": {
@@ -52,6 +52,24 @@
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47523872850",
       "result": "success",
       "note": "CI проверил синтаксис пакета и тесты контракта; тесты проверяют структуру схемы и согласованность словаря типов. Полноценный запуск внешнего JSON Schema validator пока не подключён."
+    },
+    "migration_registry": {
+      "source": "packages/neuro-weave-core/src/migrations.js",
+      "tests": "packages/neuro-weave-core/test/migrations.test.js",
+      "fixture": "packages/neuro-weave-core/test/fixtures/model-legacy.json",
+      "documentation": "packages/neuro-weave-core/MIGRATIONS.md",
+      "capabilities": [
+        "explicit directed migration registry",
+        "unique-path resolution",
+        "missing and ambiguous path errors",
+        "pure callback determinism check",
+        "recursive object and array data-loss detection",
+        "JSON Pointer loss diagnostics",
+        "optional target validation",
+        "source immutability"
+      ],
+      "production_migrations_registered": 0,
+      "note": "Нет ранее опубликованной production schema до model@0.1, поэтому реальные production migration edges намеренно не выдуманы. Тестовые schema identifiers используются только в fixture."
     }
   },
   "phase_status": [
@@ -63,7 +81,7 @@
     {
       "phase_id": "NW-P1",
       "status": "in_progress",
-      "note": "NW-01-07 завершена: формальная JSON Schema 0.1 и правила совместимости добавлены; далее — миграционный механизм."
+      "note": "NW-01-07 и NW-01-08 завершены. Формальная схема 0.1 и явный реестр миграций реализованы; следующий шаг — provenance и воспроизводимая история изменений."
     },
     {
       "phase_id": "NW-P2",
@@ -167,7 +185,8 @@
     },
     {
       "task_id": "NW-01-08",
-      "status": "planned"
+      "status": "completed",
+      "evidence": "packages/neuro-weave-core/src/migrations.js; test/migrations.test.js; test/fixtures/model-legacy.json; MIGRATIONS.md; GitHub Actions run 47524362514 success."
     },
     {
       "task_id": "NW-01-09",
@@ -348,10 +367,10 @@
   ],
   "current_focus": {
     "phase_id": "NW-P1",
-    "task_id": "NW-01-08",
-    "next_action": "Спроектировать и реализовать явный реестр миграций моделей между версиями с диагностикой неизвестных полей и тестовыми fixtures.",
+    "task_id": "NW-01-09",
+    "next_action": "Спроектировать provenance, timestamps и журнал событий модели: стабильный формат событий, причинная привязка изменений, порядок и replay без неоднозначности.",
     "blocked_by": [],
-    "not_started_yet": "Causal Intelligence Engine остаётся следующим крупным этапом после закрытия формального контракта модели."
+    "not_started_yet": "Causal Intelligence Engine остаётся следующим крупным этапом после закрытия контракта, миграций и истории модели."
   },
   "verification_log": [
     {
@@ -383,6 +402,15 @@
       "workflow_run_id": "47523872850",
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47523872850",
       "details": "Добавлена JSON Schema Draft 2020-12 для neuro-weave/model@0.1, документированы правила совместимости; schema.test.js проверяет JSON Schema contract, vocabulary, strict object boundaries и supported constraint variants. GitHub Actions syntax check и unit tests завершились успешно."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "model_migration_registry",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47524362514",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47524362514",
+      "details": "Добавлен явный registry миграций с поиском уникального пути, проверкой детерминизма повторным вызовом, target validation, сохранением исходной модели, диагностикой потери object/array данных по JSON Pointer и provenance каждого diagnostic. GitHub Actions syntax check и unit tests завершились успешно."
     }
   ],
   "change_log": [
@@ -429,6 +457,19 @@
         "packages/neuro-weave-core/README.md",
         "research/neuro-weave-2050/ROADMAP.json",
         "research/neuro-weave-2050/PROGRESS.json"
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-01-08 завершена: реализован реестр миграций и тестовые fixtures; реальные production edges не добавлялись, поскольку более ранняя опубликованная схема отсутствует.",
+      "files": [
+        "packages/neuro-weave-core/src/migrations.js",
+        "packages/neuro-weave-core/test/migrations.test.js",
+        "packages/neuro-weave-core/test/fixtures/model-legacy.json",
+        "packages/neuro-weave-core/MIGRATIONS.md",
+        "packages/neuro-weave-core/src/index.js",
+        "packages/neuro-weave-core/package.json",
+        "packages/neuro-weave-core/README.md"
       ]
     }
   ],
