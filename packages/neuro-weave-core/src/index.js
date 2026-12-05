@@ -3,6 +3,7 @@ export { NeuroWeaveError } from "./errors.js";
 export { createDiagnostic, normalizeDiagnostic, validateDiagnostic } from "./diagnostics.js";
 export { generateRemediationProposals, reviewRemediationProposal, validateRemediationProposal } from "./remediation.js";
 export { createScenario, validateScenario } from "./scenario.js";
+export { simulateScenario } from "./simulation.js";
 export { validateModel } from "./validator.js";
 export { createMigrationRegistry, MigrationError } from "./migrations.js";
 export { createModelHistory, createModelEvent, appendModelEvent, validateModelHistory, HistoryError } from "./history.js";
