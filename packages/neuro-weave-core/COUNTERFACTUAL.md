@@ -16,6 +16,7 @@ Arbitrary code, model mutation and implicit assumptions are not accepted as inte
 
 The branch builder finds the longest exact common prefix of the ordered When steps, provided the initial-state set is unchanged. It creates a checkpoint containing:
 - canonical model digest and base-scenario digest;
+- scenario execution limits and exact scenario/intervention content digests;
 - simulation semantics version;
 - exact prefix steps and their fingerprint;
 - active state set and activation ticks at the fork;
