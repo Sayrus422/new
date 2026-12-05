@@ -10,6 +10,7 @@
     "modelRef",
     "scenarioRefs",
     "uncertainties",
+    "assertions",
     "propagation",
     "decisionBlockers",
     "diagnostics",
@@ -107,6 +108,12 @@
         "propagationTruncated": {
           "type": "boolean"
         }
+      }
+    },
+    "assertions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/assertionState"
       }
     }
   },
@@ -411,6 +418,67 @@
           }
         }
       }
+    },
+    "assertionState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scenarioId",
+        "assertionId",
+        "targetId",
+        "truthValue",
+        "sourceUncertaintyIds"
+      ],
+      "properties": {
+        "scenarioId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "assertionId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "targetId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "truthValue": {
+          "enum": [
+            "true",
+            "false",
+            "unknown"
+          ]
+        },
+        "sourceUncertaintyIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^unc-[a-f0-9]{20}$"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "truthValue": {
+                "const": "unknown"
+              }
+            },
+            "required": [
+              "truthValue"
+            ]
+          },
+          "then": {
+            "properties": {
+              "sourceUncertaintyIds": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ]
     }
   }
 }
