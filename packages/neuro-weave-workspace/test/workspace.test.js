@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import {
   createWorkspaceSession, validateWorkspaceSession, projectLens, resolveLensRelay,
   switchWorkspaceLens, selectWorkspaceElements, updateWorkspaceLensView,
-  navigateWorkspaceSelection, zoomWorkspaceView, panWorkspaceView, workspaceLenses
+  navigateWorkspaceSelection, zoomWorkspaceView, panWorkspaceView, workspaceLenses,
+  buildWorkspaceSpatialIndex, queryWorkspaceSpatialIndex
 } from "../src/workspace.js";
 
 function fixture() {
@@ -96,4 +97,17 @@ test("workspace validation rejects stale model versions, IDs and unknown fields"
   const unknown = { ...session, surprise: true };
   assert.ok(validateWorkspaceSession(model, unknown).issues.some(issue => issue.code === "WORKSPACE_FIELD_UNKNOWN"));
   assert.throws(() => selectWorkspaceElements(model, session, ["missing"]), /WORKSPACE_SELECTION_STALE/);
+});
+
+
+test("spatial index queries a 10,000-element field by viewport without scanning the full result set", () => {
+  const positions = new Map();
+  for (let index = 0; index < 10000; index += 1) {
+    positions.set(`node-${String(index).padStart(5, "0")}`, { x: (index % 100) * 100, y: Math.floor(index / 100) * 100 });
+  }
+  const spatial = buildWorkspaceSpatialIndex(positions, 200);
+  assert.deepEqual(queryWorkspaceSpatialIndex(spatial, { minX: 0, minY: 0, maxX: 150, maxY: 150 }), [
+    "node-00000", "node-00001", "node-00100", "node-00101"
+  ]);
+  assert.throws(() => queryWorkspaceSpatialIndex(spatial, { minX: 2, minY: 2, maxX: 1, maxY: 1 }), /WORKSPACE_SPATIAL_QUERY_INVALID/);
 });
