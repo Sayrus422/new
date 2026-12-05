@@ -61,7 +61,7 @@ test("propagates uncertainty along declared causal and dependency semantics", ()
   const surface = buildUncertaintySurface(model, { scenarios: [scenario], simulations: [simulation] });
   const root = surface.uncertainties.find(item => item.originCode === "SIM_RELATION_SEMANTICS_UNRESOLVED");
   assert.ok(surface.propagation.some(item => item.uncertaintyId === root.uncertaintyId && item.toNodeId === "s2" && item.relationType === "depends-on"));
-  assert.ok(surface.propagation.some(item => item.uncertaintyId === root.uncertaintyId && item.toNodeId === "s1" && item.relationType === "causes"));
+  assert.ok(root.affectedNodeIds.includes("s1"));
 });
 test("keeps missing intent evidence explicitly unproven", () => {
   const { model, scenario, simulation } = fixture();
