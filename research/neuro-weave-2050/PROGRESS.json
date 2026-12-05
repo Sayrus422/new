@@ -1,7 +1,7 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "PROGRESS",
-  "document_version": "1.2.6",
+  "document_version": "1.2.7",
   "schema_version": "neuro-weave/progress@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
@@ -747,7 +747,7 @@
     {
       "phase_id": "NW-P5",
       "status": "in_progress",
-      "note": "NW-05-01—NW-05-06 завершены. NW-05-07: Chromium E2E, keyboard-only создание узла, Undo/Redo и focus restoration проходят CI; базовая responsive/contrast проверка и 1,000-node benchmark выполнены. Screen-reader, полный keyboard-only import workflow, comprehensive contrast и graph benchmarks с отношениями остаются открытыми."
+      "note": "NW-05-01—NW-05-06 завершены. NW-05-07: Chromium E2E, keyboard-only создание узла, Undo/Redo и focus restoration проходят CI; responsive smoke и первичные benchmarks пройдены для 1,000/0, 250/500 и 1,000/2,000 nodes/relations. Screen-reader, полный keyboard-only import workflow, comprehensive contrast, повторяемые stress/frame-time измерения остаются открытыми."
     },
     {
       "phase_id": "NW-P6",
@@ -971,7 +971,7 @@
     {
       "task_id": "NW-05-07",
       "status": "in_progress",
-      "evidence": "CI run 47549327692: Chromium E2E passed, including native keyboard Tab/Enter creation, form submission, focus restoration, keyboard Undo/Redo and fallback focus; 37/37 workspace tests and 256/256 core tests passed. 1,000-node zero-relation import-to-list readiness 177.0 ms; 390x844 no horizontal overflow; sampled footer contrast 4.84:1; browser errors/network failures 0. Real screen-reader, comprehensive contrast, keyboard-only import chooser and relation-heavy/multi-size performance remain open."
+      "evidence": "CI run 47549528419: all browser/workspace/core jobs success; workspace 37/37, core 256/256. Chromium E2E passed keyboard editor create, focus restoration, keyboard Undo/Redo, CRUD, Lens Relay, save/restore, export/import and tamper rejection. Import-to-list readiness: 1,000 nodes/0 relations 211.3 ms; 250/500 nodes/relations 329.6 ms; 1,000/2,000 nodes/relations 543.4 ms. 390x844 no horizontal overflow; sampled footer contrast 4.84:1; browser errors/network failures 0. Single-run relation measurements are smoke data only. Screen-reader, keyboard-only import chooser, comprehensive contrast, repeatable stress/frame-time tests remain open."
     },
     {
       "task_id": "NW-06-01",
@@ -1060,7 +1060,7 @@
   "current_focus": {
     "phase_id": "NW-P5",
     "task_id": "NW-05-07",
-    "next_action": "Провести screen-reader проверки с NVDA/JAWS/VoiceOver или доступным эквивалентом; расширить keyboard-only сценарий на выбор файла импорта и полный workflow; измерить контраст всех текстовых и интерактивных состояний; расширить benchmark на графы с отношениями и несколькими размерами.",
+    "next_action": "Провести screen-reader проверки с NVDA/JAWS/VoiceOver или доступным эквивалентом; расширить keyboard-only сценарий на выбор файла импорта и полный workflow; измерить контраст всех текстовых и интерактивных состояний; повторить relation-bearing benchmarks и добавить устойчивые frame-time измерения при pan/zoom.",
     "blocked_by": []
   },
   "verification_log": [
@@ -1426,6 +1426,15 @@
       "workflow_run_id": "47549327692",
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47549327692",
       "details": "Browser job passed on Chromium 161. Native keyboard-only Tab/Enter opens the semantic editor, enters node label, submits, and restores focus to Add Node; Undo/Redo work by Enter and focus moves to an enabled history action when Redo becomes disabled. Full workflow success: workspace 37/37, core 256/256, browser E2E. 1,000-node, zero-relation import-to-list readiness 177.0 ms; mobile 390x844 no overflow; sampled footer contrast 4.84:1; browser runtime errors/network failures 0. This does not establish screen-reader support or WCAG 2.2 AA."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "chromium_relation_bearing_graph_benchmarks",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47549528419",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47549528419",
+      "details": "All browser/workspace/core jobs success; workspace 37/37 and core 256/256. Chromium 161 import-to-list readiness: 1,000 nodes/0 relations 211.3 ms; 250 nodes/500 relations 329.6 ms (750 list elements); 1,000 nodes/2,000 relations 543.4 ms (3,000 list elements). Responsive 390x844 no horizontal overflow; sampled footer contrast 4.84:1; browser errors/network failures 0. Relation-bearing timings are single-run smoke measurements, not stable frame-time benchmarks."
     }
   ],
   "change_log": [
@@ -2108,6 +2117,16 @@
         "research/neuro-weave-2050/PROGRESS.json"
       ],
       "verification": "GitHub Actions run 47549327692: browser, workspace and core jobs completed successfully; 37/37 workspace tests and 256/256 core tests passed. Browser E2E passed keyboard editor, focus restoration, Undo/Redo, import/export/tamper rejection, local restore and Lens Relay. 1,000-node zero-relation import-to-list readiness 177.0 ms; mobile no overflow; sampled footer contrast 4.84:1; zero browser errors/network failures."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "Expanded Chromium graph benchmark from a single 1,000-node/no-relation case to deterministic 1,000/0, 250/500 and 1,000/2,000 node/relation cases. Recorded import-to-list readiness and explicitly scoped results as single-run smoke measurements. NW-05-07 remains in_progress pending assistive technology, comprehensive contrast, keyboard-only import and repeatable frame-time stress tests.",
+      "files": [
+        "packages/neuro-weave-workspace/scripts/browser-smoke.js",
+        "research/neuro-weave-2050/BROWSER-ACCESSIBILITY-PERFORMANCE-AUDIT.md",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47549528419: all three jobs success; workspace 37/37 and core 256/256. Chromium E2E passed. Import-to-list readiness 211.3 ms for 1,000/0, 329.6 ms for 250/500, and 543.4 ms for 1,000/2,000 nodes/relations. No horizontal overflow; 0 browser errors and network failures."
     }
   ],
   "status_vocabulary": {
@@ -2288,6 +2307,16 @@
         "packages/neuro-weave-workspace/scripts/browser-smoke.js"
       ],
       "verification": "GitHub Actions run 47549327692: browser/workspace/core jobs success; workspace 37/37, core 256/256. Keyboard-only editor create and Undo/Redo passed. Real screen-reader, keyboard-only file chooser, comprehensive contrast and relation-heavy/multi-size benchmarks remain outstanding."
+    },
+    {
+      "date": "2026-12-05",
+      "task_id": "NW-05-07",
+      "status": "in_progress",
+      "change": "Added deterministic relation-bearing benchmark projects and measured browser import-to-list readiness at 250 nodes/500 relations and 1,000 nodes/2,000 relations, alongside the 1,000-node zero-relation baseline.",
+      "files": [
+        "packages/neuro-weave-workspace/scripts/browser-smoke.js"
+      ],
+      "verification": "GitHub Actions run 47549528419: browser/workspace/core success; workspace 37/37 and core 256/256. Relation-bearing readiness 329.6 ms (250/500) and 543.4 ms (1,000/2,000); 1,000/0 baseline 211.3 ms. Single-run measurements only; no stable frame-time claim."
     }
   ]
 }
