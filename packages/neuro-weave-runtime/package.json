@@ -1,0 +1,11 @@
+{
+  "name": "@vornexis/neuro-weave-runtime",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=20"},
+  "scripts": {
+    "check": "node --check src/scheduler.js && node --check test/scheduler.test.js",
+    "test": "node --test"
+  }
+}
