@@ -60,3 +60,5 @@ The constraint analyzer is `analyzeConstraintConflicts(model)`. It checks requir
 Formal constraint rules and guard limitations are in [CONSTRAINTS.md](./CONSTRAINTS.md).
 
 All model, analysis, migration, and history diagnostics follow the shared contract documented in [DIAGNOSTICS.md](./DIAGNOSTICS.md).
+
+Remediation is proposal-only: `generateRemediationProposals` creates suggestions requiring approval, and `reviewRemediationProposal` records a decision. Neither function changes the model or executes patches.
