@@ -312,7 +312,9 @@ export function buildUncertaintySurface(model, {
 
   for (const evidenceMap of evidenceMaps) {
     if (!isRecord(evidenceMap) || evidenceMap.schema !== "neuro-weave/evidence-map@0.1" ||
-        !isRecord(evidenceMap.modelRef) || !Array.isArray(evidenceMap.intents)) {
+        !isRecord(evidenceMap.modelRef) || !Array.isArray(evidenceMap.intents) ||
+        !["covered", "failed", "indeterminate", "unproven", "invalid"].includes(evidenceMap.status) ||
+        !Number.isInteger(evidenceMap.modelRef.version) || evidenceMap.modelRef.version < 1) {
       return invalidResult([diagnostic("UNCERTAINTY_EVIDENCE_MAP_INVALID", "error", "Evidence maps must satisfy the evidence-map 0.1 result contract.")]);
     }
     if (!sameModelLineage(evidenceMap.modelRef, model)) {
@@ -349,13 +351,24 @@ export function buildUncertaintySurface(model, {
             !["covered", "failed", "indeterminate", "unproven"].includes(criterion.status)) {
           return invalidResult([diagnostic("UNCERTAINTY_EVIDENCE_CRITERION_INVALID", "error", "Evidence map contains a malformed criterion entry.")]);
         }
-        if (criterion.evidence.some(evidence => !isRecord(evidence) || !nonEmpty(evidence.scenarioId) ||
-            !nonEmpty(evidence.traceId) || !nonEmpty(evidence.assertionId))) {
-          return invalidResult([diagnostic("UNCERTAINTY_EVIDENCE_REFERENCE_INVALID", "error", "Evidence entries require scenario, trace and assertion references.")]);
+        if (typeof criterion.required !== "boolean" ||
+            criterion.evidence.some(evidence => !isRecord(evidence) || !nonEmpty(evidence.scenarioId) ||
+              !nonEmpty(evidence.traceId) || !nonEmpty(evidence.assertionId) || !nonEmpty(evidence.traceEventId) ||
+              !["passed", "failed", "indeterminate"].includes(evidence.assertionStatus))) {
+          return invalidResult([diagnostic("UNCERTAINTY_EVIDENCE_REFERENCE_INVALID", "error", "Evidence entries require typed scenario, trace, assertion, status and trace-event references.")]);
+        }
+        if ((criterion.status === "covered" && (criterion.evidence.length === 0 || criterion.evidence.some(item => item.assertionStatus !== "passed"))) ||
+            (criterion.status === "failed" && !criterion.evidence.some(item => item.assertionStatus === "failed")) ||
+            (criterion.status === "indeterminate" && !criterion.evidence.some(item => item.assertionStatus === "indeterminate"))) {
+          return invalidResult([diagnostic("UNCERTAINTY_EVIDENCE_STATUS_MISMATCH", "error", "Evidence criterion status is not supported by its attached assertion evidence.")]);
         }
         const staleEvidence = criterion.evidence.filter(evidence => {
           const currentSimulation = simulationByScenarioId.get(evidence.scenarioId);
-          return !currentSimulation || currentSimulation.trace.traceId !== evidence.traceId;
+          const traceEvent = currentSimulation?.trace.events.find(event =>
+            event.eventId === evidence.traceEventId && event.kind === "assertion-evaluated" &&
+            event.assertionId === evidence.assertionId && event.details.status === evidence.assertionStatus
+          );
+          return !currentSimulation || currentSimulation.trace.traceId !== evidence.traceId || !traceEvent;
         });
         if (staleEvidence.length > 0) {
           for (const stale of staleEvidence) {
