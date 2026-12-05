@@ -72,3 +72,5 @@ Scenario authoring rules are documented in [SCENARIOS.md](./SCENARIOS.md).
 The first simulation runtime is `simulateScenario(model, scenario)`. It executes only declared transition requests against in-memory state sets, uses logical ticks, and performs no external side effects. See [SIMULATION.md](./SIMULATION.md).
 
 Simulation semantics and execution limits are documented in [SIMULATION.md](./SIMULATION.md).
+
+Simulation results now include an immutable provenance-linked execution trace and logical timeline. Standalone trace construction and validation are available through `createExecutionTrace` and `validateExecutionTrace`. See [TRACE.md](./TRACE.md).
