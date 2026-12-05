@@ -70,3 +70,5 @@ Scenario contracts now use `createScenario` and `validateScenario` with explicit
 Scenario authoring rules are documented in [SCENARIOS.md](./SCENARIOS.md).
 
 The first simulation runtime is `simulateScenario(model, scenario)`. It executes only declared transition requests against in-memory state sets, uses logical ticks, and performs no external side effects. See [SIMULATION.md](./SIMULATION.md).
+
+Simulation semantics and execution limits are documented in [SIMULATION.md](./SIMULATION.md).
