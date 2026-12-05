@@ -1,0 +1,12 @@
+{
+  "name": "@vornexis/neuro-weave-workspace",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "check": "node --check src/workspace.js && node --check test/workspace.test.js && node --check app.js && node --check server.js",
+    "test": "node --test",
+    "start": "node server.js"
+  }
+}
