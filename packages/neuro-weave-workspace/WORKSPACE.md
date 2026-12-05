@@ -44,7 +44,7 @@ Each lens view enforces zoom in the range 0.2–4 and finite pan coordinates. Se
 - 0 resets the active lens camera.
 - The accessible canonical element list offers a non-canvas selection path.
 
-The canvas culls offscreen nodes and relations before drawing. The accessible list remains complete for the active projection. This is not yet a benchmarked large-graph renderer; NW-05-07 owns formal performance and accessibility verification.
+The canvas uses a uniform-grid spatial index to query visible nodes and their incident projected relations before drawing. A 10,000-position viewport-query test protects this path. The accessible list remains complete for the active projection. This is not yet a browser-frame-rate benchmark; NW-05-07 owns formal performance and accessibility verification.
 
 ## Run and verify
 
