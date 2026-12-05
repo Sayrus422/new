@@ -176,7 +176,6 @@ export function simulateScenario(model, scenario) {
     transitionActivationTicks: transitionTicks,
     assertionResults,
     diagnostics: stepResults.flatMap(step => step.diagnosticCodes.map(code => {
-      const found = diagnosticTicks.find(item => item.code === code && item.tick === step.tick);
       return diagnostic(
         code, "warning",
         code === "SIM_TRANSITION_INPUTS_UNDEFINED"
