@@ -10,6 +10,11 @@ const types={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=
 const server=http.createServer(async(request,response)=>{
   try{
     const pathname=decodeURIComponent(new URL(request.url,"http://localhost").pathname);
+    if(pathname==="/favicon.ico"){
+      response.writeHead(204,{"cache-control":"no-store"});
+      response.end();
+      return;
+    }
     const relative=pathname==="/"
       ?"packages/neuro-weave-workspace/index.html"
       :pathname.startsWith("/")?pathname.slice(1):pathname;
