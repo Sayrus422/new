@@ -63,10 +63,14 @@ function validateCheckpointInternal(checkpoint, model, branchScenario, baseScena
       contentDigest(checkpoint.prefixSteps) !== contentDigest(branchScenario.when.slice(0, checkpoint.prefixSteps.length))) {
     issues.push(issue("COUNTERFACTUAL_PREFIX_MISMATCH", "Branch scenario does not preserve the exact checkpoint prefix.", [branchScenario.id]));
   }
+  if (contentDigest(checkpoint.scenarioOptions) !== contentDigest(branchScenario.options)) {
+    issues.push(issue("COUNTERFACTUAL_SCENARIO_OPTIONS_MISMATCH", "Checkpoint scenario execution limits differ from the branch."));
+  }
   const expectedPrefix = contentDigest({
     modelDigest: checkpoint.modelDigest,
     simulationVersion: checkpoint.simulationVersion,
     initialStateIds: sorted(checkpoint.initialStateIds ?? []),
+    scenarioOptions: checkpoint.scenarioOptions,
     prefixSteps: checkpoint.prefixSteps ?? []
   });
   if (checkpoint.prefixFingerprint !== expectedPrefix) {
@@ -175,20 +179,21 @@ function buildCheckpoint(model, baseScenario, baseSimulation, prefixLength) {
   const prefixStepResults = structuredClone(baseSimulation.stepResults.slice(0, prefixLength));
   const diagnosticCount = prefixStepResults.reduce((sum, step) => sum + step.diagnosticCodes.length, 0);
   const prefixDiagnostics = structuredClone(baseSimulation.diagnostics.slice(0, diagnosticCount));
-  const uncertainTransitions = [];
+  const uncertainByTransition = new Map();
   for (const step of prefixStepResults.filter(item => item.status === "indeterminate")) {
     const possibleOutputIds = model.relations
-      .filter(relation => relation.type === "causes" && relation.source === step.transitionId)
+      .filter(relation => relation.type === "causes" && relation.source === step.transitionId &&
+        model.nodes.some(node => node.id === relation.target && node.type === "state"))
       .map(relation => relation.target);
-    uncertainTransitions.push({
-      transitionId: step.transitionId,
-      entries: [{ tick: step.tick, possibleOutputIds: sorted(possibleOutputIds) }]
-    });
+    if (!uncertainByTransition.has(step.transitionId)) uncertainByTransition.set(step.transitionId, []);
+    uncertainByTransition.get(step.transitionId).push({ tick: step.tick, possibleOutputIds: sorted(possibleOutputIds) });
   }
+  const uncertainTransitions = [...uncertainByTransition.entries()].map(([transitionId, entries]) => ({ transitionId, entries }));
   const modelDigest = contentDigest(model);
   const simulationVersion = baseSimulation.simulationVersion;
+  const scenarioOptions = structuredClone(baseScenario.options);
   const prefixFingerprint = contentDigest({
-    modelDigest, simulationVersion, initialStateIds, prefixSteps
+    modelDigest, simulationVersion, initialStateIds, scenarioOptions, prefixSteps
   });
   const logicalTick = prefixSteps.length > 0 ? prefixSteps[prefixSteps.length - 1].atTick : 0;
   const payload = {
@@ -197,6 +202,7 @@ function buildCheckpoint(model, baseScenario, baseSimulation, prefixLength) {
     baseScenarioDigest: contentDigest(baseScenario),
     simulationVersion,
     initialStateIds,
+    scenarioOptions,
     prefixStepIds,
     prefixSteps,
     prefixFingerprint,
@@ -250,7 +256,9 @@ export function createCounterfactualBranch(model, baseScenario, baseSimulation, 
     baseModelRef: { id: model.id, schema: model.schema, version: model.version, digest: contentDigest(model) },
     baseScenarioRef: { id: baseScenario.id, schema: baseScenario.schema, version: baseScenario.version, digest: contentDigest(baseScenario) },
     scenario,
+    scenarioDigest: contentDigest(scenario),
     interventions: structuredClone(interventions),
+    interventionsDigest: contentDigest(interventions),
     sharedPrefix,
     checkpoint
   });
@@ -268,7 +276,9 @@ export function validateCounterfactualCheckpoint(checkpoint, model, branchScenar
 export function simulateCounterfactualBranch(model, branch) {
   if (!isRecord(branch) || branch.schema !== BRANCH_SCHEMA ||
       !isRecord(branch.baseModelRef) || !isRecord(branch.baseScenarioRef) ||
-      !isRecord(branch.scenario) || !isRecord(branch.sharedPrefix) || !isRecord(branch.checkpoint)) {
+      !isRecord(branch.scenario) || !isRecord(branch.sharedPrefix) || !isRecord(branch.checkpoint) ||
+      branch.scenarioDigest !== contentDigest(branch.scenario) ||
+      branch.interventionsDigest !== contentDigest(branch.interventions)) {
     throw new NeuroWeaveError("COUNTERFACTUAL_BRANCH_INVALID", "A valid counterfactual branch is required.");
   }
   if (!validateModel(model).valid || branch.baseModelRef.id !== model.id ||
@@ -278,7 +288,10 @@ export function simulateCounterfactualBranch(model, branch) {
   const scenarioValidation = validateScenario(branch.scenario, model);
   if (!scenarioValidation.valid) throw new NeuroWeaveError("COUNTERFACTUAL_SCENARIO_INVALID", "Branch scenario is invalid.", { issues: scenarioValidation.issues });
   const checkpointValidation = validateCheckpointInternal(branch.checkpoint, model, branch.scenario);
-  const canReuse = branch.sharedPrefix.reusable === true && checkpointValidation.valid;
+  const branchLineageMatches = branch.baseScenarioRef.digest === branch.checkpoint.baseScenarioDigest &&
+    branch.sharedPrefix.length === branch.checkpoint.prefixSteps.length &&
+    contentDigest(branch.sharedPrefix.stepIds) === contentDigest(branch.checkpoint.prefixStepIds);
+  const canReuse = branch.sharedPrefix.reusable === true && branchLineageMatches && checkpointValidation.valid;
   const simulation = canReuse
     ? simulateScenario(model, branch.scenario, { checkpoint: branch.checkpoint })
     : simulateScenario(model, branch.scenario);
@@ -286,8 +299,8 @@ export function simulateCounterfactualBranch(model, branch) {
     branchId: branch.branchId,
     simulation,
     reusedPrefixStepCount: canReuse ? branch.checkpoint.prefixSteps.length : 0,
-    checkpointRejected: branch.sharedPrefix.reusable === true && !checkpointValidation.valid,
-    checkpointIssues: checkpointValidation.issues
+    checkpointRejected: branch.sharedPrefix.reusable === true && (!checkpointValidation.valid || !branchLineageMatches),
+    checkpointIssues: branchLineageMatches ? checkpointValidation.issues : [issue("COUNTERFACTUAL_BRANCH_LINEAGE_INVALID", "Branch lineage does not match its checkpoint.")]
   });
 }
 
@@ -298,8 +311,10 @@ function firstDivergence(baseSteps, branchSteps) {
     const branch = branchSteps[index] ?? null;
     if (!base || !branch || base.stepId !== branch.stepId ||
         base.transitionId !== branch.transitionId || base.status !== branch.status ||
+        contentDigest(base.activeInputStateIds) !== contentDigest(branch.activeInputStateIds) ||
         contentDigest(base.causalWitness) !== contentDigest(branch.causalWitness) ||
-        contentDigest(base.newlyActivatedStateIds) !== contentDigest(branch.newlyActivatedStateIds)) {
+        contentDigest(base.newlyActivatedStateIds) !== contentDigest(branch.newlyActivatedStateIds) ||
+        contentDigest(base.diagnosticCodes) !== contentDigest(branch.diagnosticCodes)) {
       return {
         index,
         baseStepId: base?.stepId ?? null,
@@ -339,6 +354,12 @@ export function compareCounterfactualBranches(model, baseScenario, baseSimulatio
       const branchStatus = branchAssertions.get(assertionId) ?? "absent";
       if (baseStatus !== branchStatus) assertionChanges.push({ assertionId, baseStatus, branchStatus });
     }
+    const baseDiagnosticCodes = new Set(baseSimulation.diagnostics.map(item => item.code));
+    const branchDiagnosticCodes = new Set(simulation.diagnostics.map(item => item.code));
+    const diagnosticCodeDelta = {
+      added: sorted([...branchDiagnosticCodes].filter(code => !baseDiagnosticCodes.has(code))),
+      removed: sorted([...baseDiagnosticCodes].filter(code => !branchDiagnosticCodes.has(code)))
+    };
     const baseSteps = new Map(baseSimulation.stepResults.map(step => [step.stepId, step]));
     const branchSteps = new Map(simulation.stepResults.map(step => [step.stepId, step]));
     const causalWitnessDeltas = [];
@@ -363,6 +384,7 @@ export function compareCounterfactualBranches(model, baseScenario, baseSimulatio
         removed: sorted([...baseTransitions].filter(id => !branchTransitions.has(id)))
       },
       assertionChanges,
+      diagnosticCodeDelta,
       causalWitnessDeltas
     };
   });
