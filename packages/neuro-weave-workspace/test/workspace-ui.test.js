@@ -23,3 +23,12 @@ test("semantic editor, history and explanation controls are present and wired",(
   assert.match(app,/saveProjectToStorage/);
   assert.match(app,/loadProjectFromStorage/);
 });
+
+test("Patch Proposal review control and preview region are wired without applying changes",()=>{
+  assert.ok(html.includes("id=\"import-proposal\""));
+  assert.ok(html.includes("id=\"proposal-preview\""));
+  assert.match(app,/previewPatchProposal/);
+  assert.match(app,/validatePatchProposal/);
+  assert.match(app,/previewProposalFile/);
+  assert.match(app,/no model changes applied/);
+});
