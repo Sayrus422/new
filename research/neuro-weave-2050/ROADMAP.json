@@ -810,16 +810,21 @@
         {
           "id": "NW-07-01",
           "title": "Специфицировать Capability Broker и модель полномочий",
-          "status": "planned",
-          "deliverable": "Security contract",
+          "status": "completed",
+          "deliverable": "research/neuro-weave-2050/CAPABILITY-SECURITY.md; packages/neuro-weave-core/schema/neuro-weave-capability-broker.schema.json; contract schema tests",
           "acceptance": [
-            "Каждое внешнее действие требует минимальной явной capability."
-          ]
+            "Model capability nodes and IR capabilityRequirements are explicitly declarations, never authority grants.",
+            "Request, grant and decision contracts bind authenticated principal, project, model version, operation, action, exact resource, effect class, idempotency key and finite budget.",
+            "Grant policy defines expiry, revocation, exact scope, trusted issuer integrity, confirmation and least privilege; wildcard and ambient grants are forbidden by default.",
+            "Threat model covers confused deputy, forged grants, replay, TOCTOU, privilege escalation, data exfiltration, resource exhaustion, plugin compromise and audit tampering.",
+            "Current reference backend's symbolic grantedCapabilities list is explicitly documented as a side-effect-free test shim, not a production broker."
+          ],
+          "verification": "GitHub Actions run 47553219355 success: workspace 65/65, core 256/256, Chromium browser E2E success. Added Draft 2020-12 contract schema with request/grant/decision definitions and tests for exact principal/action/resource/effect, finite budgets, issuer integrity and outcomes. Security design explicitly documents what is not implemented."
         },
         {
           "id": "NW-07-02",
           "title": "Реализовать runtime scheduler и отмену",
-          "status": "planned",
+          "status": "in_progress",
           "deliverable": "Runtime prototype",
           "acceptance": [
             "Есть timeout, cancellation, bounded retries и лимиты ресурсов."
