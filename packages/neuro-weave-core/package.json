@@ -9,6 +9,6 @@
   },
   "scripts": {
     "test": "node --test",
-    "check": "node --check src/index.js && node --check src/model.js && node --check src/validator.js && node --check src/graph.js"
+    "check": "node --check src/index.js && node --check src/model.js && node --check src/validator.js && node --check src/graph.js && node --check src/migrations.js"
   }
 }
