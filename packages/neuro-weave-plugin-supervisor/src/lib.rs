@@ -42,7 +42,7 @@ impl SandboxPolicy {
 pub struct PluginCommand { pub executable: String, pub args: Vec<String>, pub stdin: Vec<u8> }
 impl PluginCommand {
     pub fn validate(&self) -> Result<(), SupervisorError> {
-        if !self.executable.starts_with('/') { return Err(SupervisorError::InvalidCommand("executable must be an absolute host-controlled path")); }
+        if !std::path::Path::new(&self.executable).is_absolute() { return Err(SupervisorError::InvalidCommand("executable must be an absolute host-controlled path")); }
         if self.executable.contains('\0') || self.args.iter().any(|a| a.contains('\0')) { return Err(SupervisorError::InvalidCommand("NUL is not permitted")); }
         if self.stdin.len() > MAX_STDIO_BYTES { return Err(SupervisorError::InvalidCommand("stdin exceeds protocol frame limit")); }
         Ok(())
@@ -86,8 +86,11 @@ impl<B: SandboxBackend> PluginSupervisor<B> {
         if !self.backend.isolation_enforced() { return Err(SupervisorError::BackendUnavailable); }
         let mut child = self.backend.launch(policy, command).map_err(SupervisorError::Backend)?;
         match child.wait_timeout(policy.wall_time) {
-            Ok(Some(output)) if output.stdout.len() <= MAX_STDIO_BYTES && output.stderr.len() <= MAX_STDIO_BYTES => Ok(output),
-            Ok(Some(_)) => { cleanup(child.as_mut())?; Err(SupervisorError::OutputLimitExceeded) },
+            Ok(Some(output)) if output.stdout.len() <= MAX_STDIO_BYTES && output.stderr.len() <= MAX_STDIO_BYTES => {
+                child.reap().map_err(SupervisorError::Cleanup)?;
+                Ok(output)
+            }
+            Ok(Some(_)) => { child.reap().map_err(SupervisorError::Cleanup)?; Err(SupervisorError::OutputLimitExceeded) },
             Ok(None) => { cleanup(child.as_mut())?; Err(SupervisorError::TimedOut) },
             Err(error) => { cleanup(child.as_mut())?; Err(SupervisorError::Backend(error)) },
         }
