@@ -26,6 +26,77 @@ function simulationFixture({ activation = "all", initialStateIds = ["s0"], reque
   return { model, scenario };
 }
 
+
+test("emits a minimal causal witness certificate for any/all activation", () => {
+  const { model, scenario } = simulationFixture({ activation: "any", initialStateIds: ["s0", "s1"] });
+  const result = simulateScenario(model, scenario);
+  assert.deepEqual(result.stepResults[0].causalWitness, {
+    rule: "any",
+    logicalTick: 1,
+    transitionId: "t1",
+    inputStateIds: ["s0"],
+    inputRelationIds: ["r1"],
+    outputStateIds: ["s2"],
+    outputRelationIds: ["r3"]
+  });
+  assert.equal(result.simulationVersion, "neuro-weave/simulation@0.1");
+});
+test("fails closed on guarded causal relations and marks affected assertions indeterminate", () => {
+  const { model, scenario } = simulationFixture({ activation: "any", initialStateIds: ["s0"] });
+  model.relations[0].guard = { policy: "external" };
+  const result = simulateScenario(model, scenario);
+  assert.equal(result.stepResults[0].status, "indeterminate");
+  assert.equal(result.status, "indeterminate");
+  assert.equal(result.assertionResults[0].status, "indeterminate");
+  assert.ok(result.diagnostics.some(item => item.code === "SIM_RELATION_SEMANTICS_UNRESOLVED"));
+});
+test("fails closed on effectful or unsupported temporal causal relations", () => {
+  const effectful = simulationFixture({ activation: "any", initialStateIds: ["s0"] });
+  effectful.model.relations[2].effect = { operation: "external-write" };
+  assert.equal(simulateScenario(effectful.model, effectful.scenario).status, "indeterminate");
+  const temporal = simulationFixture({ activation: "any", initialStateIds: ["s0"] });
+  temporal.model.relations[0].temporalPolicy = "repeat-until";
+  assert.equal(simulateScenario(temporal.model, temporal.scenario).status, "indeterminate");
+});
+test("unconditional constraint blocks are enforced rather than merely documented", () => {
+  const { model, scenario } = simulationFixture({ activation: "any", initialStateIds: ["s0"] });
+  model.nodes.push(createNode({ id: "c1", type: "constraint", label: "Block completion", properties: { kind: "max-retries", value: 0 } }));
+  model.relations.push(createRelation({ id: "block-t1", source: "c1", target: "t1", type: "blocks" }));
+  scenario.then = [
+    { assertionId: "not-fired", kind: "transition-not-activated", transitionId: "t1" },
+    { assertionId: "block-evidence", kind: "diagnostic-present", diagnosticCode: "SIM_TRANSITION_BLOCKED_BY_CONSTRAINT" }
+  ];
+  const result = simulateScenario(model, scenario);
+  assert.equal(result.status, "passed");
+  assert.equal(result.stepResults[0].status, "blocked");
+  assert.ok(result.diagnostics.some(item => item.severity === "error"));
+});
+test("guarded constraint blocks remain indeterminate", () => {
+  const { model, scenario } = simulationFixture({ activation: "any", initialStateIds: ["s0"] });
+  model.nodes.push(createNode({ id: "c1", type: "constraint", label: "Conditional block", properties: { kind: "max-retries", value: 0 } }));
+  model.relations.push(createRelation({ id: "guarded-block", source: "c1", target: "t1", type: "blocks", guard: { policy: "external" } }));
+  const result = simulateScenario(model, scenario);
+  assert.equal(result.status, "indeterminate");
+  assert.equal(result.stepResults[0].status, "indeterminate");
+  assert.ok(result.diagnostics.some(item => item.code === "SIM_BLOCK_GUARD_UNRESOLVED"));
+});
+test("missing capability grants never become implicit authorization", () => {
+  const { model, scenario } = simulationFixture({ activation: "any", initialStateIds: ["s0"] });
+  model.nodes.push(createNode({ id: "cap1", type: "capability", label: "External capability" }));
+  model.relations.push(createRelation({ id: "requires-cap", source: "t1", target: "cap1", type: "requires" }));
+  const result = simulateScenario(model, scenario);
+  assert.equal(result.status, "indeterminate");
+  assert.equal(result.stepResults[0].status, "indeterminate");
+  assert.ok(result.diagnostics.some(item => item.code === "SIM_CAPABILITY_CONTEXT_MISSING"));
+});
+test("records exact node and relation provenance in diagnostics", () => {
+  const { model, scenario } = simulationFixture({ initialStateIds: ["s0"] });
+  const result = simulateScenario(model, scenario);
+  const item = result.diagnostics[0];
+  assert.deepEqual(item.trace.nodeIds, ["t1", "s0", "s1", "s2"]);
+  assert.deepEqual(item.trace.relationIds, ["r1", "r2"]);
+});
+
 test("simulates a transition deterministically when all input states are active", () => {
   const { model, scenario } = simulationFixture({ initialStateIds: ["s0", "s1"] });
   const result = simulateScenario(model, scenario);
