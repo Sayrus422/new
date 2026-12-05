@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { contentDigest } from "../src/fingerprint.js";
 import {
-  createModel, createNode, createRelation, createScenario, createResourceProfile, lowerModelToIR, verifyIR, executeIR, getReferenceBackendCapabilities
+  createModel, createNode, createRelation, createScenario, createResourceProfile, lowerModelToIR, verifyIR, executeIR, getReferenceBackendCapabilities, createExecutionReplay, verifyExecutionReplay, replayExecution
 } from "../src/index.js";
 
 function fixture(options = {}) {
@@ -404,4 +404,52 @@ test("reference backend capability manifest is immutable", () => {
   const profile = getReferenceBackendCapabilities();
   assert.equal(Object.isFrozen(profile), true);
   assert.equal(Object.isFrozen(profile.supportedOpcodes), true);
+});
+
+
+test("execution replay records are deterministic and reproduce the exact reference result", () => {
+  const ir = backendFixture();
+  const execution = executeIR(ir);
+  const first = createExecutionReplay(ir, execution);
+  const second = createExecutionReplay(ir, execution);
+  assert.equal(first.status, "valid");
+  assert.equal(first.record.replayId, second.record.replayId);
+  assert.equal(first.record.replayDigest, second.record.replayDigest);
+  assert.equal(verifyExecutionReplay(ir, first.record).valid, true);
+  const replayed = replayExecution(ir, first.record);
+  assert.equal(replayed.status, "replayed");
+  assert.deepEqual(replayed.result, execution);
+  assert.equal(replayed.executionDigest, execution.executionDigest);
+});
+
+test("execution replay detects event, provenance, IR and envelope tampering", () => {
+  const ir = backendFixture();
+  const record = createExecutionReplay(ir, executeIR(ir)).record;
+  const eventTamper = structuredClone(record);
+  eventTamper.executionResult.events[0].tick += 1;
+  assert.equal(verifyExecutionReplay(ir, eventTamper).valid, false);
+  assert.equal(replayExecution(ir, eventTamper).status, "rejected");
+  const provenanceTamper = structuredClone(record);
+  provenanceTamper.executionResult.events[0].sourceRefs = [];
+  assert.ok(verifyExecutionReplay(ir, provenanceTamper).issues.some(item => item.code === "REPLAY_DIGEST_MISMATCH"));
+  const otherIr = structuredClone(ir);
+  otherIr.sourceModelRef.id = "different-model";
+  const { irId, irDigest, ...payload } = otherIr;
+  otherIr.irDigest = contentDigest(payload);
+  otherIr.irId = `ir-${otherIr.irDigest.slice(0, 20)}`;
+  assert.ok(verifyExecutionReplay(otherIr, record).issues.some(item => item.code === "REPLAY_IR_MISMATCH"));
+  const envelopeTamper = structuredClone(record);
+  envelopeTamper.extra = true;
+  assert.ok(verifyExecutionReplay(ir, envelopeTamper).issues.some(item => item.code === "REPLAY_FIELD_UNKNOWN"));
+});
+
+test("execution replay refuses blocked runs, invalid IR and malformed records", () => {
+  const ir = backendFixture();
+  const blocked = executeIR(ir, { grantedCapabilities: [] });
+  assert.equal(createExecutionReplay(ir, blocked).status, "invalid");
+  const invalid = structuredClone(ir);
+  invalid.operations[0].sequence += 1;
+  assert.equal(createExecutionReplay(invalid, executeIR(ir)).status, "invalid");
+  assert.equal(verifyExecutionReplay(ir, null).valid, false);
+  assert.equal(replayExecution(ir, {}).status, "rejected");
 });
