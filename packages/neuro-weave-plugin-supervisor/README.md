@@ -1,28 +1,33 @@
 # NeuroWeave Plugin Supervisor contract 0.1 (experimental)
 
-This crate defines process lifecycle orchestration, not a native OS sandbox. It deliberately ships no permissive platform launcher.
+This crate defines process lifecycle orchestration and experimental Windows-native launch primitives. It is not a production OS sandbox.
 
 - Backend admission requires an explicit isolation-enforced signal.
 - The baseline denies filesystem roots, network destinations, child processes and inherited environment.
-- Wall time, memory, CPU and stdio are bounded.
+- Wall time, memory, CPU and stdio are bounded by the orchestration contract.
 - Timeout and output-limit paths require forced termination and reaping.
 - Executable paths must be absolute and host-controlled.
-- Missing backend fails closed.
-
-A production backend must create a restricted OS identity/container/job, apply filesystem and network restrictions before guest code starts, disable process spawning and inherited handles, enforce CPU/memory limits, kill the entire process tree at deadline, reap descendants, and pass platform-specific escape tests. The included fake backend tests only the orchestration contract; they do not prove OS isolation. Do not enable production plugin admission until a native backend passes its own security suite.
-
-Run cargo test --manifest-path packages/neuro-weave-plugin-supervisor/Cargo.toml.
-
+- Missing or unverified backend fails closed.
 
 ## Windows backend status
 
-The Windows implementation plan is tracked in [WINDOWS-SANDBOX-DESIGN.md](../../research/neuro-weave-2050/WINDOWS-SANDBOX-DESIGN.md). It specifies AppContainer identity, explicit filesystem ACLs, Job Object limits, suspended launch-before-resume, bounded protocol pipes and a fail-closed admission gate. This is a design document only: no native Windows launcher is present and isolation_enforced must not be enabled by this crate until the Windows integration and adversarial tests pass.
+The implementation plan is tracked in [WINDOWS-SANDBOX-DESIGN.md](../../research/neuro-weave-2050/WINDOWS-SANDBOX-DESIGN.md).
 
-### WIN-02 startup attributes (Windows CI verified)
+### Verified primitives
 
-`AppContainerLaunchAttributes` now owns a `STARTUPINFOEX` process-thread attribute list and binds the invocation's AppContainer SID through `PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES` with an empty capability array. This is launch preparation only: no process is created, no Job Object assignment occurs, and no filesystem ACLs are configured. Production admission remains fail-closed.
+- WIN-01: RAII Job Object with kill-on-close, one-process, process/job memory and per-process CPU user-time limits.
+- WIN-02: unique per-invocation AppContainer identity with zero declared capabilities.
+- WIN-02: RAII STARTUPINFOEX attribute list binding the AppContainer SID through PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES.
+- WIN-02: experimental Windows process launcher in src/process.rs. It calls CreateProcessW with CREATE_SUSPENDED, EXTENDED_STARTUPINFO_PRESENT, an explicit minimal Unicode environment, and bInheritHandles=FALSE. It assigns the suspended process to the preconfigured Job Object before ResumeThread. Assignment/resume failure paths terminate and wait for the child. Command-line quoting and environment-block validation are unit tested.
 
+Windows CI run [47560940930](https://github.com/Sayrus422/new/actions/runs/47560940930) passed all 7 jobs. The Windows supervisor job passed rustfmt and 18/18 tests on windows-latest. The launcher was compiled, but the tests do not yet execute a real AppContainer child process or prove filesystem/network isolation.
 
-### Implemented WIN-02 foundation (CI pending)
+### Remaining release blockers
 
-`src/appcontainer.rs` now creates a unique per-invocation AppContainer profile with an empty capability set and owns the returned SID/profile lifecycle through RAII. This is only the identity/profile primitive. It does not yet configure filesystem ACLs, build `STARTUPINFOEX`, launch a suspended process, assign the Job Object, or verify isolation. The backend remains unavailable for production admission.
+- Explicit, narrow ACLs for exact runtime files/dependencies and a per-invocation scratch directory.
+- Real Windows integration tests for suspended launch ordering, Job Object membership, AppContainer identity, denied filesystem paths and cleanup.
+- Bounded asynchronous stdin/stdout/stderr pipes and protocol framing.
+- Monotonic wall-clock enforcement and process-tree termination/reaping.
+- Independent policy self-check before any backend may report isolation_enforced=true.
+
+The Windows CI runner is not evidence that the user's Windows 10 machine has been tested. The native backend remains experimental; production admission must remain fail-closed.
