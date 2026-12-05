@@ -537,10 +537,24 @@
         {
           "id": "NW-04-04",
           "title": "Создать первый ограниченный backend",
-          "status": "planned",
-          "deliverable": "Reference backend",
+          "status": "in_progress",
+          "deliverable": "packages/neuro-weave-core/src/reference-backend.js; deterministic side-effect-free reference execution profile with capability checks, selected entrypoint closure, topological scheduling, strict opcode allowlist, operation bounds and provenance-linked results.",
           "acceptance": [
-            "Поддерживаемый поднабор языка задокументирован; неподдерживаемые операции отклоняются."
+            "Backend всегда запускает verifyIR и отклоняет invalid или analysis-only IR до выполнения.",
+            "Профиль capabilities явно перечисляет поддерживаемые IR 0.1 opcodes и side-effect boundary.",
+            "Поддерживаются только state.read, capability.require, relation.evaluate и observation.record; любой неизвестный или неподдерживаемый opcode отклоняет весь модуль до первой операции.",
+            "Запускается только dependency closure выбранных entrypoints; порядок определяется топологической сортировкой с tie-break по sequence и operationId.",
+            "Явные capability grants обязательны; отсутствие grant останавливает запуск с blocked result.",
+            "Ограничение операций caller не может превышать IR executionPolicy.maxOperationCount.",
+            "Результат включает детерминированный executionId, операции, logical events и source-map provenance; входной IR не мутируется.",
+            "Позитивные и негативные тесты покрывают повторяемость, unsupported opcodes, invalid/analysis-only IR, grants, entrypoints и лимиты."
+          ],
+          "evidence": [
+            "packages/neuro-weave-core/src/reference-backend.js",
+            "packages/neuro-weave-core/test/lowering.test.js",
+            "packages/neuro-weave-core/src/index.js",
+            "packages/neuro-weave-core/REFERENCE-BACKEND.md",
+            "packages/neuro-weave-core/API.md"
           ]
         },
         {
