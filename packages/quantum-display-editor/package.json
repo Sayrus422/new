@@ -1,0 +1,12 @@
+{
+  "name": "quantum-display-editor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "QDISP Studio — уникальный редактор для квантового программирования дисплеев и их стабилизации: каждый пиксель — кубит, statevector + density-matrix симуляция, лаборатория стабилизации (CPMG/XY/UDD/Зенон/feedback/коды).",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/quantum.test.js test/project.test.js",
+    "check": "node --check app.js && node --check src/quantum.js && node --check src/project.js && node --check server.js"
+  }
+}

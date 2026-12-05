@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>QDISP Studio — квантовый редактор дисплеев и стабилизации</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">Ψ</span>
+      <div><strong>QDISP STUDIO</strong><small>КВАНТОВЫЙ РЕДАКТОР ДИСПЛЕЕВ · СТАБИЛИЗАЦИЯ</small></div>
+    </div>
+    <div class="project-controls">
+      <input id="project-name" type="text" aria-label="Название проекта" value="Квантовый дисплей">
+      <label class="field-label">Дисплей
+        <select id="layout-select" aria-label="Размер дисплея"></select>
+      </label>
+      <label class="field-label">Пресет
+        <select id="preset-select" aria-label="Пресеты"></select>
+      </label>
+    </div>
+    <div class="top-actions">
+      <button id="undo" class="quiet" aria-label="Отменить">↩</button>
+      <button id="redo" class="quiet" aria-label="Повторить">↪</button>
+      <button id="run-circuit" class="primary">▶ Запустить схему</button>
+      <button id="measure" class="quiet">Измерить</button>
+      <button id="export-json" class="quiet">Экспорт JSON</button>
+      <label class="quiet file-label">Импорт<input id="import-file" type="file" accept=".json,application/json" hidden></label>
+      <button id="export-qasm" class="quiet">QASM</button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <aside class="panel tools" aria-label="Инструменты">
+      <div class="panel-head"><span class="eyebrow">КИСТИ</span><h2>Рисование</h2></div>
+      <div class="brush-grid" role="group" aria-label="Кисти">
+        <button class="brush" data-brush="paint1" title="Зажечь пиксель: начальный бит |1>">● |1></button>
+        <button class="brush" data-brush="paint0" title="Погасить пиксель: начальный бит |0>">○ |0></button>
+        <button class="brush" data-brush="H" title="Суперпозиция: H на пиксель">H · суперпозиция</button>
+        <button class="brush" data-brush="X" title="Инверсия: X на пиксель">X · инверсия</button>
+        <button class="brush" data-brush="entangle" title="Запутанность: CNOT от предыдущего пикселя">⛓ Запутать</button>
+        <button class="brush" data-brush="erase" title="Удалить все гейты пикселя">⌫ Стереть гейты</button>
+      </div>
+      <p class="hint">Клик или ведение по дисплею применяет кисть. Пиксели — кубиты q0…qn (порядок слева направо, сверху вниз).</p>
+
+      <div class="panel-head"><span class="eyebrow">ГЕЙТЫ</span><h2>Палитра гейтов</h2></div>
+      <div id="gate-palette" class="gate-palette" role="group" aria-label="Гейты"></div>
+      <label class="slider-label">Угол Rx/Ry/Rz/Phase: <output id="angle-output">π</output>
+        <input id="gate-angle" type="range" min="-3.14159" max="3.14159" step="0.01" value="3.14159">
+      </label>
+      <p class="hint">Выберите гейт и кликните по пикселю. Для CNOT/CZ/SWAP второй кубит — предыдущий выбранный пиксель.</p>
+
+      <div class="panel-head"><span class="eyebrow">СХЕМА</span><h2>Выбранный гейт</h2></div>
+      <div id="gate-editor" class="gate-editor">
+        <p class="hint" id="gate-editor-empty">Кликните по гейту в таймлайне схемы.</p>
+        <div id="gate-editor-body" hidden>
+          <code id="gate-editor-label"></code>
+          <div class="row">
+            <button id="gate-left" class="quiet">←</button>
+            <button id="gate-right" class="quiet">→</button>
+            <button id="gate-delete" class="quiet danger">Удалить</button>
+          </div>
+          <label class="slider-label" id="gate-angle-wrap" hidden>Угол: <output id="gate-angle-output"></output>
+            <input id="gate-angle-input" type="range" min="-3.14159" max="3.14159" step="0.01">
+          </label>
+        </div>
+      </div>
+    </aside>
+
+    <section class="stage" aria-label="Сцена">
+      <div class="panel display-panel">
+        <div class="panel-head row-between">
+          <div><span class="eyebrow">ДИСПЛЕЙ · КУБИТЫ = ПИКСЕЛИ</span><h2 id="display-title">Квантовый дисплей</h2></div>
+          <div class="display-legend"><span class="dot dot-0"></span>|0><span class="dot dot-1"></span>|1><span class="dot dot-super"></span>суперпозиция<span class="dot dot-ent"></span>запутанность</div>
+        </div>
+        <div class="canvas-wrap"><canvas id="display-canvas" tabindex="0" role="img" aria-label="Квантовый дисплей. Кликайте, чтобы рисовать кистью."></canvas></div>
+        <div id="measured-banner" class="measured-banner" hidden></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head row-between">
+          <div><span class="eyebrow">ТАЙМЛАЙН СХЕМЫ</span><h2>Квантовая схема</h2></div>
+          <span id="circuit-summary" class="muted"></span>
+        </div>
+        <div id="circuit-timeline" class="circuit-timeline" role="list" aria-label="Гейты схемы"></div>
+      </div>
+
+      <div class="panel-row">
+        <div class="panel grow">
+          <div class="panel-head"><span class="eyebrow">СФЕРЫ БЛОХА</span><h2>Состояние кубитов</h2></div>
+          <div id="bloch-row" class="bloch-row"></div>
+        </div>
+        <div class="panel grow">
+          <div class="panel-head"><span class="eyebrow">АМПЛИТУДЫ</span><h2>Вероятности базиса</h2></div>
+          <div class="canvas-wrap small"><canvas id="prob-canvas" role="img" aria-label="Вероятности базисных состояний"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel inspector" aria-label="Инспектор и стабилизация">
+      <div class="panel-head"><span class="eyebrow">ИНСПЕКТОР</span><h2>Выбранный кубит</h2></div>
+      <div id="qubit-list" class="qubit-list" role="listbox" aria-label="Кубиты"></div>
+      <div id="inspector-body" class="inspector-body"></div>
+
+      <div class="panel-head"><span class="eyebrow">ЗАПУТАННОСТЬ</span><h2>Пары кубитов</h2></div>
+      <div id="entanglement-list" class="entanglement-list"></div>
+
+      <div class="panel-head"><span class="eyebrow">СТАБИЛИЗАЦИЯ</span><h2>Лаборатория устойчивости</h2></div>
+      <label class="field-label">Цель стабилизации
+        <select id="stab-target">
+          <option value="circuit">Из схемы (текущее состояние)</option>
+          <option value="zero">|0…0⟩ — все погашены</option>
+          <option value="plus">|+…+⟩ — все в суперпозиции</option>
+          <option value="bell">Bell-пара на q0,q1</option>
+        </select>
+      </label>
+      <label class="field-label">Протокол
+        <select id="stab-protocol"></select>
+      </label>
+      <div class="sliders">
+        <label class="slider-label">T1 (релаксация): <output id="t1-output"></output><input id="stab-t1" type="range" min="5" max="300" step="1"></label>
+        <label class="slider-label">T2 (детюнинг): <output id="t2-output"></output><input id="stab-t2" type="range" min="2" max="200" step="1"></label>
+        <label class="slider-label">Деполяризация: <output id="dep-output"></output><input id="stab-dep" type="range" min="0" max="0.2" step="0.005"></label>
+        <label class="slider-label">Шагов эволюции: <output id="steps-output"></output><input id="stab-steps" type="range" min="20" max="300" step="10"></label>
+        <label class="slider-label">Интервал импульсов: <output id="pulse-output"></output><input id="stab-pulse" type="range" min="2" max="20" step="1"></label>
+        <label class="slider-label">Усиление feedback: <output id="gain-output"></output><input id="stab-gain" type="range" min="0" max="1" step="0.05"></label>
+      </div>
+      <div class="row">
+        <button id="run-stab" class="primary grow">▶ Запустить стабилизацию</button>
+        <button id="suggest-stab" class="quiet">Подсказать протокол</button>
+      </div>
+      <p id="suggest-text" class="hint" role="status"></p>
+      <div id="stab-metrics" class="stab-metrics"></div>
+      <div class="canvas-wrap small"><canvas id="stab-canvas" role="img" aria-label="График fidelity во времени: протокол против без стабилизации"></canvas></div>
+      <div class="panel-head"><span class="eyebrow">ИТОГОВЫЙ ДИСПЛЕЙ</span><h2>После эволюции (диагональ ρ)</h2></div>
+      <div class="canvas-wrap small"><canvas id="stab-display-canvas" role="img" aria-label="Дисплей после стабилизации"></canvas></div>
+    </aside>
+  </main>
+
+  <footer class="bottom">
+    <span>QDISP STUDIO · STATEVECTOR (n≤6) + DENSITY MATRIX · TOGGLING FRAME</span>
+    <span id="footer-status">Готово</span>
+    <span>ДЕМО · БЕЗ ВНЕШНИХ ЭФФЕКТОВ</span>
+  </footer>
+
+  <section class="log-panel panel" aria-label="Журнал">
+    <div class="panel-head row-between"><div><span class="eyebrow">ЖУРНАЛ</span><h2>События</h2></div><button id="clear-log" class="quiet">Очистить</button></div>
+    <ol id="log" class="log" aria-live="polite"></ol>
+  </section>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
