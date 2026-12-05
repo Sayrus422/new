@@ -86,3 +86,5 @@ Counterfactual exploration is documented in [COUNTERFACTUAL.md](./COUNTERFACTUAL
 The Uncertainty Surface combines simulation, evidence, resource and constraint uncertainty without collapsing unknown, indeterminate, unproven, conflicting and stale into one score. See [UNCERTAINTY.md](./UNCERTAINTY.md).
 
 Intent preservation and semantic drift detection are provided by `createIntentBaseline`, `validateIntentBaseline` and `analyzeIntentDrift`. The design, API boundaries and limitations are documented in [INTENT-DRIFT.md](./INTENT-DRIFT.md), with normative baseline and result schemas under `schema/`.
+
+The platform-neutral compiler boundary is specified in [IR.md](./IR.md) with the normative [NeuroWeave IR 0.1 schema](./schema/neuro-weave-ir.schema.json). Four-Rail IR keeps dataflow, execution order, causal justification and evidence/provenance independently addressable. Lowering, verification and backend execution are not implemented yet.
