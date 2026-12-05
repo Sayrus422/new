@@ -855,7 +855,7 @@
           "id": "NW-07-04",
           "title": "Создать plugin/backend SDK и sandbox contract",
           "status": "in_progress",
-          "deliverable": "packages/neuro-weave-plugin-sdk/; research/neuro-weave-2050/PLUGIN-RUNTIME-ADR.md; Rust Wasmtime plugin-runner (implementation pending)",
+          "deliverable": "packages/neuro-weave-plugin-sdk/; packages/neuro-weave-plugin-runner/ (Wasmtime 51.0.1); packages/neuro-weave-plugin-supervisor/ (orchestration contract); research/neuro-weave-2050/PLUGIN-RUNTIME-ADR.md; research/neuro-weave-2050/WINDOWS-SANDBOX-DESIGN.md",
           "acceptance": [
             "Plugin manifest is strict, versioned and closed: stable plugin identity/version, publisher, artifact digest, API version, runtime profile, typed operations and input/output schemas.",
             "Every operation declares effect class, finite resource/time budgets, idempotency mode and exact capability requirements; model/plugin declarations are requests, never grants.",
@@ -864,7 +864,7 @@
             "Plugin operation context exposes only cooperative cancellation, deadline, bounded progress/diagnostics and host-mediated exact-scope effect requests; no ambient filesystem/network/process handles.",
             "Untrusted code is never executed in-process. Production WASI/process sandbox implementation and adversarial escape tests are required before marking complete."
           ],
-          "verification": "GitHub Actions run 47555029988 success: plugin-sdk 10/10, runtime 26/26, workspace 65/65, core 256/256, browser E2E success. Official Wasmtime docs reviewed; ADR selects embedded Wasmtime 51.0.1 with separate restricted runner process, explicit host imports, fuel/memory/deadline limits and deny-by-default OS policy. No Rust runner or OS sandbox is implemented yet; task remains in_progress."
+          "verification": "GitHub Actions run 47556573274 success: all 6 jobs; Wasmtime runner 8/8 and Plugin Supervisor orchestration 7/7. The Supervisor tests use a fake backend. Windows AppContainer + Job Object backend is specified but not implemented; Linux/macOS OS backends, signed artifact trust, framed RPC broker and adversarial OS escape tests remain outstanding. Task remains in_progress."
         },
         {
           "id": "NW-07-05",
