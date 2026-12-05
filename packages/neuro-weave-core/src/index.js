@@ -16,3 +16,4 @@ export { analyzeConstraintConflicts } from "./constraint-conflicts.js";
 export { createExecutionTrace, validateExecutionTrace } from "./trace.js";
 export { buildEvidenceMap } from "./evidence.js";
 export { createResourceProfile, validateResourceProfile, analyzeResourceBudget } from "./resources.js";
+export { createCounterfactualBranch, validateCounterfactualCheckpoint, simulateCounterfactualBranch, compareCounterfactualBranches } from "./counterfactual.js";
