@@ -301,10 +301,13 @@
         {
           "id": "NW-02-07",
           "title": "Добавить предложения исправлений без автоматического применения",
-          "status": "planned",
+          "status": "completed",
           "deliverable": "Remediation proposal API",
           "acceptance": [
-            "Предложения содержат обоснование и проходят повторную валидацию после явного применения."
+            "Предложения содержат diagnostic rationale, affected IDs, suggested actions, alternatives, risks и expected outcome.",
+            "Каждое предложение требует явного human approval/rejection; review фиксирует reviewer и timestamp.",
+            "В schema 0.1 proposedChanges принудительно пустой массив: API не исполняет и не применяет патчи.",
+            "Любой будущий отдельный механизм применения обязан повторно валидировать модель после явного применения."
           ]
         },
         {
