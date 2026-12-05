@@ -63,7 +63,10 @@ impl AppContainerIdentity {
                 // is allocated by the Windows security API and owned here.
                 unsafe { FreeSid(sid) };
             }
-            return Err(io::Error::from_raw_os_error(result));
+            return Err(io::Error::new(
+                io::ErrorKind::Other,
+                format!("CreateAppContainerProfile failed (HRESULT 0x{:08X})", result as u32),
+            ));
         }
 
         Ok(Self {
