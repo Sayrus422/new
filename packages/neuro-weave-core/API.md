@@ -43,6 +43,7 @@ Reachability diagnostic codes: `INITIAL_STATES_REQUIRED`, `INITIAL_STATES_INVALI
 | `validateRemediationProposal(proposal)` | Validates the proposal envelope and enforces the non-executable 0.1 contract. |
 | `createScenario(input)` | Creates a typed Given/When/Then scenario specification. |
 | `validateScenario(scenario, model?)` | Validates scenario structure and, when supplied, cross-references against a model. |
+| `simulateScenario(model, scenario)` | Runs deterministic, side-effect-free transition requests and evaluates Then assertions. |
 
 ## Error contract
 
