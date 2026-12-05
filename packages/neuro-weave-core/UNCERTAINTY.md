@@ -19,6 +19,7 @@ A known failure is not uncertainty. A measured resource overrun is not silently 
 All source collections are optional arrays. Scenarios are validated against the current model. Simulation traces must match the exact model and scenario revisions. Stale source artifacts are recorded and excluded from propagation.
 
 The output includes:
+- an assertion truth layer with distinct `true`, `false` and `unknown` values; every `unknown` assertion carries one or more source uncertainty IDs;
 - deterministic uncertainty IDs derived from canonical content;
 - domain, origin code, subject, source reference and explanation;
 - resolution action and typed required inputs;
