@@ -16,7 +16,8 @@
     "operations",
     "entrypoints",
     "sourceMap",
-    "executionPolicy"
+    "executionPolicy",
+    "executionReadiness"
   ],
   "properties": {
     "schema": {
@@ -76,6 +77,12 @@
     },
     "executionPolicy": {
       "$ref": "#/$defs/executionPolicy"
+    },
+    "executionReadiness": {
+      "enum": [
+        "candidate",
+        "analysis-only"
+      ]
     }
   },
   "$defs": {
