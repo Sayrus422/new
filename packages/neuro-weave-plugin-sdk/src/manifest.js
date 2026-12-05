@@ -165,7 +165,7 @@ export async function evaluatePluginAdmission(manifest,{supportedApiVersion="0.1
   return {admitted:false,code:"PLUGIN_RUNTIME_ISOLATION_UNAVAILABLE"};
  if(manifest.runtime==="wasm32-wasi"&&(!Number.isInteger(runtime.fuelLimit)||runtime.fuelLimit<1||
   !Number.isInteger(runtime.memoryLimitBytes)||runtime.memoryLimitBytes<65536||
-  !Array.isArray(runtime.allowedImports)||runtime.allowedImports.some(item=>typeof item!=="string"||!/^neuro-weave\\.host\\.v0\\.[a-z][a-z0-9.-]*$/.test(item))))
+  !Array.isArray(runtime.allowedImports)||runtime.allowedImports.some(item=>typeof item!=="string"||!/^neuro-weave\.host\.v0\.[a-z][a-z0-9.-]*$/.test(item))))
   return {admitted:false,code:"PLUGIN_WASM_POLICY_INVALID"};
  if(manifest.runtime==="isolated-process"&&(runtime.processBoundary!==true||runtime.identityIsolation!==true||
   runtime.filesystemPolicy!=="deny-by-default"||runtime.networkPolicy!=="deny-by-default"||runtime.resourceLimitsEnforced!==true||runtime.terminationEnforced!==true))
