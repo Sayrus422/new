@@ -1,6 +1,12 @@
 import { NeuroWeaveError } from "./errors.js";
 import { validateDiagnostic } from "./diagnostics.js";
 
+function isRecord(value) {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
+
 function nonEmpty(value) { return typeof value === "string" && value.trim() !== ""; }
 function freeze(value) {
   if (value !== null && typeof value === "object" && !Object.isFrozen(value)) {
@@ -95,15 +101,56 @@ export function generateRemediationProposals(diagnostics, { proposalIdPrefix = "
   }));
 }
 
+export function validateRemediationProposal(proposal) {
+  const issues = [];
+  const fail = (code, message) => issues.push({ code, message });
+  if (!isRecord(proposal)) {
+    fail("REMEDIATION_PROPOSAL_INVALID", "Proposal must be a plain object.");
+    return { valid: false, issues };
+  }
+  if (proposal.schema !== "neuro-weave/remediation@0.1") fail("REMEDIATION_SCHEMA_UNSUPPORTED", "Unsupported remediation proposal schema.");
+  if (!nonEmpty(proposal.proposalId)) fail("REMEDIATION_PROPOSAL_ID_INVALID", "proposalId must be a non-empty string.");
+  if (!validateDiagnostic(proposal.diagnostic).valid) fail("REMEDIATION_DIAGNOSTIC_INVALID", "Proposal must contain a valid canonical diagnostic.");
+  for (const field of ["summary", "rationale", "expectedOutcome"]) {
+    if (!nonEmpty(proposal[field])) fail("REMEDIATION_FIELD_INVALID", `${field} must be a non-empty string.`);
+  }
+  if (!Array.isArray(proposal.suggestedActions) || proposal.suggestedActions.length === 0 ||
+      proposal.suggestedActions.some(action => !isRecord(action) ||
+        !nonEmpty(action.actionId) || !nonEmpty(action.description) ||
+        !Array.isArray(action.alternatives) || action.alternatives.some(item => typeof item !== "string") ||
+        action.decisionRequired !== true)) {
+    fail("REMEDIATION_ACTIONS_INVALID", "Proposal must contain valid decision-required suggested actions.");
+  }
+  if (!Array.isArray(proposal.proposedChanges) || proposal.proposedChanges.length !== 0) {
+    fail("REMEDIATION_CHANGES_UNSUPPORTED", "Remediation 0.1 is proposal-only and does not carry executable model changes.");
+  }
+  if (!Array.isArray(proposal.risks) || proposal.risks.length === 0 ||
+      proposal.risks.some(risk => !nonEmpty(risk))) {
+    fail("REMEDIATION_RISKS_INVALID", "Proposal must list at least one non-empty risk.");
+  }
+  if (proposal.requiresApproval !== true) fail("REMEDIATION_APPROVAL_REQUIRED", "Every remediation proposal requires explicit approval.");
+  if (!["proposed", "approved", "rejected"].includes(proposal.status)) fail("REMEDIATION_STATUS_INVALID", "Proposal status is invalid.");
+  if (proposal.status === "proposed" && proposal.review !== null) fail("REMEDIATION_REVIEW_INVALID", "An unreviewed proposal must have review=null.");
+  if (["approved", "rejected"].includes(proposal.status)) {
+    const review = proposal.review;
+    if (!isRecord(review) || review.decision !== proposal.status ||
+        !nonEmpty(review.reviewerId) || !canonicalTimestamp(review.reviewedAt) ||
+        typeof review.notes !== "string") {
+      fail("REMEDIATION_REVIEW_INVALID", "Reviewed proposals require matching decision, reviewer, canonical timestamp, and notes.");
+    }
+  }
+  return { valid: issues.length === 0, issues };
+}
+
 export function reviewRemediationProposal(proposal, {
   decision,
   reviewerId,
   reviewedAt,
   notes = ""
 } = {}) {
-  if (!proposal || proposal.schema !== "neuro-weave/remediation@0.1" ||
-      proposal.requiresApproval !== true || !nonEmpty(proposal.proposalId)) {
-    throw new NeuroWeaveError("REMEDIATION_PROPOSAL_INVALID", "A valid remediation proposal is required.");
+  const proposalValidation = validateRemediationProposal(proposal);
+  if (!proposalValidation.valid) {
+    throw new NeuroWeaveError("REMEDIATION_PROPOSAL_INVALID", "A valid remediation proposal is required.", { issues: proposalValidation.issues });
   }
   if (!["approved", "rejected"].includes(decision)) {
     throw new NeuroWeaveError("REMEDIATION_DECISION_INVALID", "decision must be approved or rejected.");
