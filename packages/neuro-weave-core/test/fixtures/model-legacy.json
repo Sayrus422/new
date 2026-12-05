@@ -1,0 +1,20 @@
+{
+  "schema": "neuro-weave/model@0.0-test-fixture",
+  "id": "fixture-legacy",
+  "name": "Legacy fixture",
+  "version": 1,
+  "nodes": [],
+  "relations": [],
+  "metadata": {
+    "vendorExtension": {
+      "opaque": true,
+      "payload": ["preserve", 17]
+    }
+  },
+  "legacyExtension": {
+    "owner": "fixture-suite",
+    "unrecognized": {
+      "mustSurvive": true
+    }
+  }
+}
