@@ -40,6 +40,7 @@ Reachability diagnostic codes: `INITIAL_STATES_REQUIRED`, `INITIAL_STATES_INVALI
 | `validateDiagnostic(input)` | Returns a validation report for a diagnostic object. |
 | `generateRemediationProposals(diagnostics, options?)` | Generates review-only proposals; never applies model changes. |
 | `reviewRemediationProposal(proposal, decision)` | Records explicit approval/rejection; does not execute the proposal. |
+| `validateRemediationProposal(proposal)` | Validates the proposal envelope and enforces the non-executable 0.1 contract. |
 
 ## Error contract
 
