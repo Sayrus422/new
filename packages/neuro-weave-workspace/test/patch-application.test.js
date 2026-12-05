@@ -17,12 +17,16 @@ const review=(proposal,decision="accepted")=>reviewPatchProposal(proposal,{decis
 test("only an identified human can accept or reject a draft proposal",()=>{
  const {model}=fixture(),proposal=draft(model);
  assert.throws(()=>reviewPatchProposal(proposal,{decision:"accepted",reviewer:{id:"agent-2",kind:"agent"},reviewedAt:"2026-12-05T12:05:00.000Z"}),error=>error.code==="PATCH_HUMAN_REVIEW_REQUIRED");
- assert.equal(review(proposal).status,"accepted");
+ const accepted=review(proposal);
+ assert.equal(accepted.status,"accepted");
+ assert.equal(Object.isFrozen(accepted.review),true);
  assert.equal(review(proposal,"rejected").status,"rejected");
 });
 test("application is blocked until explicit human acceptance",()=>{
  const {model,history}=fixture(),proposal=draft(model);
  assert.throws(()=>applyAcceptedPatchProposal(model,history,proposal,{appliedAt:"2026-12-05T12:06:00.000Z"}),error=>error.code==="PATCH_HUMAN_ACCEPTANCE_REQUIRED");
+ const forged={...proposal,status:"accepted",review:{decision:"accepted",reviewer:{id:"forged-user",kind:"human"},reviewedAt:"2026-12-05T12:05:00.000Z",notes:"Imported metadata"}};
+ assert.throws(()=>applyAcceptedPatchProposal(model,history,forged,{appliedAt:"2026-12-05T12:06:00.000Z"}),error=>error.code==="PATCH_HUMAN_ACCEPTANCE_REQUIRED");
  assert.equal(model.version,1);assert.equal(history.events.length,0);
 });
 test("accepted proposal returns a new validated model and append-only history snapshot",()=>{
