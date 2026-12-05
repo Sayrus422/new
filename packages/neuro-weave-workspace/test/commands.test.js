@@ -72,14 +72,14 @@ test("creates and deletes relations using typed relation factories",()=>{
 
 test("rejects stale versions and unknown command fields",()=>{
   const {model,history}=fixture();
-  assert.throws(()=>applySemanticCommand(model,history,command(model,{expectedVersion:0})),error=>error.code==="COMMAND_VERSION_CONFLICT");
+  assert.throws(()=>applySemanticCommand(model,history,command(model,{expectedVersion:2})),error=>error.code==="COMMAND_VERSION_CONFLICT");
   assert.throws(()=>applySemanticCommand(model,history,{...command(model),unreviewed:true}),error=>error.code==="COMMAND_SHAPE_INVALID");
 });
 
 test("rejects invalid semantics atomically without changing model or history",()=>{
   const {model,history}=fixture(), before=structuredClone(model);
   assert.throws(()=>applySemanticCommand(model,history,command(model,{
-    value:createNode({id:"bad",type:"entity",label:"Bad"})
+    kind:"relation",operation:"create",targetId:"bad-relation",value:createRelation({id:"bad-relation",source:"goal",target:"paid",type:"causes"})
   })),error=>error.code==="COMMAND_VALIDATION_FAILED");
   assert.deepEqual(model,before);
   assert.equal(history.currentVersion,1);
