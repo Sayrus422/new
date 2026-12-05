@@ -8,12 +8,12 @@
   "baseline_commit": "5ab8a99c2ebf8a804007f984ce8dfb28eb116832",
   "last_updated": "2026-12-05",
   "overall_status": "in_progress",
-  "overall_completion_percent": 55,
+  "overall_completion_percent": 58,
   "calculation": {
     "method": "completed_tasks / total_tasks * 100",
-    "completed_tasks": 35,
+    "completed_tasks": 36,
     "total_tasks": 62,
-    "percent_exact": 56.45161290322581,
+    "percent_exact": 58.06451612903226,
     "note": "В знаменатель включены 3 исследовательские задачи NW-03-06—NW-03-08; процент может изменяться при обоснованном расширении объёма."
   },
   "baseline_evidence": {
@@ -924,8 +924,8 @@
     },
     {
       "task_id": "NW-04-03",
-      "status": "in_progress",
-      "evidence": "Implementation added: ir-verifier.js; verifyIR public export; tests for valid and analysis-only IR, dangling dependencies/cycles, invalid ports/capabilities/source maps, unknown resource bounds, schema rejection and input immutability. CI verification pending."
+      "status": "completed",
+      "evidence": "Standalone verifyIR(ir) implemented and exported. Checks IR 0.1 schema identity and content digest, closed top-level envelope, unique IDs, typed symbol/port links, operation contracts, dependency references and DAG cycles, causal bindings, capability symbols, entrypoints, source-map completeness, observability/evidence links, unresolved semantics and unknown resource bounds. Analysis-only IR remains non-executable. Input immutability and tamper detection covered. GitHub Actions run 47540614700: syntax check passed; 247/247 tests passed. Not a complete JSON Schema validator."
     },
     {
       "task_id": "NW-04-04",
@@ -1049,10 +1049,10 @@
   ],
   "current_focus": {
     "phase_id": "NW-P4",
-    "task_id": "NW-04-03",
-    "next_action": "Run GitHub Actions for the verifier implementation, inspect and fix any failures, then complete NW-04-03 only after a successful full test run.",
+    "task_id": "NW-04-04",
+    "next_action": "Implement a restricted reference backend for a clearly enumerated IR 0.1 opcode subset. It must consume only successfully verified executable IR, declare backend capabilities, reject unsupported opcodes/effects, enforce operation bounds and deterministic logical ordering, and produce provenance-linked execution results.",
     "blocked_by": [],
-    "not_started_yet": "Reference backend and deterministic replay remain after verifier."
+    "not_started_yet": "Deterministic replay and visual environment remain after the reference backend."
   },
   "verification_log": [
     {
@@ -1309,6 +1309,15 @@
       "workflow_run_id": "47539378663",
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47539378663",
       "details": "NW-04-02 completed. Deterministic fail-closed model-to-IR lowering with Four-Rail operations, source maps, scenario/resource bindings, unresolved semantics and operation bounds. Added tests for source-map completeness, dependency references, entrypoint references and unknown options. GitHub Actions syntax check passed; 240/240 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "ir_verifier_completion",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47540614700",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47540614700",
+      "details": "NW-04-03 completed. GitHub Actions syntax check passed and 247/247 unit tests passed. Verifies IR 0.1 content identity, closed envelope, typed references, operation dependencies/DAG, causal and capability bindings, source maps, entrypoints, evidence/observability and fail-closed readiness. Does not implement full JSON Schema Draft 2020-12 validation."
     }
   ],
   "change_log": [
@@ -1722,6 +1731,22 @@
         "research/neuro-weave-2050/PROGRESS.json"
       ],
       "verification": "Pending GitHub Actions run; do not mark NW-04-03 completed until syntax and full tests pass."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-04-03 completed: standalone fail-closed IR verifier validates content-addressed identity, closed IR envelope, type/port references, operation and entrypoint identity, execution DAG, causal/capability references, source maps, observability/evidence, deterministic policy and unresolved semantics/resource readiness. Added adversarial tests for cycles, dangling references, tampering and input immutability.",
+      "files": [
+        "packages/neuro-weave-core/src/ir-verifier.js",
+        "packages/neuro-weave-core/test/lowering.test.js",
+        "packages/neuro-weave-core/src/index.js",
+        "packages/neuro-weave-core/package.json",
+        "packages/neuro-weave-core/API.md",
+        "packages/neuro-weave-core/IR.md",
+        "packages/neuro-weave-core/README.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47540614700: syntax check passed; 247/247 tests passed. Semantic verifier only; no full Draft 2020-12 validator claim."
     }
   ],
   "status_vocabulary": {
