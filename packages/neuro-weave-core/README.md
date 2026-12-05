@@ -44,3 +44,5 @@ The first analysis API is `analyzeReachability(model, { initialStateIds })`. It 
 Detailed assumptions and limits are in [REACHABILITY.md](./REACHABILITY.md).
 
 The next causal-analysis API is `analyzeCausalCycles(model)`; it reports SCCs and distinguishes bounded cycles, unverified termination declarations, missing policies, mixed policies, and invalid policies.
+
+Detailed SCC classification and cycle policy semantics are in [CYCLES.md](./CYCLES.md).
