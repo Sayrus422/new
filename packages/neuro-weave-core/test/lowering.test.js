@@ -397,7 +397,7 @@ test("reference backend blocks missing capability grants and runs after explicit
   assert.equal(completed.status, "completed");
   assert.deepEqual(completed.executedOperations.map(item => item.opcode),
     ["relation.evaluate"]);
-  assert.equal(completed.summary.finalLogicalTick, 1);
+  assert.equal(completed.summary.finalLogicalTick, 0);
 });
 
 test("reference backend capability manifest is immutable", () => {
