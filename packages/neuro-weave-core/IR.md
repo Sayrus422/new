@@ -62,7 +62,7 @@ Every operation has:
 - typed `inputs` and `outputs`;
 - `executionDependencies` for scheduling order;
 - `causalInputs` and `causalOutputs` for semantic justification and declared state changes;
-- explicit `guard`, `effect` and `temporalPolicy` states;
+- explicit per-relation `guards`, `effects` and `temporalPolicies` bindings;
 - required capabilities and resource annotations;
 - evidence obligations, source references and explicit observability event mappings.
 
@@ -83,15 +83,16 @@ Initial opcodes:
 
 An opcode is a semantic contract, not an instruction to execute arbitrary code. Each opcode defines legal input/output ports, effects, causal roles, required capabilities and observability events. Backends may implement only a declared subset.
 
-### 5.1 Guards and effects are tri-state
+### 5.1 Per-relation guards and effects are tri-state
 
-A guard/effect is never silently treated as true or as a no-op when its semantics are unknown.
+Each relation guard/effect is represented independently; a transition with multiple incoming/outgoing relations must not collapse their semantics into one field. A guard/effect is never silently treated as true or as a no-op when its semantics are unknown.
 
+- `absent` — the source relation declares no guard/effect;
 - `resolved` — represented by a typed declarative expression/effect supported by the IR contract;
 - `unresolved` — retains source relation ID, source digest and a diagnostic reason code, but has no executable body;
 - `null` — no guard/effect was declared.
 
-An unresolved guard or effect may be carried for analysis and explanation, but a backend cannot execute an operation that requires its resolution. No JavaScript, Python, shell, SQL or other arbitrary source text is executable IR 0.1.
+Each binding includes the exact source `relationId`. An unresolved guard or effect may be carried for analysis and explanation, but a backend cannot execute an operation that requires its resolution. No JavaScript, Python, shell, SQL or other arbitrary source text is executable IR 0.1.
 
 ## 6. Four independent rails
 
