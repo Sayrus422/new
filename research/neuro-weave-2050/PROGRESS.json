@@ -1,19 +1,19 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "PROGRESS",
-  "document_version": "1.0.6",
+  "document_version": "1.0.7",
   "schema_version": "neuro-weave/progress@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
   "baseline_commit": "5ab8a99c2ebf8a804007f984ce8dfb28eb116832",
   "last_updated": "2026-12-05",
   "overall_status": "in_progress",
-  "overall_completion_percent": 32,
+  "overall_completion_percent": 34,
   "calculation": {
     "method": "completed_tasks / total_tasks * 100",
-    "completed_tasks": 19,
+    "completed_tasks": 20,
     "total_tasks": 59,
-    "percent_exact": 32.2,
+    "percent_exact": 33.9,
     "note": "Подсчёт ведётся по всем задачам ROADMAP.json; этапы и задачи без подтверждённых результатов не засчитываются."
   },
   "baseline_evidence": {
@@ -177,6 +177,29 @@
       "result": "success",
       "tests_passed": 68,
       "limitation": "termination-declared is an auditable declaration, not a proof; no cycle is labelled infinite solely because it exists."
+    },
+    "path_explanation": {
+      "module": "packages/neuro-weave-core/src/path-explanation.js",
+      "tests": "packages/neuro-weave-core/test/path-explanation.test.js",
+      "documentation": [
+        "packages/neuro-weave-core/PATHS.md",
+        "packages/neuro-weave-core/API.md"
+      ],
+      "api": "explainCausalPath(model, { from, to, relationTypes, maxAlternatives })",
+      "algorithm": "breadth-first shortest path with predecessor DAG and bounded shortest-path enumeration",
+      "default_relation_types": [
+        "causes"
+      ],
+      "tie_break": "lexicographic relation ID sequence",
+      "workflow_run_id": "47526413886",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47526413886",
+      "result": "success",
+      "tests_passed": 76,
+      "limitations": [
+        "structural route only; guards/effects are not evaluated",
+        "only shortest alternatives are returned",
+        "alternative count is capped"
+      ]
     }
   },
   "phase_status": [
@@ -193,7 +216,7 @@
     {
       "phase_id": "NW-P2",
       "status": "in_progress",
-      "note": "NW-02-01 и NW-02-02 завершены: реализованы структурная достижимость и SCC-классификация циклов; далее — объяснимые причинные пути."
+      "note": "NW-02-01, NW-02-02 и NW-02-03 завершены: достижимость, SCC-классификация циклов и объяснение кратчайших причинных путей реализованы."
     },
     {
       "phase_id": "NW-P3",
@@ -318,7 +341,8 @@
     },
     {
       "task_id": "NW-02-03",
-      "status": "planned"
+      "status": "completed",
+      "evidence": "packages/neuro-weave-core/src/path-explanation.js; test/path-explanation.test.js; PATHS.md; API.md; GitHub Actions run 47526413886 success (76/76 tests)."
     },
     {
       "task_id": "NW-02-04",
@@ -479,10 +503,10 @@
   ],
   "current_focus": {
     "phase_id": "NW-P2",
-    "task_id": "NW-02-03",
-    "next_action": "Реализовать API объяснения причинного пути: упорядоченные узлы и связи, найденные альтернативы/ограничения и трасса причин выбора.",
+    "task_id": "NW-02-04",
+    "next_action": "Реализовать impact analysis для узла/связи: downstream-зависимости, затронутые constraints/observations и объяснение, почему каждый элемент попал в impact set.",
     "blocked_by": [],
-    "not_started_yet": "Impact analysis, constraint conflict analysis, diagnostic contract and remediation proposals остаются следующими задачами Causal Intelligence Engine."
+    "not_started_yet": "Constraint conflict analyzer, unified diagnostics and remediation proposals remain after impact analysis."
   },
   "verification_log": [
     {
@@ -559,6 +583,15 @@
       "workflow_run_id": "47526035972",
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47526035972",
       "details": "Добавлен Tarjan SCC analyzer по causes relations, self-loop detection, bounded-repeat/termination-declared policy parsing, mixed/missing/invalid policy diagnostics. Termination declarations остаются unverified; циклы не объявляются бесконечными автоматически. CI: 68/68 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "explainable_causal_path_search",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47526413886",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47526413886",
+      "details": "Добавлен explainCausalPath: BFS shortest route, relation/node details, per-step rationale, bounded shortest alternatives, deterministic tie-break by relation ID, relation type filtering and explicit path diagnostics. CI: 76/76 tests passed."
     }
   ],
   "change_log": [
@@ -668,6 +701,19 @@
         "packages/neuro-weave-core/src/cycle-analysis.js",
         "packages/neuro-weave-core/test/cycle-analysis.test.js",
         "packages/neuro-weave-core/CYCLES.md",
+        "packages/neuro-weave-core/API.md",
+        "packages/neuro-weave-core/README.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-02-03 завершена: добавлено объяснение кратчайших причинных путей и детерминированный вывод альтернатив.",
+      "files": [
+        "packages/neuro-weave-core/src/path-explanation.js",
+        "packages/neuro-weave-core/test/path-explanation.test.js",
+        "packages/neuro-weave-core/PATHS.md",
         "packages/neuro-weave-core/API.md",
         "packages/neuro-weave-core/README.md",
         "research/neuro-weave-2050/ROADMAP.json",
