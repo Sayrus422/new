@@ -56,7 +56,7 @@ export function simulateScenario(model, scenario) {
     const transition = nodesById.get(step.transitionId);
     const inputs = inputRelations.get(transition.id) ?? [];
     const outputs = outputRelations.get(transition.id) ?? [];
-    const inputStateIds = sorted(inputs.map(relation => relation.source));
+    const inputStateIds = sorted(new Set(inputs.map(relation => relation.source)));
     const activeInputStateIds = inputStateIds.filter(id => activeStates.has(id));
     const hasInputs = inputStateIds.length > 0;
     const ready = hasInputs && (transition.properties.activation === "any"
@@ -95,7 +95,7 @@ export function simulateScenario(model, scenario) {
     }
 
     const newlyActivatedStates = [];
-    const outputStateIds = sorted(outputs.map(relation => relation.target));
+    const outputStateIds = sorted(new Set(outputs.map(relation => relation.target)));
     for (const stateId of outputStateIds) {
       if (!activeStates.has(stateId)) {
         activeStates.add(stateId);
