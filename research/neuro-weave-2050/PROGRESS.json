@@ -8,12 +8,12 @@
   "baseline_commit": "5ab8a99c2ebf8a804007f984ce8dfb28eb116832",
   "last_updated": "2026-12-05",
   "overall_status": "in_progress",
-  "overall_completion_percent": 61,
+  "overall_completion_percent": 63,
   "calculation": {
     "method": "completed_tasks / total_tasks * 100",
-    "completed_tasks": 38,
+    "completed_tasks": 39,
     "total_tasks": 62,
-    "percent_exact": 61.29032258064516,
+    "percent_exact": 62.903225806451616,
     "note": "В знаменатель включены 3 исследовательские задачи NW-03-06—NW-03-08; процент может изменяться при обоснованном расширении объёма."
   },
   "baseline_evidence": {
@@ -939,7 +939,8 @@
     },
     {
       "task_id": "NW-05-01",
-      "status": "planned"
+      "status": "completed",
+      "evidence": "Created VISUAL-ENVIRONMENT-UX.md with the five synchronized lens contracts, Lens Relay selection continuity, workspace shell and wireframes, command/version/history editing contract, inspector semantics, keyboard/accessibility requirements, separation of workspace presentation state from canonical model state, and first usable visual slice. README linked. Reviewed against current canonical model/IR/history/replay boundaries; no frontend implementation claimed."
     },
     {
       "task_id": "NW-05-02",
@@ -1051,8 +1052,8 @@
   ],
   "current_focus": {
     "phase_id": "NW-P5",
-    "task_id": "NW-05-01",
-    "next_action": "Start the visual environment architecture: define the canonical multi-lens workspace model (Intent, World, Causality, Constraints, Evidence), interaction contract, stable selection/identity model, and a minimal usable visual slice that edits the same canonical model consumed by lowering. Avoid building a decorative canvas disconnected from compiler semantics.",
+    "task_id": "NW-05-02",
+    "next_action": "Implement the interactive semantic workspace foundation: define workspace session/presentation-state contract, lens projection adapters over canonical model IDs, stable selection and keyboard navigation, and a scalable field renderer with pan/zoom. Keep layout metadata outside model/IR fingerprints and add tests for lens-switch identity continuity.",
     "blocked_by": [],
     "not_started_yet": "Visual environment and broader opcode runtime remain after deterministic replay."
   },
@@ -1854,6 +1855,17 @@
         "research/neuro-weave-2050/PROGRESS.json"
       ],
       "verification": "GitHub Actions run 47542144787: syntax check passed; 256/256 tests passed. Replay guarantee is scoped to the side-effect-free reference backend 0.1."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-05-01 completed: specified the five-lens UX as synchronized projections over one canonical model; defined Lens Relay, shared canonical selection, lens-local camera/layout state, command-based validated editing, inspector, text wireframes, keyboard/accessibility contract and the first usable visual slice. Documentation-only; no frontend implementation claimed.",
+      "files": [
+        "research/neuro-weave-2050/VISUAL-ENVIRONMENT-UX.md",
+        "research/neuro-weave-2050/README.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "Reviewed specification against canonical model, history, IR, verifier, backend and replay contracts. JSON roadmap/progress parsed before commit; no UI runtime test applies to this design-only task."
     }
   ],
   "status_vocabulary": {
