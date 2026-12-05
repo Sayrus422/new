@@ -143,6 +143,7 @@ function buildPropagation(model, uncertainties, maxPropagationNodes) {
     edges.sort((a, b) => a.targetId.localeCompare(b.targetId) || a.relationId.localeCompare(b.relationId));
   }
   const propagation = [];
+  let truncated = false;
   for (const item of uncertainties) {
     if (item.status === "stale") continue;
     const roots = sorted(item.affectedNodeIds);
@@ -170,24 +171,8 @@ function buildPropagation(model, uncertainties, maxPropagationNodes) {
         queue.push({ nodeId: edge.targetId, nodeIds: pathNodeIds, relationIds: pathRelationIds });
       }
     }
+    if (cursor < queue.length) truncated = true;
   }
-  const truncated = uncertainties.some(item => item.status !== "stale" && (() => {
-    const roots = sorted(item.affectedNodeIds);
-    const visited = new Set(roots);
-    const queue = [...roots];
-    let cursor = 0;
-    let expanded = 0;
-    while (cursor < queue.length && expanded < maxPropagationNodes) {
-      const current = queue[cursor++];
-      expanded += 1;
-      for (const edge of adjacency.get(current) ?? []) {
-        if (visited.has(edge.targetId)) continue;
-        visited.add(edge.targetId);
-        queue.push(edge.targetId);
-      }
-    }
-    return cursor < queue.length;
-  })());
   return { propagation, truncated };
 }
 
