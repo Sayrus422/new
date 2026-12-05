@@ -52,13 +52,15 @@ test("requires explicit unique initial states and valid transition activation", 
 });
 test("enforces monotonic logical ticks and bounded execution options", () => {
   const scenario = createScenario(validInput());
+  scenario.when[0].atTick = 1;
   scenario.when.push({ stepId: "step-2", kind: "request-transition", transitionId: "t1", atTick: 0 });
-  assert.ok(validateScenario(scenario, model()).issues.some(item => item.code === "SCENARIO_TICK_ORDER_INVALID") === false);
+  assert.ok(validateScenario(scenario, model()).issues.some(item => item.code === "SCENARIO_TICK_ORDER_INVALID"));
   scenario.when[1].atTick = -1;
   assert.ok(validateScenario(scenario, model()).issues.some(item => item.code === "SCENARIO_STEP_INVALID"));
 });
 test("rejects unknown actions, fields, and non-JSON context values", () => {
   assert.throws(() => createScenario({ ...validInput(), script: "run arbitrary code" }), error => error instanceof NeuroWeaveError && error.code === "SCENARIO_FIELD_UNKNOWN");
+  assert.throws(() => createScenario({ ...validInput(), options: { maxLogicalTicks: 10, arbitrary: true } }), error => error.code === "SCENARIO_OPTIONS_INVALID");
   const scenario = createScenario(validInput());
   scenario.given.context.date = new Date();
   assert.ok(validateScenario(scenario, model()).issues.some(item => item.code === "SCENARIO_GIVEN_INVALID"));
