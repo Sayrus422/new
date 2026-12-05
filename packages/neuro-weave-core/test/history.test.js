@@ -94,6 +94,10 @@ test("requires change paths to be JSON Pointers", () => {
 });
 test("rejects non-JSON values and invalid JSON Pointer escapes", () => {
   assert.throws(() => event({ changes: [{ targetId: "x", path: "/label", operation: "add", after: new Date() }] }), error => error.code === "HISTORY_CHANGE_INVALID");
+  const cyclic = {}; cyclic.self = cyclic;
+  assert.throws(() => event({ changes: [{ targetId: "x", path: "/value", operation: "add", after: cyclic }] }), error => error.code === "HISTORY_CHANGE_INVALID");
+  const sparse = []; sparse.length = 1;
+  assert.throws(() => event({ changes: [{ targetId: "x", path: "/value", operation: "add", after: sparse }] }), error => error.code === "HISTORY_CHANGE_INVALID");
   assert.throws(() => event({ changes: [{ targetId: "x", path: "/bad~2path", operation: "add", after: "value" }] }), error => error.code === "HISTORY_CHANGE_INVALID");
 });
 test("rejects unknown history envelope fields", () => {
