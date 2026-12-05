@@ -48,6 +48,7 @@ Runtime dependencies: none
 | `validateCounterfactualCheckpoint(checkpoint, model, branchScenario, baseScenario?)` | Validates model/runtime/prefix identity and checkpoint digest. |
 | `simulateCounterfactualBranch(model, branch)` | Reuses an exact shared prefix or safely falls back to full simulation. |
 | `compareCounterfactualBranches(model, baseScenario, baseSimulation, branchResults)` | Compares first divergence, state/transition deltas, assertions and causal witnesses. |
+| `buildUncertaintySurface(model, sources?)` | Aggregates typed uncertainty from simulations, Intent evidence, resource analyses and constraint conflicts; traces deterministic impact propagation without a confidence score. |
 | `NeuroWeaveError` | Shared base error class with stable `code` and `details`. |
 
 ## Diagnostic contract
