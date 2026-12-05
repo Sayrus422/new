@@ -80,7 +80,7 @@ function validateModelShape(model, issues) {
   if (!Number.isInteger(model.version) || model.version < 1) issues.push(issue("MODEL_VERSION_INVALID", "error", "Model version must be a positive integer."));
   if (!Array.isArray(model.nodes)) issues.push(issue("MODEL_NODES_INVALID", "error", "Model nodes must be an array."));
   if (!Array.isArray(model.relations)) issues.push(issue("MODEL_RELATIONS_INVALID", "error", "Model relations must be an array."));
-  if (!isRecord(model.metadata)) issues.push(issue("MODEL_METADATA_INVALID", "error", "Model metadata must be a plain object."));
+  if (!isRecord(model.metadata) || !isJsonValue(model.metadata)) issues.push(issue("MODEL_METADATA_INVALID", "error", "Model metadata must be a plain JSON object."));
   if (!Array.isArray(model.nodes) || !Array.isArray(model.relations)) return false;
 
   for (const node of model.nodes) {
@@ -92,7 +92,7 @@ function validateModelShape(model, issues) {
     if (!nonEmpty(node.id)) issues.push(issue("NODE_ID_INVALID", "error", "Node id must be a non-empty string."));
     if (!NODE_TYPES.has(node.type)) issues.push(issue("NODE_TYPE_UNKNOWN", "error", `Unknown node type: ${String(node.type)}.`, [node.id].filter(nonEmpty)));
     if (!nonEmpty(node.label)) issues.push(issue("NODE_LABEL_INVALID", "error", `Node ${String(node.id)} label must be a non-empty string.`, [node.id].filter(nonEmpty)));
-    if (!isRecord(node.properties)) issues.push(issue("NODE_PROPERTIES_INVALID", "error", `Node ${String(node.id)} properties must be a plain object.`, [node.id].filter(nonEmpty)));
+    if (!isRecord(node.properties) || !isJsonValue(node.properties)) issues.push(issue("NODE_PROPERTIES_INVALID", "error", `Node ${String(node.id)} properties must be a plain JSON object.`, [node.id].filter(nonEmpty)));
     if (!nonEmpty(node.provenance)) issues.push(issue("NODE_PROVENANCE_INVALID", "error", `Node ${String(node.id)} provenance must be a non-empty string.`, [node.id].filter(nonEmpty)));
     if (node.type === "constraint" && isRecord(node.properties)) validateConstraintShape(node, issues);
   }
