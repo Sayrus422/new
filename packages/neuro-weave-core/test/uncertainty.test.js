@@ -79,13 +79,14 @@ test("classifies explicitly unknown resource provenance separately from interval
     scenarioId: scenario.id, scenarioVersion: scenario.version,
     resources: [{
       resourceId: "cpu", dimension: "cpu", unit: "core-ms", chargeOn: "activated",
-      capacity: null, capacityProvenance: "unknown", coveredTransitionIds: ["t1"],
+      capacity: null, capacityProvenance: "unknown", coveredTransitionIds: [],
       demands: [{ demandId: "demand-t1", transitionId: "t1", amount: null, provenance: "unknown" }]
     }]
   });
   const analysis = analyzeResourceBudget(model, scenario, simulation, profile);
   const surface = buildUncertaintySurface(model, { scenarios: [scenario], simulations: [simulation], resourceAnalyses: [analysis] });
   assert.ok(surface.uncertainties.some(item => item.status === "unknown" && item.subject.id === "cpu"));
+  assert.ok(surface.uncertainties.some(item => item.status === "unproven" && item.originCode === "RESOURCE_COVERAGE_UNPROVEN"));
   assert.equal(surface.decisionBlockers.some(item => item.kind === "resource-budget"), true);
 });
 test("represents explicit required-path contradictions as conflicting, not indeterminate", () => {
