@@ -106,3 +106,11 @@ Run `npm run check` and `npm test`. GitHub Actions runs syntax checks and the co
 - The initial backend supports only `state.read`, `capability.require`, `relation.evaluate` and `observation.record`. It rejects the whole module if any operation uses an unsupported opcode.
 - The backend is side-effect-free. It does not evaluate guards/effects, execute transitions, perform external I/O, or claim that a relation fact proves real-world causality.
 - See [REFERENCE-BACKEND.md](./REFERENCE-BACKEND.md) for scheduling, capability and result semantics.
+
+
+## Deterministic replay
+
+- `createExecutionReplay(ir, executionResult)` creates a content-addressed replay record from a completed reference execution.
+- `verifyExecutionReplay(ir, replay)` checks replay identity, digest, exact IR/backend binding and full deterministic result equivalence.
+- `replayExecution(ir, replay)` reconstructs the result only when validation succeeds. The current reference profile performs no external I/O or side effects.
+- Replay records intentionally contain no wall-clock timestamp; equal execution inputs produce equal replay IDs.
