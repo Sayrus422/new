@@ -476,7 +476,7 @@ export function buildUncertaintySurface(model, {
           subject: { kind: "resource", id: resource.resourceId },
           sourceRef: { kind: "resource-analysis", id: resourceAnalysis.traceId },
           scenarioId: scenario.id, explanation, resolution, requiredInputs, blocking: true,
-          affectedNodeIds: resource.uncoveredTransitionIds ?? [],
+          affectedNodeIds: [...(resource.coveredTransitionIds ?? []), ...(resource.uncoveredTransitionIds ?? [])],
           affectedResourceIds: [resource.resourceId]
         });
         decisionBlockers.push({
@@ -550,6 +550,10 @@ export function buildUncertaintySurface(model, {
   ]));
   const domains = sorted(uncertainties.map(item => item.domain));
   const byDomain = Object.fromEntries(domains.map(domain => [domain, uncertainties.filter(item => item.domain === domain).length]));
+  const uniqueDecisionBlockers = [...new Map(decisionBlockers.map(item => [contentDigest(item), item])).values()]
+    .sort((a, b) => a.kind.localeCompare(b.kind) ||
+      (a.intentId ?? a.resourceId ?? "").localeCompare(b.intentId ?? b.resourceId ?? "") ||
+      (a.criterionId ?? a.scenarioId ?? "").localeCompare(b.criterionId ?? b.scenarioId ?? ""));
   const result = {
     schema: SCHEMA,
     status: uncertainties.length === 0 ? "clear" : "unresolved",
@@ -557,7 +561,7 @@ export function buildUncertaintySurface(model, {
     scenarioRefs,
     uncertainties,
     propagation,
-    decisionBlockers,
+    decisionBlockers: uniqueDecisionBlockers,
     diagnostics,
     summary: {
       total: uncertainties.length,
@@ -565,7 +569,7 @@ export function buildUncertaintySurface(model, {
       byDomain,
       propagatedImpacts: propagation.length,
       propagationTruncated: propagationResult.truncated,
-      decisionBlockers: decisionBlockers.length
+      decisionBlockers: uniqueDecisionBlockers.length
     }
   };
   return freeze(result);
