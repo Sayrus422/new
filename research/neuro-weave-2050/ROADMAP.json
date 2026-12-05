@@ -586,7 +586,7 @@
     {
       "id": "NW-P5",
       "name": "Визуальная среда NeuroWeave",
-      "status": "planned",
+      "status": "in_progress",
       "goal": "Создать интерактивную визуальную рабочую среду, где пять линз показывают одну семантическую модель.",
       "tasks": [
         {
@@ -625,7 +625,7 @@
         {
           "id": "NW-05-03",
           "title": "Реализовать создание и редактирование семантических элементов",
-          "status": "in_progress",
+          "status": "completed",
           "deliverable": "packages/neuro-weave-workspace/src/commands.js plus browser-integrated create/edit/delete controls, canonical projection refresh and append-only in-memory history.",
           "acceptance": [
             "Create/update/delete commands exist for canonical nodes and relations.",
@@ -639,7 +639,8 @@
             "Browser workspace exposes create/edit forms for nodes and relations, and destructive delete confirmation.",
             "Successful browser commands update the canonical model version, rebuild indexes/projections and refresh the inspector without losing the active lens.",
             "Browser command errors are surfaced to the user and rejected changes do not mutate the active model."
-          ]
+          ],
+          "verification": "GitHub Actions run 47544416370: workspace syntax check passed; 14/14 workspace tests passed; core syntax check passed; 256/256 core tests passed. Browser editor is integrated with version-checked commands and append-only in-memory history. Durable persistence and undo/redo remain NW-05-05/NW-05-06."
         },
         {
           "id": "NW-05-04",
