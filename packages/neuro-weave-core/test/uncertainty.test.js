@@ -217,3 +217,42 @@ test("deduplicates repeated decision blockers from duplicate evidence maps", () 
   });
   assert.equal(surface.decisionBlockers.filter(item => item.kind === "intent-criterion" && item.criterionId === "criterion-done").length, 1);
 });
+
+test("marks a resource analysis stale when its execution trace is no longer current", () => {
+  const { model, scenario, simulation } = fixture();
+  const profile = createResourceProfile({
+    id: "cpu-profile", modelId: model.id, modelSchema: model.schema, modelVersion: model.version,
+    scenarioId: scenario.id, scenarioVersion: scenario.version,
+    resources: [{
+      resourceId: "cpu", dimension: "cpu", unit: "core-ms", chargeOn: "activated",
+      capacity: { lower: 100, upper: 100 }, capacityProvenance: "measured",
+      coveredTransitionIds: ["t1"],
+      demands: [{ demandId: "cpu-demand", transitionId: "t1", amount: { lower: 1, upper: 2 }, provenance: "estimated" }]
+    }]
+  });
+  const oldAnalysis = analyzeResourceBudget(model, scenario, simulation, profile);
+  const revised = structuredClone(model);
+  revised.name = "Revised model content";
+  const currentSimulation = simulateScenario(revised, scenario);
+  const surface = buildUncertaintySurface(revised, {
+    scenarios: [scenario], simulations: [currentSimulation], resourceAnalyses: [oldAnalysis]
+  });
+  assert.ok(surface.uncertainties.some(item => item.status === "stale" && item.originCode === "UNCERTAINTY_RESOURCE_ANALYSIS_STALE"));
+});
+test("terminates propagation through cyclic dependency relations without repeating nodes", () => {
+  const { model, scenario, simulation } = fixture({ guarded: true, dependent: true });
+  model.relations.push(createRelation({ id: "r4", source: "t1", target: "s2", type: "depends-on" }));
+  const surface = buildUncertaintySurface(model, { scenarios: [scenario], simulations: [simulation] });
+  const root = surface.uncertainties.find(item => item.originCode === "SIM_RELATION_SEMANTICS_UNRESOLVED");
+  const reached = surface.propagation.filter(item => item.uncertaintyId === root.uncertaintyId).map(item => item.toNodeId);
+  assert.equal(new Set(reached).size, reached.length);
+  assert.equal(reached.includes("t1"), false);
+});
+test("produces stable uncertainty IDs and ordering for identical source snapshots", () => {
+  const { model, scenario, simulation } = fixture({ guarded: true });
+  const first = buildUncertaintySurface(model, { scenarios: [scenario], simulations: [simulation] });
+  const second = buildUncertaintySurface(model, { scenarios: [scenario], simulations: [simulation] });
+  assert.deepEqual(first.uncertainties.map(item => item.uncertaintyId), second.uncertainties.map(item => item.uncertaintyId));
+  assert.deepEqual(first.propagation, second.propagation);
+  assert.deepEqual(first.summary, second.summary);
+});
