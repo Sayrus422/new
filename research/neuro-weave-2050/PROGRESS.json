@@ -1,20 +1,20 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "PROGRESS",
-  "document_version": "1.1.4",
+  "document_version": "1.2.0",
   "schema_version": "neuro-weave/progress@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
   "baseline_commit": "5ab8a99c2ebf8a804007f984ce8dfb28eb116832",
   "last_updated": "2026-12-05",
   "overall_status": "in_progress",
-  "overall_completion_percent": 46,
+  "overall_completion_percent": 44,
   "calculation": {
     "method": "completed_tasks / total_tasks * 100",
     "completed_tasks": 27,
-    "total_tasks": 59,
-    "percent_exact": 45.76,
-    "note": "Подсчёт ведётся по всем задачам ROADMAP.json; этапы и задачи без подтверждённых результатов не засчитываются."
+    "total_tasks": 62,
+    "percent_exact": 43.54838709677419,
+    "note": "В знаменатель включены 3 новых исследовательских задачи NW-03-06—NW-03-08; процент может уменьшаться при обоснованном расширении объёма."
   },
   "baseline_evidence": {
     "concept_documents": [
@@ -371,23 +371,32 @@
         "sequential same-tick requests",
         "logical tick assertions",
         "monotonic active state set",
-        "repeated transition requests recorded independently"
+        "repeated transition requests recorded independently",
+        "deterministic causal witness certificates",
+        "unique state witnesses despite parallel relations",
+        "unconditional constraint block enforcement"
       ],
       "safety": [
         "pure in-memory execution",
         "no external side effects",
         "no arbitrary code or eval",
         "no wall-clock or random dependencies",
-        "model/scenario inputs remain unchanged"
+        "model/scenario inputs remain unchanged",
+        "guard/effect/unsupported temporal semantics fail closed as indeterminate",
+        "missing capability grants never imply authorization",
+        "uncertainty propagates to affected assertions"
       ],
-      "workflow_run_id": "47528554708",
-      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47528554708",
+      "workflow_run_id": "47528820864",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47528820864",
       "result": "success",
-      "tests_passed": 132,
+      "tests_passed": 139,
       "limitations": [
-        "guards and effects are not evaluated",
+        "guard and effect expressions are not evaluated",
         "state deactivation is not part of simulation 0.1",
-        "full immutable evidence trace is NW-03-03"
+        "capability grants are not represented in scenario 0.1",
+        "full immutable execution trace and timeline are NW-03-03",
+        "counterfactual branch lattice is proposed in NW-03-06",
+        "full uncertainty surface is proposed in NW-03-07"
       ]
     }
   },
@@ -410,7 +419,7 @@
     {
       "phase_id": "NW-P3",
       "status": "in_progress",
-      "note": "NW-03-01 и NW-03-02 завершены: Given/When/Then контракт и детерминированная side-effect-free симуляция переходов реализованы и покрыты тестами."
+      "note": "NW-03-01 и NW-03-02 завершены. Симулятор дополнен Causal Witness Certificates, fail-closed uncertainty, constraint enforcement и 139 успешными тестами. Новые исследовательские задачи NW-03-06—NW-03-08 добавлены в план."
     },
     {
       "phase_id": "NW-P4",
@@ -567,7 +576,7 @@
     {
       "task_id": "NW-03-02",
       "status": "completed",
-      "evidence": "packages/neuro-weave-core/src/simulation.js; test/simulation.test.js; SIMULATION.md; GitHub Actions run 47528554708 success (132/132 tests)."
+      "evidence": "packages/neuro-weave-core/src/simulation.js; test/simulation.test.js; SIMULATION.md; Causal Witness Certificates; fail-closed indeterminate semantics; enforced unconditional blocks; capability guard; GitHub Actions run 47528820864 success (139/139 tests)."
     },
     {
       "task_id": "NW-03-03",
@@ -696,14 +705,26 @@
     {
       "task_id": "NW-08-05",
       "status": "planned"
+    },
+    {
+      "task_id": "NW-03-06",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-03-07",
+      "status": "planned"
+    },
+    {
+      "task_id": "NW-03-08",
+      "status": "planned"
     }
   ],
   "current_focus": {
     "phase_id": "NW-P3",
     "task_id": "NW-03-03",
-    "next_action": "Создать immutable execution trace и logical timeline: каждый запрос, проверка входов, activation/blocked result, изменённые состояния, relation/node provenance, tick и причинная цепочка должны быть связаны.",
+    "next_action": "Создать immutable execution trace и logical timeline на основе событий симулятора: стабильные event IDs, причинные ссылки, state snapshots/deltas, диагностические события, первая точка расхождения и воспроизводимость trace.",
     "blocked_by": [],
-    "not_started_yet": "Evidence mapping and resource/limit analysis remain after execution trace."
+    "not_started_yet": "Counterfactual Branch Lattice, full Uncertainty Surface and Intent Drift Radar are research tasks NW-03-06—NW-03-08."
   },
   "verification_log": [
     {
@@ -852,6 +873,15 @@
       "workflow_run_id": "47528554708",
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47528554708",
       "details": "Добавлен simulateScenario: Given initial states, ordered request-transition When steps, any/all input readiness, logical activation ticks, state/transition activation histories and Then assertions. Same-tick steps execute sequentially; repeated requests are distinct; no external effects; state endpoints deduplicated. CI: 132/132 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "causal_witness_and_uncertainty_simulation",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47528820864",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47528820864",
+      "details": "Усилена simulateScenario: causal witness certificates; deterministic minimal any/all witnesses; deduplication of parallel state relations; explicit indeterminate for guarded/effectful/unsupported temporal relations and missing capability grants; unconditional blocks enforced; uncertainty propagated to affected assertions. CI: 139/139 tests passed."
     }
   ],
   "change_log": [
@@ -1072,6 +1102,20 @@
         "packages/neuro-weave-core/SIMULATION.md",
         "packages/neuro-weave-core/API.md",
         "packages/neuro-weave-core/README.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-03-02 уточнена и усилена: Causal Witness Certificates, fail-closed uncertainty and constraint/capability semantics. Добавлены три исследовательских направления: Counterfactual Branch Lattice, Uncertainty Surface, Intent Drift Radar.",
+      "files": [
+        "packages/neuro-weave-core/src/simulation.js",
+        "packages/neuro-weave-core/test/simulation.test.js",
+        "packages/neuro-weave-core/SIMULATION.md",
+        "research/neuro-weave-2050/NOVEL-MECHANISMS.md",
+        "research/neuro-weave-2050/ARCHITECTURE.md",
+        "research/neuro-weave-2050/RESEARCH-HYPOTHESES.md",
         "research/neuro-weave-2050/ROADMAP.json",
         "research/neuro-weave-2050/PROGRESS.json"
       ]
