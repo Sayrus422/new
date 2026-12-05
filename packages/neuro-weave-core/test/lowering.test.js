@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  createModel, createNode, createRelation, createScenario, lowerModelToIR, NeuroWeaveError
+  createModel, createNode, createRelation, createScenario, createResourceProfile, lowerModelToIR
 } from "../src/index.js";
 
 function fixture(options = {}) {
@@ -133,4 +133,71 @@ test("rejects duplicate scenario IDs instead of choosing one silently", () => {
   const result = lowerModelToIR(model, { scenarios: [scenario, duplicate] });
   assert.equal(result.status, "failed");
   assert.ok(result.diagnostics.some(item => item.code === "IR_SCENARIO_DUPLICATE"));
+});
+
+test("lowers scenario-bound resource intervals with units, capacities and profile provenance", () => {
+  const { model, scenario } = fixture();
+  const profile = createResourceProfile({
+    id: "profile-cpu", modelId: model.id, modelSchema: model.schema, modelVersion: model.version,
+    scenarioId: scenario.id, scenarioVersion: scenario.version,
+    resources: [{
+      resourceId: "cpu-budget", dimension: "cpu", unit: "core-ms", chargeOn: "activated",
+      capacity: { lower: 10, upper: 20 }, capacityProvenance: "measured",
+      coveredTransitionIds: ["t1"],
+      demands: [{
+        demandId: "cpu-t1", transitionId: "t1",
+        amount: { lower: 1.25, upper: 2.5 }, provenance: "estimated"
+      }]
+    }]
+  });
+  const result = lowerModelToIR(model, { scenarios: [scenario], resourceProfiles: [profile] });
+  assert.equal(result.status, "lowered");
+  const activation = result.ir.operations.find(item => item.opcode === "transition.activate");
+  assert.deepEqual(activation.resourceRequirements, [{
+    profileId: "profile-cpu",
+    profileDigest: activation.resourceRequirements[0].profileDigest,
+    demandId: "cpu-t1",
+    resourceId: "cpu-budget",
+    dimension: "cpu",
+    unit: "core-ms",
+    chargeOn: "activated",
+    amount: { lower: "1.25", upper: "2.5" },
+    capacity: { lower: "10", upper: "20" },
+    capacityProvenance: "measured",
+    provenance: "estimated"
+  }]);
+  assert.ok(activation.sourceRefs.some(item => item.kind === "resource-profile" && item.id === "profile-cpu"));
+  assert.ok(activation.sourceRefs.some(item => item.kind === "resource-demand" && item.id === "cpu-t1"));
+});
+
+test("unknown resource bounds remain explicit and force analysis-only readiness", () => {
+  const { model, scenario } = fixture();
+  const profile = createResourceProfile({
+    id: "profile-unknown", modelId: model.id, modelSchema: model.schema, modelVersion: model.version,
+    scenarioId: scenario.id, scenarioVersion: scenario.version,
+    resources: [{
+      resourceId: "unknown-cpu", dimension: "cpu", unit: "core-ms", chargeOn: "activated",
+      capacity: null, capacityProvenance: "unknown", coveredTransitionIds: ["t1"],
+      demands: [{ demandId: "unknown-demand", transitionId: "t1", amount: null, provenance: "unknown" }]
+    }]
+  });
+  const result = lowerModelToIR(model, { scenarios: [scenario], resourceProfiles: [profile] });
+  assert.equal(result.status, "analysis-only");
+  const activation = result.ir.operations.find(item => item.opcode === "transition.activate");
+  assert.equal(activation.resourceRequirements[0].capacity, null);
+  assert.equal(activation.resourceRequirements[0].amount, null);
+  assert.ok(result.diagnostics.some(item => item.code === "IR_RESOURCE_CAPACITY_UNKNOWN"));
+  assert.ok(result.diagnostics.some(item => item.code === "IR_RESOURCE_DEMAND_UNKNOWN"));
+});
+
+test("rejects resource profiles that are not bound to a supplied exact scenario", () => {
+  const { model, scenario } = fixture();
+  const profile = createResourceProfile({
+    id: "profile-cpu", modelId: model.id, modelSchema: model.schema, modelVersion: model.version,
+    scenarioId: "missing-scenario", scenarioVersion: scenario.version, resources: []
+  });
+  const result = lowerModelToIR(model, { scenarios: [scenario], resourceProfiles: [profile] });
+  assert.equal(result.status, "failed");
+  assert.equal(result.ir, null);
+  assert.ok(result.diagnostics.some(item => item.code === "IR_RESOURCE_SCENARIO_MISSING"));
 });
