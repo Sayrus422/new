@@ -27,12 +27,13 @@ function findChrome(){
  throw new Error("Chrome/Chromium executable not found. Set CHROME_BIN.");
 }
 class DevTools{
- constructor(url){this.url=url;this.socket=null;this.sequence=0;this.pending=new Map();this.errors=[];this.badResponses=[]}
+ constructor(url){this.url=url;this.socket=null;this.sequence=0;this.pending=new Map();this.errors=[];this.badResponses=[];this.fileChooserEvents=[]}
  async connect(){
   this.socket=new WebSocket(this.url);
   await new Promise((resolve,reject)=>{this.socket.addEventListener("open",resolve,{once:true});this.socket.addEventListener("error",reject,{once:true})});
   this.socket.addEventListener("message",event=>{
    const message=JSON.parse(event.data);
+   if(message.method==="Page.fileChooserOpened")this.fileChooserEvents.push(message.params);
    if(message.id){const pending=this.pending.get(message.id);if(pending){this.pending.delete(message.id);message.error?pending.reject(new Error(message.error.message)):pending.resolve(message.result)}}
    if(message.method==="Runtime.exceptionThrown")this.errors.push(message.params.exceptionDetails?.exception?.description||message.params.exceptionDetails?.text||"Runtime exception");
    if(message.method==="Runtime.consoleAPICalled"&&message.params.type==="error")this.errors.push({text:message.params.args?.map(x=>x.value??x.description).join(" ")||"console.error",url:message.params.stackTrace?.callFrames?.[0]?.url,lineNumber:message.params.stackTrace?.callFrames?.[0]?.lineNumber,source:"console"});
@@ -167,7 +168,16 @@ async function main(){
   exported.model.name="Tampered browser import";
   const tamperedFile=path.join(temp,"tampered-project.json");
   await writeFile(tamperedFile,JSON.stringify(exported));
+  // Keyboard activation must invoke Chromium's native file chooser before automation selects the test file.
+  await cdp.send("Page.setInterceptFileChooserDialog",{enabled:true});
+  await cdp.evaluate('document.querySelector("#import-project").focus()');
+  assert.equal(await cdp.evaluate('document.activeElement.id'),"import-project","Import input must receive keyboard focus");
+  await pressEnter(cdp);
+  const chooserDeadline=Date.now()+5000;
+  while(!cdp.fileChooserEvents.length&&Date.now()<chooserDeadline)await sleep(50);
+  assert.ok(cdp.fileChooserEvents.length>0,"Enter on the focused Import input must open the native file chooser");
   await cdp.setFile("#import-project",tamperedFile);
+  await cdp.send("Page.setInterceptFileChooserDialog",{enabled:false});
   await cdp.waitFor('document.querySelector("#edit-status").textContent.includes("PROJECT_INTEGRITY_MISMATCH")');
   assert.equal(await cdp.evaluate('document.querySelector("#model-version").textContent'),"MODEL 11");
   await cdp.setFile("#import-project",expectedExport);
@@ -253,7 +263,7 @@ async function main(){
   assert.deepEqual(accessibility.unnamedControls,[],"interactive controls must expose an accessible name: "+JSON.stringify(accessibility.unnamedControls));
   assert.deepEqual(cdp.badResponses,[],"browser network failures: "+JSON.stringify(cdp.badResponses)+"; console="+JSON.stringify(cdp.errors));
   assert.deepEqual(cdp.errors,[],"browser runtime/console errors");
-  process.stdout.write(JSON.stringify({result:"success",workspaceModelVersion:"MODEL 11",projectImportExport:"passed",tamperRejection:"passed",localRestore:"passed",undoRedo:"passed",lensRelay:"passed",benchmarkNodes:1000,benchmarkImportRenderMs:renderMs,relationBenchmarks:benchmarkResults.slice(1),mobileNoHorizontalOverflow:responsive,keyboardLensSwitch:keyboardLens,liveStatus:statusLive,footerContrast:Number(contrast.toFixed(2)),accessibility:{visibleTextSamples:accessibility.visibleTextSamples,contrastFailures:accessibility.contrastFailures,minimumContrast:accessibility.minimumContrast,interactiveControls:accessibility.interactiveControls,unnamedControls:accessibility.unnamedControls},browserErrors:cdp.errors.length,networkFailures:cdp.badResponses.length},null,2)+"\n");
+  process.stdout.write(JSON.stringify({result:"success",workspaceModelVersion:"MODEL 11",projectImportExport:"passed",keyboardFileChooser:"opened by Enter; file selection automated",tamperRejection:"passed",localRestore:"passed",undoRedo:"passed",lensRelay:"passed",benchmarkNodes:1000,benchmarkImportRenderMs:renderMs,relationBenchmarks:benchmarkResults.slice(1),mobileNoHorizontalOverflow:responsive,keyboardLensSwitch:keyboardLens,liveStatus:statusLive,footerContrast:Number(contrast.toFixed(2)),accessibility:{visibleTextSamples:accessibility.visibleTextSamples,contrastFailures:accessibility.contrastFailures,minimumContrast:accessibility.minimumContrast,interactiveControls:accessibility.interactiveControls,unnamedControls:accessibility.unnamedControls},browserErrors:cdp.errors.length,networkFailures:cdp.badResponses.length},null,2)+"\n");
  }finally{
   cdp?.close();browser?.kill("SIGTERM");server?.kill("SIGTERM");
   await sleep(250);await rm(temp,{recursive:true,force:true});
