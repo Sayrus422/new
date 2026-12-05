@@ -1,4 +1,8 @@
 import { sampleModel } from "./sample-model.js";
+import { createModelHistory } from "../neuro-weave-core/src/history.js";
+import { modelVocabulary } from "../neuro-weave-core/src/model.js";
+import { applySemanticCommand } from "./src/commands.js";
+import { createCommandHistoryController } from "./src/command-history.js";
 import {
   createWorkspaceSession, projectLens, resolveLensRelay, switchWorkspaceLens,
   selectWorkspaceElements, navigateWorkspaceSelection, zoomWorkspaceView,
@@ -12,7 +16,10 @@ const lensMeta = {
   constraints: ["04 / CONSTRAINT FIELD", "Rules and boundaries", "Inspect constraints, capabilities and the elements they govern."],
   evidence: ["05 / EVIDENCE FIELD", "Evidence and observations", "Trace observations to the canonical elements they reference."]
 };
-const model = sampleModel;
+let model = structuredClone(sampleModel);
+let history = createModelHistory({modelId:model.id,initialVersion:model.version});
+let historyController = createCommandHistoryController(model,history);
+let commandSequence = 0;
 let session = createWorkspaceSession(model);
 let projection = projectLens(model, session.activeLens);
 const canvas = document.querySelector("#semantic-field");
@@ -24,8 +31,8 @@ const relationIdsByNode = new Map();
 const projectionRelationIds = new Set();
 const palette = { intent:"#79d9c4",entity:"#8eb7ff",state:"#9eacff",transition:"#e2b875",constraint:"#e79aab",capability:"#c3a0f4",observation:"#83cbd8" };
 const relationPalette = { causes:"#71cbb8",permits:"#a3c6ff",requires:"#b0a5ed",blocks:"#e28b9b",transforms:"#d3b46e",observes:"#75c4d2",compensates:"#b9a1d9","depends-on":"#7f91a8" };
-const nodeById = new Map(model.nodes.map(node => [node.id,node]));
-const relationById = new Map(model.relations.map(relation => [relation.id,relation]));
+let nodeById = new Map(model.nodes.map(node => [node.id,node]));
+let relationById = new Map(model.relations.map(relation => [relation.id,relation]));
 function currentView(){ return session.lensViews[session.activeLens]; }
 function currentSelection(){ return session.selection[0] ?? null; }
 function makePositions(){
@@ -116,7 +123,7 @@ function renderInspector(){
   document.querySelector("#delete-selected").disabled=!item;
   document.querySelector("#selection-empty").hidden=Boolean(item);
   document.querySelector("#selection-details").hidden=!item;
-  if(!item)return;
+  if(!item){document.querySelector("#semantic-explanation").replaceChildren();document.querySelector("#selected-relations").replaceChildren();document.querySelector("#lens-context").replaceChildren();return;}
   document.querySelector("#selected-type").textContent=node?"CANONICAL NODE":"CANONICAL RELATION";
   document.querySelector("#selected-label").textContent=node?.label??`${relation.type}: ${relation.source} → ${relation.target}`;
   document.querySelector("#selected-id").textContent=id;
@@ -143,17 +150,117 @@ function renderInspector(){
   const relay=resolveLensRelay(model,session),context=document.querySelector("#lens-context");context.replaceChildren();
   for(const lens of Object.keys(lensMeta)){const p=projectLens(model,lens);const status=p.elementIds.includes(id)?"visible": "outside scope";const row=document.createElement("div");row.className="context-item";const a=document.createElement("span"),b=document.createElement("span");a.textContent=lens;b.textContent=status;row.append(a,b);context.append(row)}
 }
+function closeEditor(){document.querySelector("#editor-panel").hidden=true;document.querySelector("#editor-form").replaceChildren()}
+function historyMeta(action){
+  return {commandId:"workspace-"+action+"-"+model.version+"-"+(++commandSequence),
+    actor:{id:"local-user",type:"user"},
+    provenance:{source:"user-input",reference:"neuro-weave-workspace/"+action},
+    occurredAt:new Date().toISOString()};
+}
+function refreshAfterHistory(result,status){
+  model=result.model;history=result.history;
+  nodeById=new Map(model.nodes.map(node=>[node.id,node]));
+  relationById=new Map(model.relations.map(relation=>[relation.id,relation]));
+  relationIdsByNode.clear();positions.clear();makePositions();
+  const validIds=new Set([...nodeById.keys(),...relationById.keys()]);
+  const selected=currentSelection();
+  session=createWorkspaceSession(model,{activeLens:session.activeLens,
+    selection:selected&&validIds.has(selected)?[selected]:[],
+    lensViews:session.lensViews,layout:session.layout});
+  render();
+  document.querySelector("#edit-status").textContent=status+" · model v"+model.version+" · "+history.events.length+" events";
+}
+function commitCommand(kind,operation,targetId,value){
+  const command={...historyMeta("edit"),expectedVersion:model.version,kind,operation,targetId};
+  if(value!==undefined)command.value=value;
+  const result=historyController.execute(command);
+  refreshAfterHistory(result,"Saved");closeEditor();
+}
+function runHistoryAction(action){
+  try{
+    const result=historyController[action](historyMeta(action));
+    refreshAfterHistory(result,action==="undo"?"Undo appended":"Redo appended");
+  }catch(error){document.querySelector("#edit-status").textContent="Rejected · "+(error.code||error.message)}
+}
+function openEditor(kind,operation,item=null){
+  const panel=document.querySelector("#editor-panel"),form=document.querySelector("#editor-form");
+  form.replaceChildren();panel.hidden=false;
+  document.querySelector("#editor-title").textContent=(operation==="create"?"Create ":"Edit ")+kind;
+  const addField=(label,name,value,options=null,readonly=false)=>{
+    const wrap=document.createElement("label");wrap.className="editor-field";wrap.textContent=label;
+    let input;
+    if(options){input=document.createElement("select");for(const option of options){const choice=document.createElement("option");choice.value=option;choice.textContent=option;input.append(choice)}}
+    else{input=document.createElement("input");input.type="text"}
+    input.name=name;input.value=value??"";input.required=true;input.readOnly=readonly;wrap.append(input);form.append(wrap);return input;
+  };
+  const addJson=(label,name,value)=>{
+    const wrap=document.createElement("label");wrap.className="editor-field";wrap.textContent=label;
+    const input=document.createElement("textarea");input.name=name;input.rows=3;input.value=JSON.stringify(value??null,null,2);wrap.append(input);form.append(wrap);
+  };
+  if(kind==="node"){
+    addField("Canonical ID","id",item?.id||("node-"+(model.version+1)+"-"+(model.nodes.length+1)),null,Boolean(item));
+    addField("Semantic type","type",item?.type||"entity",modelVocabulary.nodeTypes);
+    addField("Label","label",item?.label||"");
+    addField("Provenance","provenance",item?.provenance||"user");
+    addJson("Properties (JSON)","properties",item?.properties||{});
+  }else{
+    addField("Canonical ID","id",item?.id||("relation-"+(model.version+1)+"-"+(model.relations.length+1)),null,Boolean(item));
+    addField("Source node","source",item?.source||model.nodes[0]?.id,model.nodes.map(x=>x.id));
+    addField("Target node","target",item?.target||model.nodes[1]?.id,model.nodes.map(x=>x.id));
+    addField("Relation type","type",item?.type||"requires",modelVocabulary.relationTypes);
+    addField("Scope","scope",item?.scope||"model");
+    addField("Temporal policy","temporalPolicy",item?.temporalPolicy||"once");
+    addField("Provenance","provenance",item?.provenance||"user");
+    addJson("Guard (JSON)","guard",item?.guard??null);addJson("Effect (JSON)","effect",item?.effect??null);
+  }
+  const actions=document.createElement("div");actions.className="editor-actions";
+  const save=document.createElement("button");save.type="submit";save.textContent="Validate & save";save.className="editor-save";
+  const cancel=document.createElement("button");cancel.type="button";cancel.textContent="Cancel";cancel.className="quiet";cancel.addEventListener("click",closeEditor);
+  actions.append(save,cancel);form.append(actions);
+  form.onsubmit=event=>{
+    event.preventDefault();
+    try{
+      const data=Object.fromEntries(new FormData(form).entries());
+      if(kind==="node")data.properties=JSON.parse(data.properties);
+      else{data.guard=JSON.parse(data.guard);data.effect=JSON.parse(data.effect)}
+      commitCommand(kind,operation,item?.id||data.id,data);
+    }catch(error){document.querySelector("#edit-status").textContent="Rejected · "+(error.code||error.message)}
+  };
+}
+function deleteSelected(){
+  const id=currentSelection(),node=nodeById.get(id),relation=relationById.get(id);
+  if(!id||(!node&&!relation))return;
+  if(!window.confirm("Delete "+(node?"node ":"relation ")+id+"?"))return;
+  try{commitCommand(node?"node":"relation","delete",id,undefined)}
+  catch(error){document.querySelector("#edit-status").textContent="Rejected · "+(error.code||error.message)}
+}
+function renderHistory(){
+  const host=document.querySelector("#history-list");host.replaceChildren();
+  const recent=history.events.slice(-8).reverse();
+  if(!recent.length){const empty=document.createElement("p");empty.className="history-empty";empty.textContent="No changes in this session";host.append(empty)}
+  for(const event of recent){
+    const row=document.createElement("div");row.className="history-row";
+    const action=document.createElement("span"),version=document.createElement("small");
+    action.textContent=event.action;version.textContent="v"+event.modelVersion+" · "+event.provenance.reference;
+    row.append(action,version);host.append(row);
+  }
+  document.querySelector("#history-count").textContent=history.events.length+" events";
+}
+
 function render(){
   projection=projectLens(model,session.activeLens);
   const meta=lensMeta[session.activeLens];document.querySelector("#lens-kicker").textContent=meta[0];document.querySelector("#lens-title").textContent=meta[1];document.querySelector("#lens-description").textContent=meta[2];
   document.querySelectorAll(".lens").forEach(button=>button.classList.toggle("active",button.dataset.lens===session.activeLens));
   document.querySelector("#zoom-value").textContent=`${Math.round(currentView().zoom*100)}%`;
+  document.querySelector("#model-version").textContent="MODEL "+String(model.version).padStart(2,"0");
+  document.querySelector("#undo-command").disabled=!historyController.canUndo;
+  document.querySelector("#redo-command").disabled=!historyController.canRedo;
   document.querySelector("#element-count").textContent=`${projection.nodes.length} NODES · ${projection.relations.length} RELATIONS`;
   const relay=resolveLensRelay(model,session);document.querySelector("#relay-message").textContent=relay.message;
   document.querySelector("#empty-state").hidden=projection.focusIds.length>0;
-  renderList();renderInspector();draw();
+  renderList();renderInspector();renderHistory();draw();
 }
-function select(id){session=selectWorkspaceElements(model,session,[id]);render()}
+function select(id){session=selectWorkspaceElements(model,session,[id]);closeEditor();render()}
 function changeLens(lens){session=switchWorkspaceLens(model,session,lens);render()}
 function zoom(factor){session=zoomWorkspaceView(session,session.activeLens,factor);render()}
 document.querySelectorAll(".lens").forEach(button=>button.addEventListener("click",()=>changeLens(button.dataset.lens)));
@@ -161,6 +268,12 @@ document.querySelector("#zoom-in").addEventListener("click",()=>zoom(1.2));
 document.querySelector("#zoom-out").addEventListener("click",()=>zoom(1/1.2));
 document.querySelector("#reset-view").addEventListener("click",()=>{session=updateWorkspaceLensView(session,session.activeLens,{zoom:1,panX:0,panY:0});render()});
 document.querySelector("#search").addEventListener("input",event=>{searchTerm=event.target.value.trim().toLowerCase();renderList()});
+document.querySelector("#undo-command").addEventListener("click",()=>runHistoryAction("undo"));
+document.querySelector("#redo-command").addEventListener("click",()=>runHistoryAction("redo"));
+document.querySelector("#add-node").addEventListener("click",()=>openEditor("node","create"));
+document.querySelector("#add-relation").addEventListener("click",()=>openEditor("relation","create"));
+document.querySelector("#edit-selected").addEventListener("click",()=>{const id=currentSelection(),item=nodeById.get(id)||relationById.get(id);if(item)openEditor(nodeById.has(id)?"node":"relation","update",item)});
+document.querySelector("#delete-selected").addEventListener("click",deleteSelected);
 canvas.addEventListener("keydown",event=>{
   if(["ArrowRight","ArrowDown","ArrowLeft","ArrowUp"].includes(event.key)){event.preventDefault();session=navigateWorkspaceSelection(model,session,event.key.replace("Arrow","").toLowerCase());render()}
   else if(event.key==="+"||event.key==="="){event.preventDefault();zoom(1.2)}
