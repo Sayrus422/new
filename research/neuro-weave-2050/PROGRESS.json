@@ -8,12 +8,12 @@
   "baseline_commit": "5ab8a99c2ebf8a804007f984ce8dfb28eb116832",
   "last_updated": "2026-12-05",
   "overall_status": "in_progress",
-  "overall_completion_percent": 60,
+  "overall_completion_percent": 61,
   "calculation": {
     "method": "completed_tasks / total_tasks * 100",
-    "completed_tasks": 37,
+    "completed_tasks": 38,
     "total_tasks": 62,
-    "percent_exact": 59.67741935483871,
+    "percent_exact": 61.29032258064516,
     "note": "В знаменатель включены 3 исследовательские задачи NW-03-06—NW-03-08; процент может изменяться при обоснованном расширении объёма."
   },
   "baseline_evidence": {
@@ -934,8 +934,8 @@
     },
     {
       "task_id": "NW-04-05",
-      "status": "in_progress",
-      "evidence": "Implemented versioned content-addressed replay records, execution digests bound to IR/backend/options, strict envelope validation, full deterministic re-evaluation of the pure reference backend, and tamper/divergence tests. CI pending."
+      "status": "completed",
+      "evidence": "Deterministic replay implemented and exported: versioned neuro-weave/replay@0.1 envelope, content-addressed replay identity, execution digest binding exact IR/backend/config, full operation/value/event/tick/provenance record, strict envelope validation, tamper detection and deterministic replay reconstruction. Replay re-evaluates only the side-effect-free reference backend; no external I/O or effects are performed. GitHub Actions run 47542144787: syntax check passed; 256/256 tests passed."
     },
     {
       "task_id": "NW-05-01",
@@ -1050,9 +1050,9 @@
     }
   ],
   "current_focus": {
-    "phase_id": "NW-P4",
-    "task_id": "NW-04-05",
-    "next_action": "Run GitHub Actions for NW-04-05, inspect the complete syntax and unit-test results, fix any failures, and mark the replay task complete only after a green full suite.",
+    "phase_id": "NW-P5",
+    "task_id": "NW-05-01",
+    "next_action": "Start the visual environment architecture: define the canonical multi-lens workspace model (Intent, World, Causality, Constraints, Evidence), interaction contract, stable selection/identity model, and a minimal usable visual slice that edits the same canonical model consumed by lowering. Avoid building a decorative canvas disconnected from compiler semantics.",
     "blocked_by": [],
     "not_started_yet": "Visual environment and broader opcode runtime remain after deterministic replay."
   },
@@ -1329,6 +1329,15 @@
       "workflow_run_id": "47541765654",
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47541765654",
       "details": "NW-04-04 completed. Syntax check passed; 253/253 unit tests passed. Deterministic side-effect-free reference profile supports state.read, capability.require, relation.evaluate and observation.record; unsupported opcodes rejected."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "deterministic_replay_completion",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47542144787",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47542144787",
+      "details": "NW-04-05 completed. Syntax check passed; 256/256 unit tests passed. Deterministic replay envelope, execution digest, exact IR/backend/config binding, event and provenance verification, and replay reconstruction implemented. Scope is limited to the pure side-effect-free reference backend 0.1."
     }
   ],
   "change_log": [
@@ -1825,6 +1834,26 @@
         "research/neuro-weave-2050/PROGRESS.json"
       ],
       "verification": "Pending GitHub Actions syntax check and full test suite; do not mark completed until green."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-04-05 completed: introduced versioned content-addressed deterministic replay records, exact IR/backend/execution-config binding, execution and replay digests, strict envelope validation, full result/event/provenance equivalence checks and replay reconstruction using only the side-effect-free reference backend. Added tamper, divergence, blocked-run and API export tests plus normative documentation.",
+      "files": [
+        "packages/neuro-weave-core/src/reference-backend.js",
+        "packages/neuro-weave-core/src/replay.js",
+        "packages/neuro-weave-core/src/index.js",
+        "packages/neuro-weave-core/test/lowering.test.js",
+        "packages/neuro-weave-core/test/api.test.js",
+        "packages/neuro-weave-core/package.json",
+        "packages/neuro-weave-core/REPLAY.md",
+        "packages/neuro-weave-core/REFERENCE-BACKEND.md",
+        "packages/neuro-weave-core/API.md",
+        "packages/neuro-weave-core/IR.md",
+        "packages/neuro-weave-core/README.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47542144787: syntax check passed; 256/256 tests passed. Replay guarantee is scoped to the side-effect-free reference backend 0.1."
     }
   ],
   "status_vocabulary": {
