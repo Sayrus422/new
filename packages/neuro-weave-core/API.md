@@ -72,3 +72,4 @@ Public export names and error codes are stable within package minor version 0.1.
 ## Verification
 
 Run `npm run check` and `npm test`. The API contract tests assert the complete export list, error inheritance, factory error codes, graph input errors, and model validation behavior.
+\n| `createExecutionTrace(model, scenario, simulation)` | Builds an immutable provenance-linked execution trace and logical timeline. |\n| `validateExecutionTrace(trace, model?, scenario?)` | Validates event order, timeline coverage, and optional source references. |\n
