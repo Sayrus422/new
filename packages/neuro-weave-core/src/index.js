@@ -8,3 +8,4 @@ export { analyzeReachability } from "./reachability.js";
 export { analyzeCausalCycles } from "./cycle-analysis.js";
 export { explainCausalPath } from "./path-explanation.js";
 export { analyzeImpact } from "./impact-analysis.js";
+export { analyzeConstraintConflicts } from "./constraint-conflicts.js";
