@@ -65,8 +65,12 @@ impl JobLimits {
             )
         })?;
         let job_memory_bytes = process_memory_bytes;
-        let process_user_time_100ns = i64::try_from(policy.cpu_millis * 10_000)
-            .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "CPU budget does not fit Windows time units"))?;
+        let process_user_time_100ns = i64::try_from(policy.cpu_millis * 10_000).map_err(|_| {
+            io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "CPU budget does not fit Windows time units",
+            )
+        })?;
 
         Ok(Self {
             flags: JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
