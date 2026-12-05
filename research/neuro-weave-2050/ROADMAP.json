@@ -719,23 +719,24 @@
     {
       "id": "NW-P6",
       "name": "AI-assisted synthesis и совместная работа",
-      "status": "planned",
+      "status": "in_progress",
       "goal": "Подключить AI как объяснимый слой проектирования и контролируемого предложения изменений.",
       "tasks": [
         {
           "id": "NW-06-01",
           "title": "Специфицировать Patch Proposal",
-          "status": "planned",
-          "deliverable": "Proposal schema",
+          "status": "completed",
+          "deliverable": "packages/neuro-weave-workspace/schema/neuro-weave-patch-proposal.schema.json; src/patch-proposals.js; test/patch-proposals.test.js; PATCH-PROPOSALS.md",
           "acceptance": [
             "Предложение содержит base version, operations, assumptions, affected constraints и validation plan."
-          ]
+          ],
+          "verification": "GitHub Actions run 47551061327 success: workspace 42/42 tests; core 256/256; browser E2E passed. Proposal contract validates base version, attributed author/provider/model/request, assumptions, typed operations, affected IDs, validation plan and draft/review lifecycle fields. Semantic preview remains NW-06-02."
         },
         {
           "id": "NW-06-02",
           "title": "Реализовать diff, preview и impact review",
-          "status": "planned",
-          "deliverable": "Proposal review flow",
+          "status": "in_progress",
+          "deliverable": "src/patch-preview.js — isolated semantic command replay, per-operation diff, impact and constraint review",
           "acceptance": [
             "До применения видны все изменения и их последствия."
           ]
