@@ -66,7 +66,7 @@ export function simulateScenario(model, scenario) {
     if (!uncertainTransitions.has(transitionId)) uncertainTransitions.set(transitionId, []);
     uncertainTransitions.get(transitionId).push({ tick, possibleOutputIds: sorted(possibleOutputIds) });
   }
-  function emitStepDiagnostic(step, code, explanation, relationIds, severity = "warning", remediation) {
+  function emitStepDiagnostic(step, code, explanation, relationIds, { severity = "warning", remediation } = {}) {
     const item = diagnostic(
       code, severity, explanation,
       [step.transitionId, ...step.inputStateIds, ...step.outputStateIds].filter(Boolean),
@@ -112,8 +112,7 @@ export function simulateScenario(model, scenario) {
         { ...base, outputStateIds }, "SIM_TRANSITION_BLOCKED_BY_CONSTRAINT",
         `Transition ${transition.id} is blocked by unconditional constraint relation(s).`,
         unconditionalBlocks.map(relation => relation.id),
-        "error",
-        "Resolve the blocking constraint or choose a scenario whose transition is not prohibited."
+        { severity: "error", remediation: "Resolve the blocking constraint or choose a scenario whose transition is not prohibited." }
       );
       stepResults.push({ ...base, status: "blocked", relationIds: unconditionalBlocks.map(relation => relation.id), diagnosticCodes: [item.code] });
       continue;
@@ -139,8 +138,7 @@ export function simulateScenario(model, scenario) {
         { ...base, outputStateIds }, "SIM_CAPABILITY_CONTEXT_MISSING",
         `Transition ${transition.id} requires capabilities, but scenario 0.1 has no capability-grant contract.`,
         requiredCapabilities.map(relation => relation.id),
-        "error",
-        "Provide explicit capability grants through a future capability-aware simulation contract; do not infer authorization."
+        { severity: "error", remediation: "Provide explicit capability grants through a future capability-aware simulation contract; do not infer authorization." }
       );
       recordUncertainty(transition.id, request.atTick, outputStateIds);
       stepResults.push({ ...base, status: "indeterminate", relationIds: requiredCapabilities.map(relation => relation.id), diagnosticCodes: [item.code] });
@@ -156,7 +154,7 @@ export function simulateScenario(model, scenario) {
         { ...base, outputStateIds }, "SIM_RELATION_SEMANTICS_UNRESOLVED",
         `Transition ${transition.id} uses guarded, effectful, or non-once causal relation semantics that simulation 0.1 does not interpret.`,
         unresolvedRelations.map(relation => relation.id),
-        "Define versioned guard/effect/temporal-policy semantics in a trusted evaluator before simulating this transition."
+        { remediation: "Define versioned guard/effect/temporal-policy semantics in a trusted evaluator before simulating this transition." }
       );
       recordUncertainty(transition.id, request.atTick, outputStateIds);
       stepResults.push({ ...base, status: "indeterminate", relationIds: unresolvedRelations.map(relation => relation.id), diagnosticCodes: [item.code] });
@@ -168,8 +166,7 @@ export function simulateScenario(model, scenario) {
         { ...base, outputStateIds }, "SIM_TRANSITION_INPUTS_UNDEFINED",
         `Transition ${transition.id} has no incoming causes relation from a state.`,
         [],
-        "warning",
-        "Add explicit state-to-transition causes relations or define a separate external-trigger contract."
+        { remediation: "Add explicit state-to-transition causes relations or define a separate external-trigger contract." }
       );
       recordUncertainty(transition.id, request.atTick, outputStateIds);
       stepResults.push({ ...base, status: "indeterminate", diagnosticCodes: [item.code] });
