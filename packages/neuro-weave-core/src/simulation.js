@@ -14,10 +14,6 @@ function matchesDigest(value, digest) {
   try { return typeof digest === "string" && contentDigest(value) === digest; }
   catch { return false; }
 }
-function matchesDigest(value, digest) {
-  try { return typeof digest === "string" && contentDigest(value) === digest; }
-  catch { return false; }
-}
 function validateCheckpoint(checkpoint, model, scenario) {
   if (!isRecord(checkpoint) || checkpoint.schema !== "neuro-weave/checkpoint@0.1") return false;
   const { checkpointDigest, ...payload } = checkpoint;
