@@ -314,7 +314,8 @@
       "required": [
         "mapStatus",
         "criteria",
-        "resources"
+        "resources",
+        "witnesses"
       ],
       "properties": {
         "mapStatus": {
@@ -336,6 +337,12 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/resourceEvidence"
+          }
+        },
+        "witnesses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/causalWitness"
           }
         }
       }
@@ -394,6 +401,69 @@
         },
         "fingerprints": {
           "$ref": "#/$defs/fingerprints"
+        }
+      }
+    },
+    "causalWitness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scenarioId",
+        "traceId",
+        "eventId",
+        "scenarioStepId",
+        "tick",
+        "transitionId",
+        "causalWitness",
+        "sourceNodeIds",
+        "sourceRelationIds"
+      ],
+      "properties": {
+        "scenarioId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "traceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "eventId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scenarioStepId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tick": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "transitionId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "causalWitness": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "sourceNodeIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "sourceRelationIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
         }
       }
     }
