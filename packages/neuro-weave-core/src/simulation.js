@@ -10,10 +10,14 @@ function isRecord(value) {
   const prototype = Object.getPrototypeOf(value);
   return prototype === Object.prototype || prototype === null;
 }
+function matchesDigest(value, digest) {
+  try { return typeof digest === "string" && contentDigest(value) === digest; }
+  catch { return false; }
+}
 function validateCheckpoint(checkpoint, model, scenario) {
   if (!isRecord(checkpoint) || checkpoint.schema !== "neuro-weave/checkpoint@0.1") return false;
   const { checkpointDigest, ...payload } = checkpoint;
-  if (typeof checkpointDigest !== "string" || checkpointDigest !== contentDigest(payload)) return false;
+  if (!matchesDigest(payload, checkpointDigest)) return false;
   if (checkpoint.modelDigest !== contentDigest(model) ||
       checkpoint.simulationVersion !== "neuro-weave/simulation@0.1" ||
       !Array.isArray(checkpoint.initialStateIds) ||
@@ -23,7 +27,7 @@ function validateCheckpoint(checkpoint, model, scenario) {
       checkpoint.prefixStepIds.some((id, index) => id !== checkpoint.prefixSteps[index]?.stepId) ||
       checkpoint.prefixSteps.length > scenario.when.length ||
       contentDigest(checkpoint.prefixSteps) !== contentDigest(scenario.when.slice(0, checkpoint.prefixSteps.length))) return false;
-  if (contentDigest(checkpoint.scenarioOptions) !== contentDigest(scenario.options)) return false;
+  if (!isRecord(checkpoint.scenarioOptions) || !matchesDigest(checkpoint.scenarioOptions, contentDigest(scenario.options))) return false;
   const expectedPrefix = contentDigest({
     modelDigest: checkpoint.modelDigest,
     simulationVersion: checkpoint.simulationVersion,
