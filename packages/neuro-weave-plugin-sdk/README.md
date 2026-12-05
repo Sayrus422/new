@@ -17,3 +17,14 @@ This package validates plugin manifests and performs fail-closed admission check
 - `in-process-test-only`: tests only; denied for production admission.
 
 This repository currently implements manifest validation and admission policy contracts only. It does not yet provide a WASI engine, process supervisor, signature trust store, revocation service or production sandbox. Those must be separate host services; missing services fail closed.
+
+## Host-mediated operation context
+
+`createPluginOperationContext(manifest, operationId, hostServices)` provides only:
+- cooperative `AbortSignal`, operation deadline and bounded logical resource budget;
+- bounded diagnostic and progress callbacks;
+- `requestEffect` only for operations with declared capability requirements.
+
+The request channel rejects undeclared action/resource pairs and budgets larger than the manifest declaration, then delegates to a host-owned callback. The callback must still perform authentication, broker authorization, lease validation and effect journaling. No filesystem, network or process handle is exposed by this API.
+
+The SDK validates the contract; it does not isolate hostile code. A plugin that executes in the host process can bypass JavaScript-level conventions. Do not execute untrusted plugin code in-process. Production admission must be paired with an independently enforced WASI import/fuel/memory policy or a supervised process with OS-enforced identity, filesystem, network and resource restrictions.
