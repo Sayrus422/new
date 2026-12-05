@@ -24,6 +24,9 @@ Unknown fields, missing attribution, duplicate affected IDs, invalid operation s
 3. Preview pins the exact model ID/version and replays each operation through `applySemanticCommand` against isolated copies.
 4. Any stale base, invalid command or canonical validation failure aborts the preview; no partial candidate is returned.
 5. Preview reports a diff, structural impact and constraint analysis. It performs no external effects and does not modify the active workspace.
-6. Acceptance and application are separate operations and require explicit human review in the next implementation tasks.
+6. A draft can be accepted or rejected only through the explicit workspace review action. The review record names a human reviewer and timestamp.
+7. Application requires the in-session approval object produced by that review action; an imported JSON object claiming `status: accepted` is not sufficient. Imported accepted proposals are returned to draft for a fresh local review.
+8. Application reruns preview against the exact current model/history, checks the base version, validates every semantic command, verifies that all structurally affected constraints are declared, and blocks affected constraint conflicts. Successful application returns a new model/history snapshot; the workspace replaces its active snapshot only after the explicit Apply action.
+9. The accepted operations are appended to model history with `ai-proposal` provenance. Existing history is not rewritten.
 
-Provider/model attribution is descriptive provenance, not proof of model identity. A proposal is not trusted merely because it claims an AI origin.
+Provider/model attribution is descriptive provenance, not proof of model identity. The current reviewer marker (`local-workspace-user`) is a local prototype identity, not authenticated account identity or an RBAC system. Multi-user authentication and role-based permissions remain future collaboration work.
