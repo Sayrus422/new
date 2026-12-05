@@ -583,6 +583,64 @@
         "no probability or likelihood estimates",
         "branch result comparison is limited to simulation 0.1 semantics"
       ]
+    },
+    "uncertainty_surface": {
+      "module": "packages/neuro-weave-core/src/uncertainty.js",
+      "schema": "packages/neuro-weave-core/schema/neuro-weave-uncertainty-surface.schema.json",
+      "tests": "packages/neuro-weave-core/test/uncertainty.test.js",
+      "documentation": "packages/neuro-weave-core/UNCERTAINTY.md",
+      "api": "buildUncertaintySurface(model, sources?)",
+      "epistemic_states": [
+        "unknown",
+        "indeterminate",
+        "unproven",
+        "conflicting",
+        "stale"
+      ],
+      "source_domains": [
+        "execution",
+        "intent",
+        "resource",
+        "constraint"
+      ],
+      "propagation_semantics": {
+        "forward": [
+          "causes",
+          "permits",
+          "blocks",
+          "transforms"
+        ],
+        "reverse": [
+          "requires",
+          "depends-on"
+        ],
+        "excluded": [
+          "observes",
+          "compensates"
+        ]
+      },
+      "guarantees": [
+        "simulation result/trace coherence checks",
+        "exact trace-event joins for Intent evidence",
+        "stale simulation/evidence/resource analyses excluded from current claims",
+        "unknown capacity/demand separated from missing resource coverage",
+        "known failures and overruns are not relabelled as uncertainty",
+        "deterministic breadth-first propagation",
+        "explicit propagationTruncated flag",
+        "read-only aggregation and immutable output",
+        "no probability or confidence score"
+      ],
+      "limitations": [
+        "not a formal proof of downstream real-world effects",
+        "external telemetry and observations are not ingested yet",
+        "resource analysis profile itself is not cryptographically signed",
+        "observes and compensates propagation semantics are deferred"
+      ],
+      "latest_workflow_run_id": "47534026917",
+      "latest_workflow_url": "https://github.com/Sayrus422/new/actions/runs/47534026917",
+      "latest_result": "success",
+      "latest_tests_passed": 203,
+      "status": "in_progress"
     }
   },
   "phase_status": [
@@ -604,7 +662,7 @@
     {
       "phase_id": "NW-P3",
       "status": "in_progress",
-      "note": "NW-03-01—NW-03-06 завершены: scenario contract, causal simulation, immutable trace/timeline, Intent evidence mapping, Resource Shadow и Counterfactual Branch Lattice. Далее — Uncertainty Surface и Intent Drift Radar."
+      "note": "NW-03-01—NW-03-06 завершены; NW-03-07 Uncertainty Surface находится в реализации и проходит инкрементальные проверки. Далее — NW-03-08 Intent Drift Radar."
     },
     {
       "phase_id": "NW-P4",
@@ -901,7 +959,8 @@
     },
     {
       "task_id": "NW-03-07",
-      "status": "planned"
+      "status": "in_progress",
+      "evidence": "Uncertainty Surface 0.1 prototype implemented: five distinct epistemic states, trace-bound joins for simulations and Intent evidence, resource and constraint aggregation, direction-aware propagation, decision blockers, stale-source rejection and explicit traversal truncation. Broader adversarial/contract review remains."
     },
     {
       "task_id": "NW-03-08",
@@ -911,7 +970,7 @@
   "current_focus": {
     "phase_id": "NW-P3",
     "task_id": "NW-03-07",
-    "next_action": "Разработать Uncertainty Surface: единый реестр неопределённостей по причинам, зависимым состояниям, assertions, ресурсам и evidence; различать unknown, indeterminate, unproven, conflicting и stale, показывать propagation paths и способы снять неопределённость. Не сводить разные причины к одному confidence score.",
+    "next_action": "Завершить adversarial review Uncertainty Surface: проверить stale joins, malformed source artifacts, multi-source deduplication, propagation direction and truncation, then stabilize output contract and tests.",
     "blocked_by": [],
     "not_started_yet": "Intent Drift Radar остаётся задачей NW-03-08; NeuroWeave IR — следующий этап NW-P4."
   },
@@ -1116,6 +1175,15 @@
       "workflow_run_id": "47532334880",
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47532334880",
       "details": "Добавлены typed interventions, immutable branch/checkpoint, SHA-256 content identity, strict scenario/runtime/prefix validation, safe fallback to full simulation, first-divergence/state/assertion/diagnostic/causal-witness comparison, JSON Schema и tamper tests. CI: 187/187 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "uncertainty_surface_incremental_validation",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47534026917",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47534026917",
+      "details": "Uncertainty Surface 0.1 prototype: five epistemic states, source joins, trace/result consistency, direction-aware propagation, resource/evidence/constraint aggregation and bounded traversal. CI: 203/203 tests passed. NW-03-07 remains in progress."
     }
   ],
   "change_log": [
@@ -1427,6 +1495,21 @@
         "research/neuro-weave-2050/PROGRESS.json"
       ],
       "verification": "GitHub Actions run 47532334880: syntax check success, 187/187 tests passed."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "Начата NW-03-07: создан Uncertainty Surface как отдельный эпистемический слой. Он разделяет unknown/indeterminate/unproven/conflicting/stale, связывает выводы с текущими trace и model/scenario revisions, распространяет неопределённость по направленным семантическим зависимостям и явно сообщает об усечении обхода.",
+      "files": [
+        "packages/neuro-weave-core/src/uncertainty.js",
+        "packages/neuro-weave-core/schema/neuro-weave-uncertainty-surface.schema.json",
+        "packages/neuro-weave-core/test/uncertainty.test.js",
+        "packages/neuro-weave-core/UNCERTAINTY.md",
+        "packages/neuro-weave-core/src/index.js",
+        "packages/neuro-weave-core/API.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47534026917: syntax check success, 203/203 tests passed. Task remains in progress."
     }
   ],
   "status_vocabulary": {
