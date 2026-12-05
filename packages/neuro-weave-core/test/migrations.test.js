@@ -118,6 +118,30 @@ test("rejects missing and ambiguous migration paths", async () => {
   await assert.rejects(ambiguous.migrate(fixture, targetSchema), error => error.code === "MIGRATION_PATH_AMBIGUOUS");
 });
 
+test("supports ordered multi-step migration chains", async () => {
+  const registry = createMigrationRegistry();
+  const middle = "neuro-weave/model@0.0-intermediate-fixture";
+  registry.register({ from: sourceSchema, to: middle, migrate: model => ({ model: { ...model, schema: middle }, diagnostics: [] }) });
+  registry.register({ from: middle, to: targetSchema, migrate: model => ({ model: { ...model, schema: targetSchema }, diagnostics: [] }) });
+  const result = await registry.migrate(fixture, targetSchema);
+  assert.deepEqual(result.migrations, [{ from: sourceSchema, to: middle }, { from: middle, to: targetSchema }]);
+  assert.equal(result.model.schema, targetSchema);
+});
+
+test("loads migrations supplied when creating a registry", async () => {
+  const registry = createMigrationRegistry({ migrations: [{ from: sourceSchema, to: targetSchema, migrate: preserveExtensionMigration }] });
+  assert.equal(registry.size, 1);
+  assert.equal((await registry.migrate(fixture, targetSchema)).model.schema, targetSchema);
+});
+
+test("rejects a failed validator even when no migration is required", async () => {
+  const registry = createMigrationRegistry();
+  await assert.rejects(
+    registry.migrate(fixture, sourceSchema, { validate: () => ({ valid: false }) }),
+    error => error.code === "MIGRATION_OUTPUT_INVALID"
+  );
+});
+
 test("supports a no-op migration to the model's current schema", async () => {
   const registry = createMigrationRegistry();
   const result = await registry.migrate(fixture, sourceSchema);
