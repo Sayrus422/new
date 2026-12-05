@@ -51,8 +51,10 @@ test("publishes the normative Intent baseline and drift result schemas", async (
 });
 
 test("creates immutable content-addressed baselines and validates their digest", () => {
-  const { model, evidenceMap } = fixture();
-  const baseline = createIntentBaseline(model, { evidenceMaps: [evidenceMap] });
+  const { model, scenario, simulation, evidenceMap } = fixture();
+  const baseline = createIntentBaseline(model, {
+    scenarios: [scenario], simulations: [simulation], evidenceMaps: [evidenceMap]
+  });
   assert.equal(validateIntentBaseline(baseline, model).valid, true);
   assert.match(baseline.baselineId, /^ib-[a-f0-9]{20}$/);
   assert.equal(Object.isFrozen(baseline), true);
@@ -62,9 +64,13 @@ test("creates immutable content-addressed baselines and validates their digest",
 });
 
 test("preserves an unchanged Intent when its required criterion remains evidence-covered", () => {
-  const { model, evidenceMap } = fixture();
-  const baseline = createIntentBaseline(model, { evidenceMaps: [evidenceMap] });
-  const result = analyzeIntentDrift(baseline, model, { evidenceMaps: [evidenceMap] });
+  const { model, scenario, simulation, evidenceMap } = fixture();
+  const baseline = createIntentBaseline(model, {
+    scenarios: [scenario], simulations: [simulation], evidenceMaps: [evidenceMap]
+  });
+  const result = analyzeIntentDrift(baseline, model, {
+    scenarios: [scenario], simulations: [simulation], evidenceMaps: [evidenceMap]
+  });
   assert.equal(result.status, "preserved");
   assert.equal(result.intents[0].status, "preserved");
   assert.equal(result.intents[0].criteria[0].status, "preserved");
@@ -72,8 +78,10 @@ test("preserves an unchanged Intent when its required criterion remains evidence
 });
 
 test("detects relation guard changes even when the dependency path remains connected", () => {
-  const { model, evidenceMap } = fixture();
-  const baseline = createIntentBaseline(model, { evidenceMaps: [evidenceMap] });
+  const { model, scenario, simulation, evidenceMap } = fixture();
+  const baseline = createIntentBaseline(model, {
+    scenarios: [scenario], simulations: [simulation], evidenceMaps: [evidenceMap]
+  });
   const changed = structuredClone(model);
   changed.version += 1;
   changed.relations.find(item => item.id === "r3").guard = { kind: "requires-approval" };
@@ -95,7 +103,9 @@ test("reports labels as presentation-only changes, not semantic drift", () => {
 
 test("classifies unrelated model edits as out-of-scope when current required evidence remains covered", () => {
   const first = fixture();
-  const baseline = createIntentBaseline(first.model, { evidenceMaps: [first.evidenceMap] });
+  const baseline = createIntentBaseline(first.model, {
+    scenarios: [first.scenario], simulations: [first.simulation], evidenceMaps: [first.evidenceMap]
+  });
   const current = fixture(2);
   current.model.nodes.push(createNode({ id: "unrelated", type: "entity", label: "Unrelated subsystem", properties: {} }));
   const scenario = createScenario({
@@ -110,7 +120,9 @@ test("classifies unrelated model edits as out-of-scope when current required evi
     links: [{ linkId: "link-ready", intentId: "intent-deliver", criterionId: "criterion-ready",
       scenarioId: scenario.id, assertionIds: ["assert-ready"] }]
   });
-  const result = analyzeIntentDrift(baseline, current.model, { evidenceMaps: [evidenceMap] });
+  const result = analyzeIntentDrift(baseline, current.model, {
+    scenarios: [scenario], simulations: [simulation], evidenceMaps: [evidenceMap]
+  });
   assert.equal(result.intents[0].status, "out-of-scope");
 });
 
@@ -136,8 +148,10 @@ test("rejects a baseline from a different model lineage", () => {
 });
 
 test("keeps a label-only change preserved when fresh evidence still covers the criterion", () => {
-  const { model, scenario, evidenceMap } = fixture();
-  const baseline = createIntentBaseline(model, { evidenceMaps: [evidenceMap] });
+  const { model, scenario, simulation, evidenceMap } = fixture();
+  const baseline = createIntentBaseline(model, {
+    scenarios: [scenario], simulations: [simulation], evidenceMaps: [evidenceMap]
+  });
   const changed = structuredClone(model);
   changed.nodes.find(item => item.id === "s1").label = "Completed";
   const simulation = simulateScenario(changed, scenario);
@@ -146,7 +160,9 @@ test("keeps a label-only change preserved when fresh evidence still covers the c
     links: [{ linkId: "link-ready", intentId: "intent-deliver", criterionId: "criterion-ready",
       scenarioId: scenario.id, assertionIds: ["assert-ready"] }]
   });
-  const result = analyzeIntentDrift(baseline, changed, { evidenceMaps: [currentEvidence] });
+  const result = analyzeIntentDrift(baseline, changed, {
+    scenarios: [scenario], simulations: [simulation], evidenceMaps: [currentEvidence]
+  });
   assert.equal(result.intents[0].status, "preserved");
   assert.ok(result.events.some(item => item.type === "presentation-only-change"));
 });
@@ -192,8 +208,10 @@ test("rejects older model revisions and evidence maps from another revision", ()
 });
 
 test("does not reuse old evidence after acceptance-criterion meaning changes", () => {
-  const { model, evidenceMap } = fixture();
-  const baseline = createIntentBaseline(model, { evidenceMaps: [evidenceMap] });
+  const { model, scenario: baselineScenario, simulation: baselineSimulation, evidenceMap } = fixture();
+  const baseline = createIntentBaseline(model, {
+    scenarios: [baselineScenario], simulations: [baselineSimulation], evidenceMaps: [evidenceMap]
+  });
   const changed = structuredClone(model);
   changed.version += 1;
   changed.nodes.find(item => item.id === "intent-deliver").properties.acceptanceCriteria[0].description =
@@ -210,7 +228,9 @@ test("does not reuse old evidence after acceptance-criterion meaning changes", (
     links: [{ linkId: "link-ready", intentId: "intent-deliver", criterionId: "criterion-ready",
       scenarioId: scenario.id, assertionIds: ["assert-ready"] }]
   });
-  const result = analyzeIntentDrift(baseline, changed, { evidenceMaps: [currentEvidence] });
+  const result = analyzeIntentDrift(baseline, changed, {
+    scenarios: [scenario], simulations: [simulation], evidenceMaps: [currentEvidence]
+  });
   assert.ok(result.events.some(item => item.type === "criterion-description-changed"));
   assert.equal(result.intents[0].criteria[0].status, "unproven");
   assert.equal(result.intents[0].status, "unproven");
