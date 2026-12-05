@@ -66,3 +66,5 @@ Remediation is proposal-only: `generateRemediationProposals` creates suggestions
 Proposal generation and review boundaries are documented in [REMEDIATION.md](./REMEDIATION.md).
 
 Scenario contracts now use `createScenario` and `validateScenario` with explicit Given initial states, ordered When transition requests, Then assertions, and logical tick limits. The schema and semantics are documented in [SCENARIOS.md](./SCENARIOS.md).
+
+Scenario authoring rules are documented in [SCENARIOS.md](./SCENARIOS.md).
