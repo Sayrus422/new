@@ -70,6 +70,21 @@ jobs:
       - name: Test fail-closed process supervisor contract
         run: cargo test --manifest-path packages/neuro-weave-plugin-supervisor/Cargo.toml
 
+  windows-supervisor-contract:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - name: Format supervisor
+        run: cargo fmt --manifest-path packages/neuro-weave-plugin-supervisor/Cargo.toml -- --check
+      - name: Compile and test supervisor contract on Windows
+        run: cargo test --manifest-path packages/neuro-weave-plugin-supervisor/Cargo.toml
+
   workspace:
     runs-on: ubuntu-latest
     steps:
