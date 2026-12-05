@@ -23,6 +23,14 @@ function clone(value) {
   return structuredClone(value);
 }
 
+function deepFreeze(value) {
+  if (value !== null && typeof value === "object" && !Object.isFrozen(value)) {
+    for (const nested of Object.values(value)) deepFreeze(nested);
+    Object.freeze(value);
+  }
+  return value;
+}
+
 function isCanonicalTimestamp(value) {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)) return false;
   const date = new Date(value);
@@ -51,13 +59,13 @@ export function createModelHistory({ modelId, initialVersion = 1 }) {
   if (!Number.isInteger(initialVersion) || initialVersion < 1) {
     throw new HistoryError("HISTORY_VERSION_INVALID", "History initialVersion must be a positive integer.");
   }
-  return {
+  return deepFreeze({
     schema: "neuro-weave/history@0.1",
     modelId,
     initialVersion,
     currentVersion: initialVersion,
     events: []
-  };
+  });
 }
 
 export function createModelEvent(input) {
@@ -99,10 +107,10 @@ export function createModelEvent(input) {
     throw new HistoryError("HISTORY_PREVIOUS_EVENT_INVALID", "previousEventId must be null or a non-empty string.");
   }
 
-  return clone({
+  return deepFreeze(clone({
     eventId, sequence, modelId, baseVersion, modelVersion, occurredAt,
     actor, provenance, action, changes, previousEventId
-  });
+  }));
 }
 
 export function validateModelHistory(history) {
@@ -192,5 +200,5 @@ export function appendModelEvent(history, event) {
   };
   const result = validateModelHistory(next);
   if (!result.valid) throw new HistoryError("HISTORY_APPEND_INVALID", "Appended history failed validation.", { issues: result.issues });
-  return next;
+  return deepFreeze(next);
 }
