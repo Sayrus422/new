@@ -19,6 +19,7 @@ Runtime dependencies: none
 | `findCycles(relations, options?)` | Returns detected directed cycles. |
 | `analyzeReachability(model, { initialStateIds })` | Computes state reachability only from an explicit non-empty initial-state set. |
 | `analyzeCausalCycles(model)` | Finds strongly connected causal components and classifies declared cycle policies without claiming termination proofs. |
+| `explainCausalPath(model, options)` | Returns a shortest directed path, ordered relation/node details, deterministic shortest alternatives, and selection rationale. |
 | `analyzeCausalCycles(model)` | Finds strongly connected causal components and classifies declared cycle policies without claiming termination proofs. |
   
 Reachability diagnostic codes: `INITIAL_STATES_REQUIRED`, `INITIAL_STATES_INVALID`, `INITIAL_STATE_NOT_FOUND`, `TRANSITION_INPUTS_UNDEFINED`, `TRANSITION_ACTIVATION_UNDEFINED`. Cycle-analysis diagnostic codes: `CYCLE_POLICY_MISSING`, `CYCLE_POLICY_MIXED`, `CYCLE_POLICY_INVALID`, `CYCLE_TERMINATION_UNVERIFIED`. The result includes `analysisKind: "structural"`; it does not evaluate guards, effects, timers, or runtime capabilities.
