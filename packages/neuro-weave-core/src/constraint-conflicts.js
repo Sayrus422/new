@@ -1,7 +1,8 @@
 import { validateModel } from "./validator.js";
+import { createDiagnostic } from "./diagnostics.js";
 
 function diagnostic(code, severity, explanation, affectedIds = [], trace = {}, remediation = "Review the affected constraint and its connected relations.") {
-  return { code, severity, explanation, affectedIds, trace, remediation };
+  return createDiagnostic({ code, severity, explanation, affectedIds, trace, remediation });
 }
 function sorted(values) { return [...values].sort((a, b) => a.localeCompare(b)); }
 
