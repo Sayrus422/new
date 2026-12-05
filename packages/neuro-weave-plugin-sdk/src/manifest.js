@@ -64,7 +64,8 @@ export function validatePluginManifest(manifest){
       !RESOURCE_TYPES.has(req.resource.resourceType)||!nonEmpty(req.resource.resourceId)||req.resource.resourceId.includes("*")||!validBudget(req.budget))
       issues.push(issue("PLUGIN_CAPABILITY_REQUEST_INVALID","Capability requirement needs exact action/resource and a finite budget; it is a request, never a grant.",reqPath));
     }
-    if(op.effectClass==="none"&&op.capabilityRequirements.length!==0)issues.push(issue("PLUGIN_UNEXPECTED_CAPABILITY","No-effect operations cannot request external capabilities.",path+"/capabilityRequirements"));
+    if(op.effectClass==="financial"&&op.capabilityRequirements.some(req=>req?.budget?.maxCost===null))issues.push(issue("PLUGIN_FINANCIAL_BUDGET_REQUIRED","Financial operations require a finite maxCost budget.",path+"/capabilityRequirements"));
+   if(op.effectClass==="none"&&op.capabilityRequirements.length!==0)issues.push(issue("PLUGIN_UNEXPECTED_CAPABILITY","No-effect operations cannot request external capabilities.",path+"/capabilityRequirements"));
     if(op.effectClass!=="none"&&op.capabilityRequirements.length===0)issues.push(issue("PLUGIN_CAPABILITY_REQUIRED","Every external-effect operation must declare at least one capability requirement.",path+"/capabilityRequirements"));
    }
    if(!record(op.idempotency)||Object.keys(op.idempotency).some(key=>!["mode","providerKeyField"].includes(key))||!IDEMPOTENCY_MODES.has(op.idempotency.mode)||
@@ -85,7 +86,7 @@ export function validatePluginManifest(manifest){
 function budgetWithin(requested,declared){
  return requested.maxUses<=declared.maxUses&&requested.maxBytes<=declared.maxBytes&&
   requested.maxDurationMs<=declared.maxDurationMs&&requested.maxConcurrent<=declared.maxConcurrent&&
-  (declared.maxCost===null||(requested.maxCost!==null&&Number(requested.maxCost)<=Number(declared.maxCost)));
+  (declared.maxCost===null?requested.maxCost===null:(requested.maxCost!==null&&Number(requested.maxCost)<=Number(declared.maxCost)));
 }
 export function createPluginOperationContext(manifest,operationId,{signal,deadlineAt,resourceBudget,requestEffect,emitDiagnostic,reportProgress}={}){
  const checked=validatePluginManifest(manifest);
