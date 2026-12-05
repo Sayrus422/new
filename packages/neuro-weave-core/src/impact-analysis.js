@@ -1,8 +1,9 @@
 import { validateModel } from "./validator.js";
+import { createDiagnostic } from "./diagnostics.js";
 
 const DEFAULT_DEPENDENCY_TYPES = ["causes", "depends-on", "requires", "transforms"];
 function diagnostic(code, severity, explanation, affectedIds = [], remediation = "Review the changed element and its dependency scope.") {
-  return { code, severity, explanation, affectedIds, trace: [], remediation };
+  return createDiagnostic({ code, severity, explanation, affectedIds, remediation });
 }
 function sorted(values) { return [...values].sort((a, b) => a.localeCompare(b)); }
 
