@@ -27,7 +27,7 @@ export function makeGate(gate, target, extra = {}) {
 
 export function defaultStabilization() {
   return {
-    T1: 80, T2: 30, depolarizing: 0.01,
+    T1: 150, T2: 30, depolarizing: 0.002,
     protocol: "xy8", pulseInterval: 5, zenoInterval: 4,
     feedbackGain: 0.35, feedbackInterval: 2, correctionInterval: 10,
     steps: 120, dt: 1,
@@ -295,8 +295,8 @@ export function presetStabilizedDemo() {
     circuit: [makeGate("H", 0), makeGate("H", 1), makeGate("H", 2), makeGate("H", 3)],
     stabilization: {
       ...defaultStabilization(),
-      protocol: "xy8", T1: 200, T2: 12, depolarizing: 0.005,
-      pulseInterval: 4, steps: 160,
+      protocol: "xy8", T1: 1000, T2: 15, depolarizing: 0.0005,
+      pulseInterval: 3, steps: 100,
     },
   });
 }
