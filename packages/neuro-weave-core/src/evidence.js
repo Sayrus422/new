@@ -93,6 +93,7 @@ export function buildEvidenceMap(model, { scenarios, simulations, links } = {}) 
 
   const linkByCriterion = new Map();
   const linkIds = new Set();
+  const semanticLinkKeys = new Set();
   for (const link of links) {
     if (!isRecord(link) || !nonEmpty(link.linkId) || !nonEmpty(link.intentId) ||
         !nonEmpty(link.criterionId) || !nonEmpty(link.scenarioId) ||
@@ -103,6 +104,12 @@ export function buildEvidenceMap(model, { scenarios, simulations, links } = {}) 
       diagnostics.push(diagnostic("EVIDENCE_LINK_INVALID", "error", "Evidence links require unique linkId, intentId, criterionId, scenarioId, and unique non-empty assertionIds.", []));
       continue;
     }
+    const semanticKey = [link.intentId, link.criterionId, link.scenarioId, sorted(link.assertionIds).join("\u0001")].join("\u0000");
+    if (semanticLinkKeys.has(semanticKey)) {
+      diagnostics.push(diagnostic("EVIDENCE_LINK_DUPLICATE", "error", "Duplicate evidence link repeats the same Intent criterion, scenario, and assertions.", [link.intentId, link.criterionId, link.scenarioId]));
+      continue;
+    }
+    semanticLinkKeys.add(semanticKey);
     linkIds.add(link.linkId);
     const key = `${link.intentId}\u0000${link.criterionId}`;
     if (!linkByCriterion.has(key)) linkByCriterion.set(key, []);
@@ -163,7 +170,7 @@ export function buildEvidenceMap(model, { scenarios, simulations, links } = {}) 
         for (const assertionId of link.assertionIds) {
           const assertion = assertionById.get(assertionId);
           const traceEvent = traceEvents.find(event => event.assertionId === assertionId);
-          if (!assertion || !traceEvent) {
+          if (!assertion || !traceEvent || traceEvent.details?.status !== assertion.status) {
             complete = false;
             diagnostics.push(diagnostic(
               "EVIDENCE_ASSERTION_MISSING", "warning",
@@ -203,18 +210,22 @@ export function buildEvidenceMap(model, { scenarios, simulations, links } = {}) 
   }
 
   for (const link of links) {
+    if (!isRecord(link) || !nonEmpty(link.intentId) || !nonEmpty(link.criterionId)) continue;
     if (!intents.some(intent => intent.id === link.intentId)) {
       diagnostics.push(diagnostic("EVIDENCE_INTENT_NOT_FOUND", "error", "Evidence link references an unknown Intent node.", [link.intentId]));
     } else {
       const intent = intents.find(item => item.id === link.intentId);
-      if (!intent.properties?.acceptanceCriteria?.some(item => item?.id === link.criterionId)) {
+      if (!Array.isArray(intent.properties?.acceptanceCriteria) ||
+          !intent.properties.acceptanceCriteria.some(item => item?.id === link.criterionId)) {
         diagnostics.push(diagnostic("EVIDENCE_CRITERION_NOT_FOUND", "error", "Evidence link references an unknown Intent acceptance criterion.", [link.intentId, link.criterionId]));
       }
     }
   }
 
   const required = criterionCounts.requiredCriteria;
-  const status = criterionCounts.failed > 0 ? "failed"
+  const hasStructuralErrors = diagnostics.some(item => item.severity === "error");
+  const status = hasStructuralErrors ? "invalid"
+    : criterionCounts.failed > 0 ? "failed"
     : criterionCounts.indeterminate > 0 ? "indeterminate"
     : criterionCounts.unproven > 0 || required === 0 ? "unproven"
     : "covered";
