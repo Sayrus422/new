@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vornexis.dev/neuro-weave/schema/project-0.1.json",
+  "title": "NeuroWeave Project Envelope 0.1",
+  "description": "Portable project envelope. Canonical model/history integrity and workspace presentation integrity are separate domains.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "formatVersion", "exportedAt", "model", "history", "workspace", "integrity", "presentationIntegrity"],
+  "properties": {
+    "schema": { "const": "neuro-weave/project@0.1" },
+    "formatVersion": { "const": 1 },
+    "exportedAt": { "type": "string", "format": "date-time", "pattern": "^\\\\d{4}-\\\\d{2}-\\\\d{2}T\\\\d{2}:\\\\d{2}:\\\\d{2}\\\\.\\\\d{3}Z$" },
+    "model": { "$ref": "../../neuro-weave-core/schema/neuro-weave-model.schema.json" },
+    "history": { "$ref": "../../neuro-weave-core/schema/neuro-weave-history.schema.json" },
+    "workspace": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["workspaceSchema", "projectRef", "activeLens", "selection", "lensViews", "layout"],
+          "properties": {
+            "workspaceSchema": { "const": "neuro-weave/workspace@0.1" },
+            "projectRef": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["modelId", "modelVersion"],
+              "properties": {
+                "modelId": { "type": "string", "minLength": 1 },
+                "modelVersion": { "type": "integer", "minimum": 1 }
+              }
+            },
+            "activeLens": { "enum": ["intent", "world", "causality", "constraints", "evidence"] },
+            "selection": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+            "lensViews": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["intent", "world", "causality", "constraints", "evidence"],
+              "properties": {
+                "intent": { "$ref": "#/$defs/lensView" },
+                "world": { "$ref": "#/$defs/lensView" },
+                "causality": { "$ref": "#/$defs/lensView" },
+                "constraints": { "$ref": "#/$defs/lensView" },
+                "evidence": { "$ref": "#/$defs/lensView" }
+              }
+            },
+            "layout": { "type": "object", "additionalProperties": { "$ref": "#/$defs/jsonValue" } }
+          }
+        }
+      ]
+    },
+    "integrity": { "$ref": "#/$defs/digest" },
+    "presentationIntegrity": { "$ref": "#/$defs/digest" }
+  },
+  "$defs": {
+    "digest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["algorithm", "digest"],
+      "properties": {
+        "algorithm": { "const": "sha-256" },
+        "digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+      }
+    },
+    "lensView": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["zoom", "panX", "panY", "filters"],
+      "properties": {
+        "zoom": { "type": "number", "minimum": 0.2, "maximum": 4 },
+        "panX": { "type": "number" },
+        "panY": { "type": "number" },
+        "filters": { "type": "array", "uniqueItems": true, "items": { "type": "string" } }
+      }
+    },
+    "jsonValue": {
+      "anyOf": [
+        { "type": "null" },
+        { "type": "boolean" },
+        { "type": "number" },
+        { "type": "string" },
+        { "type": "array", "items": { "$ref": "#/$defs/jsonValue" } },
+        { "type": "object", "additionalProperties": { "$ref": "#/$defs/jsonValue" } }
+      ]
+    }
+  }
+}
