@@ -132,6 +132,7 @@ export function analyzeImpact(model, {
          (relation.target === node.id && affected.has(relation.source)))
       );
       if (matchedReferences.length === 0 && linkedRelations.length === 0) continue;
+      for (const relation of linkedRelations) affectedRelations.add(relation.id);
       affectedConstraints.push(node.id);
       explanations.set(node.id, {
         elementId: node.id,
@@ -152,6 +153,7 @@ export function analyzeImpact(model, {
       if (!affected.has(relation.target)) continue;
       const observation = nodesById.get(relation.source);
       if (observation?.type !== "observation") continue;
+      affectedRelations.add(relation.id);
       affectedObservations.push(observation.id);
       if (!explanations.has(observation.id)) {
         explanations.set(observation.id, {
