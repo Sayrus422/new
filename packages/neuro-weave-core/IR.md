@@ -64,7 +64,7 @@ Every operation has:
 - `causalInputs` and `causalOutputs` for semantic justification and declared state changes;
 - explicit `guard`, `effect` and `temporalPolicy` states;
 - required capabilities and resource annotations;
-- evidence obligations and source references.
+- evidence obligations, source references and explicit observability event mappings.
 
 Initial opcodes:
 
