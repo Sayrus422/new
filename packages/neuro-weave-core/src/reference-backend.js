@@ -136,7 +136,7 @@ export function getReferenceBackendCapabilities() {
   return Object.freeze({
     backendId: BACKEND_ID,
     irSchema: "neuro-weave/ir@0.1",
-    supportedOpcodes: [...SUPPORTED_OPCODES].sort(),
+    supportedOpcodes: Object.freeze([...SUPPORTED_OPCODES].sort()),
     deterministic: true,
     externalSideEffects: false,
     executionModel: "dependency-closed-topological-order"
@@ -211,7 +211,7 @@ export function executeIR(ir, options = {}) {
         summary: {
           operationCount: executedOperations.length,
           eventCount: events.length,
-          finalLogicalTick: executedOperations.length
+          finalLogicalTick: Math.max(0, executedOperations.length - 1)
         }
       };
     }
