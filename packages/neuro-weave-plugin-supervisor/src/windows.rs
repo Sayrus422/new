@@ -13,6 +13,7 @@ use windows_sys::Win32::System::JobObjects::{
     JOBOBJECT_BASIC_LIMIT_INFORMATION, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
     JOB_OBJECT_LIMIT_ACTIVE_PROCESS, JOB_OBJECT_LIMIT_JOB_MEMORY,
     JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, JOB_OBJECT_LIMIT_PROCESS_MEMORY,
+    JOB_OBJECT_LIMIT_PROCESS_TIME,
 };
 
 use crate::SandboxPolicy;
@@ -42,17 +43,13 @@ impl Drop for OwnedHandle {
     }
 }
 
-// Windows kernel handles may be used from any thread. Access to the handle's
-// mutable state remains governed by the corresponding Win32 API contracts.
-unsafe impl Send for OwnedHandle {}
-unsafe impl Sync for OwnedHandle {}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct JobLimits {
     flags: u32,
     active_process_limit: u32,
     process_memory_bytes: usize,
     job_memory_bytes: usize,
+    process_user_time_100ns: i64,
 }
 
 impl JobLimits {
@@ -68,15 +65,19 @@ impl JobLimits {
             )
         })?;
         let job_memory_bytes = process_memory_bytes;
+        let process_user_time_100ns = i64::try_from(policy.cpu_millis * 10_000)
+            .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "CPU budget does not fit Windows time units"))?;
 
         Ok(Self {
             flags: JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
                 | JOB_OBJECT_LIMIT_ACTIVE_PROCESS
                 | JOB_OBJECT_LIMIT_PROCESS_MEMORY
-                | JOB_OBJECT_LIMIT_JOB_MEMORY,
+                | JOB_OBJECT_LIMIT_JOB_MEMORY
+                | JOB_OBJECT_LIMIT_PROCESS_TIME,
             active_process_limit: 1,
             process_memory_bytes,
             job_memory_bytes,
+            process_user_time_100ns,
         })
     }
 }
@@ -103,6 +104,7 @@ impl WindowsJobObject {
         let basic: &mut JOBOBJECT_BASIC_LIMIT_INFORMATION = &mut info.BasicLimitInformation;
         basic.LimitFlags = limits.flags;
         basic.ActiveProcessLimit = limits.active_process_limit;
+        basic.PerProcessUserTimeLimit = limits.process_user_time_100ns;
         info.ProcessMemoryLimit = limits.process_memory_bytes;
         info.JobMemoryLimit = limits.job_memory_bytes;
 
@@ -147,10 +149,12 @@ mod tests {
                 | JOB_OBJECT_LIMIT_ACTIVE_PROCESS
                 | JOB_OBJECT_LIMIT_PROCESS_MEMORY
                 | JOB_OBJECT_LIMIT_JOB_MEMORY
+                | JOB_OBJECT_LIMIT_PROCESS_TIME
         );
         assert_eq!(limits.active_process_limit, 1);
         assert_eq!(limits.process_memory_bytes, 64 * 1024 * 1024);
         assert_eq!(limits.job_memory_bytes, 64 * 1024 * 1024);
+        assert_eq!(limits.process_user_time_100ns, 50_000_000);
     }
 
     #[test]
