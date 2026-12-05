@@ -18,6 +18,8 @@ Runtime dependencies: none
 | `findPath(relations, from, to, options?)` | Returns a shortest node-ID path or null. |
 | `findCycles(relations, options?)` | Returns detected directed cycles. |
 | `analyzeReachability(model, { initialStateIds })` | Computes state reachability only from an explicit non-empty initial-state set. |
+  
+Reachability diagnostic codes: `INITIAL_STATES_REQUIRED`, `INITIAL_STATES_INVALID`, `INITIAL_STATE_NOT_FOUND`, `TRANSITION_INPUTS_UNDEFINED`, `TRANSITION_ACTIVATION_UNDEFINED`. The result includes `analysisKind: "structural"`; it does not evaluate guards, effects, timers, or runtime capabilities.
 | `createMigrationRegistry(options?)` | Creates an isolated directed migration registry. |
 | `MigrationError` | Error class with stable `code` and `details`. |
 | `createModelHistory(input)` | Creates an immutable `neuro-weave/history@0.1` envelope. |
