@@ -1,4 +1,4 @@
-const TOP_FIELDS=new Set(["schema","id","modelId","baseModelVersion","createdAt","author","generation","rationale","assumptions","operations","affectedElementIds","affectedConstraintIds","validationPlan","status"]);
+const TOP_FIELDS=new Set(["schema","id","modelId","baseModelVersion","createdAt","author","generation","rationale","assumptions","operations","affectedElementIds","affectedConstraintIds","validationPlan","status","review","appliedAt"]);
 const AUTHOR_FIELDS=new Set(["id","kind"]);
 const GENERATION_FIELDS=new Set(["provider","model","requestId"]);
 const OPERATION_FIELDS=new Set(["kind","operation","targetId","value"]);
@@ -37,7 +37,7 @@ export function validatePatchProposal(proposal){
  const issues=[];
  if(!record(proposal))return {valid:false,issues:[issue("PATCH_PROPOSAL_SHAPE_INVALID","Patch proposal must be a plain JSON object.")]};
  if(Object.keys(proposal).some(key=>!TOP_FIELDS.has(key)))issues.push(issue("PATCH_PROPOSAL_FIELD_UNKNOWN","Proposal contains an unknown top-level field."));
- for(const key of TOP_FIELDS)if(!Object.hasOwn(proposal,key))issues.push(issue("PATCH_PROPOSAL_FIELD_MISSING","Proposal is missing required field.", "/"+key));
+ for(const key of ["schema","id","modelId","baseModelVersion","createdAt","author","generation","rationale","assumptions","operations","affectedElementIds","affectedConstraintIds","validationPlan","status"])if(!Object.hasOwn(proposal,key))issues.push(issue("PATCH_PROPOSAL_FIELD_MISSING","Proposal is missing required field.", "/"+key));
  if(proposal.schema!=="neuro-weave/patch-proposal@0.1")issues.push(issue("PATCH_PROPOSAL_SCHEMA_UNSUPPORTED","Unsupported patch proposal schema.","/schema"));
  for(const key of ["id","modelId"])if(typeof proposal[key]!=="string"||!proposal[key].trim())issues.push(issue("PATCH_PROPOSAL_ID_INVALID",key+" must be a non-empty string.","/"+key));
  if(!Number.isInteger(proposal.baseModelVersion)||proposal.baseModelVersion<1)issues.push(issue("PATCH_BASE_VERSION_INVALID","baseModelVersion must be a positive integer.","/baseModelVersion"));
@@ -54,6 +54,18 @@ export function validatePatchProposal(proposal){
   if(!record(step)||Object.keys(step).some(key=>!VALIDATION_FIELDS.has(key))||typeof step.id!=="string"||!step.id.trim()||typeof step.description!=="string"||!step.description.trim()||typeof step.required!=="boolean")issues.push(issue("PATCH_VALIDATION_STEP_INVALID","Each validation step requires id, description and required boolean.","/validationPlan/"+index));
  });
  if(!STATUSES.has(proposal.status))issues.push(issue("PATCH_STATUS_INVALID","status must be draft, accepted, rejected or applied.","/status"));
+ const review=proposal.review;
+ if(proposal.status==="draft"&&(review!==undefined||proposal.appliedAt!==undefined))issues.push(issue("PATCH_DRAFT_REVIEW_FORBIDDEN","Draft proposals cannot contain review or appliedAt metadata."));
+ if(["accepted","rejected","applied"].includes(proposal.status)){
+  const expectedDecision=proposal.status==="applied"?"accepted":proposal.status;
+  if(!record(review)||Object.keys(review).some(key=>!["decision","reviewer","reviewedAt","notes"].includes(key))||
+    review.decision!==expectedDecision||!record(review.reviewer)||Object.keys(review.reviewer).some(key=>!AUTHOR_FIELDS.has(key))||
+    typeof review.reviewer.id!=="string"||!review.reviewer.id.trim()||review.reviewer.kind!=="human"||
+    !isoDate(review.reviewedAt)||typeof review.notes!=="string")
+   issues.push(issue("PATCH_REVIEW_INVALID","Accepted/rejected/applied proposals require a matching review by an identified human reviewer.","/review"));
+ }
+ if(proposal.status==="applied"){if(!isoDate(proposal.appliedAt))issues.push(issue("PATCH_APPLIED_AT_INVALID","Applied proposals require an ISO 8601 appliedAt timestamp.","/appliedAt"))}
+ else if(proposal.appliedAt!==undefined)issues.push(issue("PATCH_APPLIED_AT_FORBIDDEN","Only applied proposals may define appliedAt.","/appliedAt"));
  return {valid:issues.length===0,issues};
 }
 export function createPatchProposal(input){
