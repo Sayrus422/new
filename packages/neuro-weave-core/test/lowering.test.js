@@ -201,3 +201,33 @@ test("rejects resource profiles that are not bound to a supplied exact scenario"
   assert.equal(result.ir, null);
   assert.ok(result.diagnostics.some(item => item.code === "IR_RESOURCE_SCENARIO_MISSING"));
 });
+
+test("maps every lowered operation to source elements and validates dependency references", () => {
+  const { model, scenario } = fixture();
+  const result = lowerModelToIR(model, { scenarios: [scenario] });
+  assert.equal(result.status, "lowered");
+  const operationIds = new Set(result.ir.operations.map(item => item.operationId));
+  const mappedIds = new Set(result.ir.sourceMap.map(item => item.irElementId));
+  for (const operation of result.ir.operations) {
+    assert.ok(mappedIds.has(operation.operationId), `Missing source map for ${operation.operationId}`);
+    for (const dependency of operation.executionDependencies) {
+      assert.ok(operationIds.has(dependency), `Dangling execution dependency ${dependency}`);
+      assert.notEqual(dependency, operation.operationId, "An operation cannot depend on itself.");
+    }
+  }
+  for (const entrypoint of result.ir.entrypoints) {
+    assert.ok(operationIds.has(entrypoint.operationId), `Dangling entrypoint ${entrypoint.entrypointId}`);
+  }
+  for (const mapping of result.ir.sourceMap) {
+    assert.ok(mapping.sourceRefs.length > 0);
+    assert.ok(mapping.sourceRefs.every(ref => typeof ref.id === "string" && ref.id.length > 0));
+  }
+});
+
+test("rejects unknown lowering options without producing partial IR", () => {
+  const { model } = fixture();
+  const result = lowerModelToIR(model, { allowUnknownSemantics: true });
+  assert.equal(result.status, "failed");
+  assert.equal(result.ir, null);
+  assert.ok(result.diagnostics.some(item => item.code === "IR_LOWERING_OPTIONS_INVALID"));
+});
