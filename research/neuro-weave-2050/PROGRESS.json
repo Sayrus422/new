@@ -1,7 +1,7 @@
 {
   "project": "Vornexis NeuroWeave 2050",
   "document": "PROGRESS",
-  "document_version": "1.4.4",
+  "document_version": "1.4.5",
   "schema_version": "neuro-weave/progress@1.0",
   "language": "ru",
   "branch": "feat/neuro-weave-2050-foundation",
@@ -1023,7 +1023,7 @@
     {
       "task_id": "NW-07-04",
       "status": "in_progress",
-      "evidence": "Initial Rust crate packages/neuro-weave-plugin-runner added with Wasmtime pinned to 51.0.1, no WASI linker, explicit neuro_weave.emit_diagnostic/report_progress imports, 16 MiB memory cap, 512 KiB Wasm stack, bounded host strings/event counts and configurable fuel. WAT adversarial tests cover valid execution, undeclared imports, fuel exhaustion, memory growth, invalid fuel, missing entrypoint, out-of-bounds host strings and non-finite progress. First CI compile exposed that Wasmtime 51 host-function traps require the Wasmtime anyhow feature when using anyhow::Result; enabled it. Corrected CI rerun 47555871576 is still in progress at last inspection. No production sandbox claim: separate OS supervisor, hard wall-clock termination, filesystem/network deny-by-default, signature trust and broker bridge remain absent."
+      "evidence": "Embedded Wasmtime runner passed all 8 adversarial WAT tests in CI run 47556025907 (all 6 workflow jobs successful). Added neuro-weave-plugin-supervisor crate with deny-by-default policy validation, bounded budgets/stdin/stdout/stderr, host-controlled absolute executable validation, backend admission fail-closed, timeout termination and child reaping contract. Added six lifecycle/policy tests and CI formatting/test gates. This is orchestration contract only: no native OS sandbox backend is implemented; no production isolation claim."
     },
     {
       "task_id": "NW-07-05",
@@ -1072,7 +1072,7 @@
   "current_focus": {
     "phase_id": "NW-P7",
     "task_id": "NW-07-04",
-    "next_action": "Дождаться CI 47555871576 и исправить все ошибки компиляции/тестов. После успешного прогона добавить Cargo.lock для воспроизводимой сборки; затем спроектировать и реализовать отдельный OS-restricted supervisor с hard timeout, restricted identity, deny-by-default filesystem/network и kill/reap тестами. До проверки supervisor runtime resolver обязан оставаться fail-closed.",
+    "next_action": "Verify CI for supervisor orchestration. Then implement platform-specific enforced sandbox backends (Windows restricted token + Job Object/AppContainer where supported; Linux namespace/seccomp/cgroup backend; macOS seatbelt profile where available), add negative filesystem/network/process escape tests, and keep production admission disabled until backend evidence exists.",
     "blocked_by": []
   },
   "verification_log": [
@@ -1510,6 +1510,15 @@
       "workflow_run_id": 47555871576,
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47555871576",
       "details": "First compile attempt found host callbacks returning anyhow::Result incompatible with Wasmtime 51 IntoFunc when the wasmtime anyhow feature was disabled. Enabled the Wasmtime anyhow feature. The corrected workflow has passed formatting and is compiling/running the Rust runner; final result not yet available. No test pass is claimed."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "wasmtime_runner_ci",
+      "result": "passed",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": 47556025907,
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47556025907",
+      "details": "All 6 CI jobs passed; Rust runner reports 8 passed, 0 failed."
     }
   ],
   "change_log": [
@@ -2388,6 +2397,17 @@
         ".github/workflows/neuro-weave-core.yml"
       ],
       "verification": "CI rerun 47555871576 is pending at the time of this update; do not treat runner tests as passed until the job completes."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "Added process supervisor orchestration contract with deny-by-default policy, bounded resources and IO, explicit fail-closed backend admission, hard-timeout termination/reaping lifecycle, and tests. Added supervisor Rust formatting and tests to CI. Native OS sandbox backend remains unimplemented.",
+      "files": [
+        "packages/neuro-weave-plugin-supervisor/Cargo.toml",
+        "packages/neuro-weave-plugin-supervisor/src/lib.rs",
+        "packages/neuro-weave-plugin-supervisor/README.md",
+        ".github/workflows/neuro-weave-core.yml"
+      ],
+      "verification": "Pending CI run for supervisor tests; previous runner CI run 47556025907 passed all 8 Wasmtime tests."
     }
   ],
   "status_vocabulary": {
@@ -2658,6 +2678,19 @@
         ".github/workflows/neuro-weave-core.yml"
       ],
       "verification": "Rerun 47555871576 pending; no verified Rust test count yet."
+    },
+    {
+      "date": "2026-12-05",
+      "task_id": "NW-07-04",
+      "status": "in_progress",
+      "change": "Wasmtime runner verified (8/8 tests). Added fail-closed process supervisor contract and lifecycle tests; native OS sandbox implementation remains next.",
+      "files": [
+        "packages/neuro-weave-plugin-supervisor/Cargo.toml",
+        "packages/neuro-weave-plugin-supervisor/src/lib.rs",
+        "packages/neuro-weave-plugin-supervisor/README.md",
+        ".github/workflows/neuro-weave-core.yml"
+      ],
+      "verification": "New CI run required to verify supervisor crate."
     }
   ]
 }
