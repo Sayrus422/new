@@ -5,6 +5,7 @@ const expected = [
   "HistoryError", "MigrationError", "NeuroWeaveError",
   "analyzeReachability",
   "analyzeCausalCycles",
+  "explainCausalPath",
   "appendModelEvent", "buildAdjacency", "createMigrationRegistry",
   "createModel", "createModelEvent", "createModelHistory", "createNode",
   "createRelation", "findCycles", "findPath", "modelVocabulary",
