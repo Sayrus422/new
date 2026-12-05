@@ -45,6 +45,10 @@ export function createScenario(input) {
   const allowed = new Set(["schema", "id", "modelId", "modelSchema", "title", "version", "given", "when", "then", "options"]);
   if (!onlyFields(input, allowed)) throw new NeuroWeaveError("SCENARIO_FIELD_UNKNOWN", "Scenario input contains unsupported fields.");
   if (input.schema !== undefined && input.schema !== SCHEMA) throw new NeuroWeaveError("SCENARIO_SCHEMA_UNSUPPORTED", "Unsupported scenario schema identifier.");
+  if (input.options !== undefined &&
+      (!isRecord(input.options) || !onlyFields(input.options, new Set(["maxLogicalTicks", "maxTransitionRequests"])))) {
+    throw new NeuroWeaveError("SCENARIO_OPTIONS_INVALID", "Scenario options contain unsupported fields or are not an object.");
+  }
   const scenario = structuredClone({
     schema: SCHEMA,
     id: input.id,
