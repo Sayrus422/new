@@ -22,3 +22,5 @@ export { createIntentBaseline, validateIntentBaseline, analyzeIntentDrift } from
 export { lowerModelToIR } from "./lowering.js";
 
 export { verifyIR } from "./ir-verifier.js";
+
+export { executeIR, getReferenceBackendCapabilities } from "./reference-backend.js";
