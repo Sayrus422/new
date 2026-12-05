@@ -824,16 +824,22 @@
         {
           "id": "NW-07-02",
           "title": "Реализовать runtime scheduler и отмену",
-          "status": "in_progress",
-          "deliverable": "Runtime prototype",
+          "status": "completed",
+          "deliverable": "packages/neuro-weave-runtime/src/scheduler.js; bounded DAG scheduler package; CI runtime job",
           "acceptance": [
-            "Есть timeout, cancellation, bounded retries и лимиты ресурсов."
-          ]
+            "Acyclic dependency plans are validated before execution; unknown dependencies and cycles are rejected.",
+            "Ready tasks are scheduled deterministically with bounded concurrency and logical CPU/memory reservations.",
+            "Per-operation timeout and global execution deadline propagate AbortSignal cancellation.",
+            "Retries require idempotent declaration, idempotency key, finite attempt budgets and a failure explicitly known to have had no effect; unknown/possibly-applied outcomes are never retried.",
+            "Every non-none effect requires an injected broker allow decision and an exact short-lived lease bound to principal/project/model/version/execution/operation/action/resource/idempotency key; no broker or mismatched/expired/over-budget lease blocks execution.",
+            "The scheduler explicitly documents cooperative cancellation and logical resource accounting limitations; it is not a sandbox or OS resource monitor."
+          ],
+          "verification": "GitHub Actions run 47553879824 success: runtime 15/15, workspace 65/65, core 256/256, Chromium browser E2E success. Runtime tests cover DAG/cycles, dependency failure, retries, unknown outcomes, operation/global timeout, cancellation, concurrency/resource reservations, broker absence, lease mismatch, malformed budgets, over-budget lease and late authorization cancellation."
         },
         {
           "id": "NW-07-03",
           "title": "Определить идемпотентность, компенсации и обработку частичных отказов",
-          "status": "planned",
+          "status": "in_progress",
           "deliverable": "Effect/retry semantics",
           "acceptance": [
             "Повтор не создаёт неучтённых дубликатов; компенсации явно моделируются."
