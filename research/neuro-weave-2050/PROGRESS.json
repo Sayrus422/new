@@ -8,12 +8,12 @@
   "baseline_commit": "5ab8a99c2ebf8a804007f984ce8dfb28eb116832",
   "last_updated": "2026-12-05",
   "overall_status": "in_progress",
-  "overall_completion_percent": 58,
+  "overall_completion_percent": 60,
   "calculation": {
     "method": "completed_tasks / total_tasks * 100",
-    "completed_tasks": 36,
+    "completed_tasks": 37,
     "total_tasks": 62,
-    "percent_exact": 58.06451612903226,
+    "percent_exact": 59.67741935483871,
     "note": "В знаменатель включены 3 исследовательские задачи NW-03-06—NW-03-08; процент может изменяться при обоснованном расширении объёма."
   },
   "baseline_evidence": {
@@ -929,8 +929,8 @@
     },
     {
       "task_id": "NW-04-04",
-      "status": "in_progress",
-      "evidence": "Reference backend implementation and documentation committed. Initial CI run 47541427749 passed syntax but found one API export-contract test failure; added executeIR/getReferenceBackendCapabilities to the public export test, added explicit capability-grant and immutable-manifest tests, and corrected backend manifest immutability/logical tick reporting. Latest CI verification pending."
+      "status": "completed",
+      "evidence": "Restricted side-effect-free IR 0.1 reference backend implemented and exported. It verifies IR before execution; supports only state.read, capability.require, relation.evaluate and observation.record; rejects unsupported opcodes before execution; runs selected entrypoint dependency closures in deterministic topological order; enforces explicit capability grants and operation bounds; returns deterministic execution identity, logical events and source-map provenance. API/docs/tests updated. GitHub Actions run 47541765654: syntax check passed; 253/253 tests passed."
     },
     {
       "task_id": "NW-04-05",
@@ -1050,10 +1050,10 @@
   ],
   "current_focus": {
     "phase_id": "NW-P4",
-    "task_id": "NW-04-04",
-    "next_action": "Wait for the latest GitHub Actions run, inspect its test and syntax results, fix any remaining failures, and complete NW-04-04 only after a green full suite.",
+    "task_id": "NW-04-05",
+    "next_action": "Design and implement deterministic execution replay for reference backend results: define a versioned replay envelope, bind exact IR/backend/options/grants identity, validate event sequence and provenance, and prove that replay reproduces the same execution digest without rerunning side effects.",
     "blocked_by": [],
-    "not_started_yet": "Deterministic replay and visual environment remain after the reference backend."
+    "not_started_yet": "Visual environment and broader opcode runtime remain after deterministic replay."
   },
   "verification_log": [
     {
@@ -1319,6 +1319,15 @@
       "workflow_run_id": "47540614700",
       "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47540614700",
       "details": "NW-04-03 completed. GitHub Actions syntax check passed and 247/247 unit tests passed. Verifies IR 0.1 content identity, closed envelope, typed references, operation dependencies/DAG, causal and capability bindings, source maps, entrypoints, evidence/observability and fail-closed readiness. Does not implement full JSON Schema Draft 2020-12 validation."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "reference_backend_completion",
+      "result": "success",
+      "workflow_name": "NeuroWeave Core",
+      "workflow_run_id": "47541765654",
+      "workflow_url": "https://github.com/Sayrus422/new/actions/runs/47541765654",
+      "details": "NW-04-04 completed. Syntax check passed; 253/253 unit tests passed. Deterministic side-effect-free reference profile supports state.read, capability.require, relation.evaluate and observation.record; unsupported opcodes rejected."
     }
   ],
   "change_log": [
@@ -1777,6 +1786,24 @@
         "research/neuro-weave-2050/PROGRESS.json"
       ],
       "verification": "Initial run 47541427749: syntax check passed; 250 tests passed and 1 API export test failed. Fixes committed; awaiting rerun."
+    },
+    {
+      "date": "2026-12-05",
+      "change": "NW-04-04 completed: restricted side-effect-free reference backend verifies IR before execution, supports four explicit opcodes, rejects unsupported opcodes, schedules selected dependency closures deterministically, enforces capability grants and operation limits, and emits deterministic provenance-linked results. Added public exports, API contract, backend specification and adversarial tests.",
+      "files": [
+        "packages/neuro-weave-core/src/reference-backend.js",
+        "packages/neuro-weave-core/test/lowering.test.js",
+        "packages/neuro-weave-core/test/api.test.js",
+        "packages/neuro-weave-core/src/index.js",
+        "packages/neuro-weave-core/package.json",
+        "packages/neuro-weave-core/REFERENCE-BACKEND.md",
+        "packages/neuro-weave-core/API.md",
+        "packages/neuro-weave-core/IR.md",
+        "packages/neuro-weave-core/README.md",
+        "research/neuro-weave-2050/ROADMAP.json",
+        "research/neuro-weave-2050/PROGRESS.json"
+      ],
+      "verification": "GitHub Actions run 47541765654: syntax check passed; 253/253 tests passed. Reference backend remains side-effect-free and intentionally does not implement transition/effect execution."
     }
   ],
   "status_vocabulary": {
