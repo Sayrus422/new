@@ -22,10 +22,10 @@ function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value) &&
     (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null);
 }
-function issue(code, message, elementIds = []) {
+function issue(code, message, elementIds = [], severity = "error") {
   const ids = [...new Set(elementIds.filter(value => typeof value === "string" && value.length > 0))].sort();
   const diagnostic = createDiagnostic({
-    code, severity: "error", explanation: message, affectedIds: ids,
+    code, severity, explanation: message, affectedIds: ids,
     trace: { nodeIds: ids, relationIds: [] },
     remediation: "Correct the IR contract and run verifyIR again. Do not execute an invalid or analysis-only module."
   });
@@ -113,6 +113,13 @@ export function verifyIR(ir) {
   if (!/^ir-[a-f0-9]{20}$/.test(ir.irId ?? "") || !/^[a-f0-9]{64}$/.test(ir.irDigest ?? "")) {
     issues.push(issue("IR_IDENTITY_INVALID", "IR identity or digest has an invalid format."));
   }
+  else {
+    const { irId, irDigest, ...payload } = ir;
+    const computedDigest = contentDigest(payload);
+    if (computedDigest !== irDigest || irId !== `ir-${computedDigest.slice(0, 20)}`) {
+      issues.push(issue("IR_DIGEST_MISMATCH", "IR digest or content-addressed identity does not match the payload."));
+    }
+  }
 
   const types = uniqueIndex(ir.types, "typeId", "IR_TYPE_ID_DUPLICATE", "type ID", issues);
   const symbols = uniqueIndex(ir.symbols, "symbolId", "IR_SYMBOL_ID_DUPLICATE", "symbol ID", issues);
@@ -186,7 +193,7 @@ export function verifyIR(ir) {
       if (!binding || typeof binding.relationId !== "string" || !binding.relationId.trim()) {
         issues.push(issue("IR_SEMANTIC_BINDING_INVALID", "Guard, effect or temporal binding has no relation identity.", [operation.operationId]));
       } else if (binding.status === "unresolved") {
-        issues.push(issue("IR_SEMANTICS_UNRESOLVED", "Unresolved semantic binding prevents execution readiness.", [operation.operationId, binding.relationId]));
+        issues.push(issue("IR_SEMANTICS_UNRESOLVED", "Unresolved semantic binding prevents execution readiness.", [operation.operationId, binding.relationId], "warning"));
       } else if (!["absent", "resolved", "supported"].includes(binding.status)) {
         issues.push(issue("IR_SEMANTIC_BINDING_STATUS_INVALID", "Semantic binding status is not recognized.", [operation.operationId, binding.relationId]));
       }
@@ -195,7 +202,7 @@ export function verifyIR(ir) {
     for (const resource of operation.resourceRequirements ?? []) {
       if (resource?.amount === null || resource?.capacity === null ||
           resource?.provenance === "unknown" || resource?.capacityProvenance === "unknown") {
-        issues.push(issue("IR_RESOURCE_BOUND_UNKNOWN", "Unknown resource amount or capacity prevents execution readiness.", [operation.operationId, resource?.resourceId]));
+        issues.push(issue("IR_RESOURCE_BOUND_UNKNOWN", "Unknown resource amount or capacity prevents execution readiness.", [operation.operationId, resource?.resourceId], "warning"));
       }
       if (resource?.amount && resource?.amount.lower > resource?.amount.upper ||
           resource?.capacity && resource?.capacity.lower > resource?.capacity.upper) {
