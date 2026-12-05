@@ -31,8 +31,8 @@ class DevTools{
    const message=JSON.parse(event.data);
    if(message.id){const pending=this.pending.get(message.id);if(pending){this.pending.delete(message.id);message.error?pending.reject(new Error(message.error.message)):pending.resolve(message.result)}}
    if(message.method==="Runtime.exceptionThrown")this.errors.push(message.params.exceptionDetails?.exception?.description||message.params.exceptionDetails?.text||"Runtime exception");
-   if(message.method==="Runtime.consoleAPICalled"&&message.params.type==="error")this.errors.push(message.params.args?.map(x=>x.value??x.description).join(" ")||"console.error");
-   if(message.method==="Log.entryAdded"&&message.params.entry?.level==="error")this.errors.push(message.params.entry.text);
+   if(message.method==="Runtime.consoleAPICalled"&&message.params.type==="error")this.errors.push({text:message.params.args?.map(x=>x.value??x.description).join(" ")||"console.error",url:message.params.stackTrace?.callFrames?.[0]?.url,lineNumber:message.params.stackTrace?.callFrames?.[0]?.lineNumber,source:"console"});
+   if(message.method==="Log.entryAdded"&&message.params.entry?.level==="error"){const entry=message.params.entry;this.errors.push({text:entry.text,url:entry.url,lineNumber:entry.lineNumber,source:entry.source})}
    if(message.method==="Network.loadingFailed")this.badResponses.push(message.params.errorText);
    if(message.method==="Network.responseReceived"&&message.params.response.status>=400&&!message.params.response.url.includes("favicon"))this.badResponses.push(message.params.response.status+" "+message.params.response.url);
   });
