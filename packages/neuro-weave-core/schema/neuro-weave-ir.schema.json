@@ -456,7 +456,8 @@
         "profileId",
         "demandId",
         "capacity",
-        "capacityProvenance"
+        "capacityProvenance",
+        "profileDigest"
       ],
       "properties": {
         "resourceId": {
@@ -557,6 +558,9 @@
             "assumed",
             "unknown"
           ]
+        },
+        "profileDigest": {
+          "$ref": "#/$defs/digest"
         }
       },
       "allOf": [
