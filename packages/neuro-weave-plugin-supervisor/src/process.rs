@@ -138,6 +138,9 @@ impl WindowsSandboxProcess {
                 &mut process_info,
             )
         };
+        // Release the attribute list before moving the borrowed identity into
+        // the process owner; Windows has consumed the attributes at creation.
+        drop(attributes);
         if created == 0 {
             return Err(io::Error::last_os_error());
         }
