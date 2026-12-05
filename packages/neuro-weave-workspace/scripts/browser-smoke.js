@@ -184,8 +184,8 @@ async function main(){
   assert.equal(unnamed,0,"all visible buttons must have a text or aria label");
   const contrast=await cdp.evaluate(`(()=>{const parse=s=>s.match(/[\\d.]+/g).slice(0,3).map(Number).map(v=>{v/=255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)});const lum=v=>.2126*v[0]+.7152*v[1]+.0722*v[2];const fg=lum(parse(getComputedStyle(document.querySelector(".bottom")).color)),bg=lum(parse(getComputedStyle(document.body).backgroundColor));return (Math.max(fg,bg)+.05)/(Math.min(fg,bg)+.05)})()`);
   assert.ok(contrast>=4.5,"footer text contrast must meet WCAG AA for normal text");
+  assert.deepEqual(cdp.badResponses,[],"browser network failures: "+JSON.stringify(cdp.badResponses)+"; console="+JSON.stringify(cdp.errors));
   assert.deepEqual(cdp.errors,[],"browser runtime/console errors");
-  assert.deepEqual(cdp.badResponses,[],"browser network failures");
   process.stdout.write(JSON.stringify({result:"success",workspaceModelVersion:"MODEL 11",projectImportExport:"passed",tamperRejection:"passed",localRestore:"passed",undoRedo:"passed",lensRelay:"passed",benchmarkNodes:1000,benchmarkImportRenderMs:Number(renderMs.toFixed(2)),mobileNoHorizontalOverflow:responsive,keyboardLensSwitch:keyboardLens,liveStatus:statusLive,footerContrast:Number(contrast.toFixed(2)),browserErrors:cdp.errors.length,networkFailures:cdp.badResponses.length},null,2)+"\n");
  }finally{
   cdp?.close();browser?.kill("SIGTERM");server?.kill("SIGTERM");
