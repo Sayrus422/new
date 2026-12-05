@@ -1,0 +1,34 @@
+{
+ "$schema":"https://json-schema.org/draft/2020-12/schema",
+ "$id":"https://vornexis.dev/neuro-weave/schema/resource-profile-0.1.json",
+ "title":"NeuroWeave Resource Profile 0.1",
+ "type":"object","additionalProperties":false,
+ "required":["schema","id","modelId","modelSchema","modelVersion","scenarioId","scenarioVersion","resources"],
+ "properties":{
+  "schema":{"const":"neuro-weave/resource-profile@0.1"},
+  "id":{"type":"string","minLength":1},
+  "modelId":{"type":"string","minLength":1},
+  "modelSchema":{"const":"neuro-weave/model@0.1"},
+  "modelVersion":{"type":"integer","minimum":1},
+  "scenarioId":{"type":"string","minLength":1},
+  "scenarioVersion":{"type":"integer","minimum":1},
+  "resources":{"type":"array","items":{"$ref":"#/$defs/resource"}}
+ },
+ "$defs":{
+  "range":{"type":"object","additionalProperties":false,"required":["lower","upper"],"properties":{"lower":{"type":"number","minimum":0},"upper":{"type":"number","minimum":0}}},
+  "demand":{"type":"object","additionalProperties":false,"required":["demandId","transitionId","amount","provenance"],"properties":{
+   "demandId":{"type":"string","minLength":1},"transitionId":{"type":"string","minLength":1},
+   "amount":{"oneOf":[{"$ref":"#/$defs/range"},{"type":"null"}]},
+   "provenance":{"enum":["measured","estimated","assumed","unknown"]},
+   "sourceRef":{"type":"string","minLength":1}
+  }},
+  "resource":{"type":"object","additionalProperties":false,"required":["resourceId","dimension","unit","chargeOn","capacity","capacityProvenance","coveredTransitionIds","demands"],"properties":{
+   "resourceId":{"type":"string","minLength":1},"dimension":{"enum":["cpu","memory","network","time","cost","energy","storage","custom"]},
+   "unit":{"type":"string","minLength":1},"chargeOn":{"enum":["requested","activated"]},
+   "capacity":{"oneOf":[{"$ref":"#/$defs/range"},{"type":"null"}]},
+   "capacityProvenance":{"enum":["measured","estimated","assumed","unknown"]},
+   "coveredTransitionIds":{"type":"array","uniqueItems":true,"items":{"type":"string","minLength":1}},
+   "demands":{"type":"array","items":{"$ref":"#/$defs/demand"}}
+  }}
+ }
+}
